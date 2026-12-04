@@ -593,8 +593,6 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                   const hasChef1 = cookAssignment.chefCell[1] === ci;
                   const hasChef2 = cooks === 2 && cookAssignment.chefCell[2] === ci;
                   const cellOwner = !c.shared ? cookAssignment.trackOwner[c.track] || 1 : null;
-                  const nextBorderColor =
-                    cooks === 2 && cellOwner === 2 ? '#2563EB' : 'var(--herb)';
 
                   return (
                     <motion.button
@@ -635,14 +633,6 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                                 : 'var(--herb-soft)'
                               : 'var(--surface)',
                           }}
-                        />
-                      )}
-
-                      {/* Next-Step Breathing Dashed Frame */}
-                      {isNext && (
-                        <span
-                          className="next-up-ring pointer-events-none absolute inset-1 z-[2] rounded-[10px] border-[1.5px] border-dashed"
-                          style={{ borderColor: nextBorderColor }}
                         />
                       )}
 
