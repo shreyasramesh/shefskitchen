@@ -30,23 +30,63 @@ export function getNextAvailableCells(r: Recipe, doneSet: Set<number>): Set<numb
   return nextSet;
 }
 
+/**
+ * Computes Cooking-for-Engineers cumulative visual row spans [startRow, endRow]
+ * for each cell in a recipe so sequential steps in the same track span smoothly
+ * from the top of the ingredients they combine down to the bottom of new ones.
+ */
+export function getCumulativeSpans(r: Recipe): Array<[number, number]> {
+  const nlines = r.lines.length;
+  const raw: Array<[number, number]> = r.cells.map(c =>
+    c.full || !c.span ? [0, Math.max(0, nlines - 1)] : [c.span[0], c.span[1]]
+  );
+
+  // Compute cumulative span per cell within its own track without colliding in the same column
+  return r.cells.map((c, ci) => {
+    if (c.full || c.shared || !c.span) return raw[ci];
+
+    let s0 = raw[ci][0];
+    let s1 = raw[ci][1];
+
+    // Extend to cover earlier columns in the same track (cumulative flow)
+    r.cells.forEach((other, oi) => {
+      if (oi !== ci && !other.shared && other.track === c.track && other.col < c.col && other.span) {
+        s0 = Math.min(s0, raw[oi][0]);
+        s1 = Math.max(s1, raw[oi][1]);
+      }
+    });
+
+    // Guard against colliding with another cell sitting in the exact same column
+    const collides = r.cells.some((other, oi) => {
+      if (oi === ci || other.col !== c.col) return false;
+      const [o0, o1] = raw[oi];
+      return o0 <= s1 && o1 >= s0;
+    });
+
+    return collides ? raw[ci] : [s0, s1];
+  });
+}
+
 export function isRowDone(r: Recipe, lineIdx: number, doneSet: Set<number>): boolean {
+  const spans = getCumulativeSpans(r);
   const cov = r.cells
-    .map((c, i) => ({ c, i }))
-    .filter(({ c }) => c.full || (c.span && lineIdx >= c.span[0] && lineIdx <= c.span[1]));
+    .map((c, i) => ({ c, i, span: spans[i] }))
+    .filter(({ span }) => lineIdx >= span[0] && lineIdx <= span[1]);
   return cov.length > 0 && cov.every(({ i }) => doneSet.has(i));
 }
 
 export function isRowCoveredByDone(r: Recipe, lineIdx: number, doneSet: Set<number>): boolean {
+  const spans = getCumulativeSpans(r);
   return r.cells.some(
-    (c, i) => doneSet.has(i) && (c.full || (c.span && lineIdx >= c.span[0] && lineIdx <= c.span[1]))
+    (_, i) => doneSet.has(i) && lineIdx >= spans[i][0] && lineIdx <= spans[i][1]
   );
 }
 
 export function getOverlappingPriorCells(r: Recipe, ci: number): number[] {
   const target = r.cells[ci];
   if (!target || target.shared || !target.span) return [];
-  const [a0, a1] = target.span;
+  const spans = getCumulativeSpans(r);
+  const [a0, a1] = spans[ci];
   const out: number[] = [];
   r.cells.forEach((c, idx) => {
     if (
@@ -55,8 +95,8 @@ export function getOverlappingPriorCells(r: Recipe, ci: number): number[] {
       c.track === target.track &&
       c.span &&
       c.col < target.col &&
-      c.span[0] <= a1 &&
-      c.span[1] >= a0
+      spans[idx][0] <= a1 &&
+      spans[idx][1] >= a0
     ) {
       out.push(idx);
     }
@@ -180,8 +220,15 @@ export function assignCooks(r: Recipe, cooks: 1 | 2, doneSet: Set<number>): Cook
   };
 }
 
-export function computeEmptyWhiteMasks(r: Recipe, doneSet: Set<number>, ncols: number): Array<{ row: number; col: number }> {
+export interface EmptyMaskCell {
+  row: number;
+  col: number;
+  borderTop: boolean;
+}
+
+export function computeEmptyWhiteMasks(r: Recipe, doneSet: Set<number>, ncols: number): EmptyMaskCell[] {
   const nlines = r.lines.length;
+  const spans = getCumulativeSpans(r);
   const occupied = Array.from({ length: nlines }, () => Array(ncols).fill(false));
   const maxDoneColForRow = Array(nlines).fill(-1);
   const preCellsForRow: number[][] = Array.from({ length: nlines }, () => []);
@@ -191,9 +238,10 @@ export function computeEmptyWhiteMasks(r: Recipe, doneSet: Set<number>, ncols: n
     if (c.shared && c.col < firstSharedCol) firstSharedCol = c.col;
   });
 
+  // Track which (row, col) begins a new ingredient-group pass-through (Cooking for Engineers style)
+  const groupStartForCol = Array.from({ length: nlines }, () => Array(ncols).fill(false));
   r.cells.forEach((c, ci) => {
-    const rStart = c.full ? 0 : (c.span ? c.span[0] : 0);
-    const rEnd = c.full ? nlines - 1 : (c.span ? c.span[1] : 0);
+    const [rStart, rEnd] = spans[ci];
     for (let row = rStart; row <= rEnd; row++) {
       if (row >= 0 && row < nlines && c.col < ncols) {
         occupied[row][c.col] = true;
@@ -203,9 +251,16 @@ export function computeEmptyWhiteMasks(r: Recipe, doneSet: Set<number>, ncols: n
         }
       }
     }
+    // Original non-cumulative start row of this step draws a clean horizontal pass-through divider to its left
+    if (c.span && c.span[0] > 0 && !c.full) {
+      const origStart = c.span[0];
+      for (let col = 0; col < c.col; col++) {
+        if (origStart < nlines) groupStartForCol[origStart][col] = true;
+      }
+    }
   });
 
-  const masks: Array<{ row: number; col: number }> = [];
+  const masks: EmptyMaskCell[] = [];
   for (let row = 0; row < nlines; row++) {
     const isHeader = r.lines[row].h;
     const headerComplete = isHeader && isGroupDone(r, row, doneSet);
@@ -223,7 +278,10 @@ export function computeEmptyWhiteMasks(r: Recipe, doneSet: Set<number>, ncols: n
       if (occupied[row][col]) continue;
       const isDoneBridge = fillUpTo > 0 && col < fillUpTo;
       if (!isDoneBridge) {
-        masks.push({ row, col });
+        const borderTop =
+          row > 0 &&
+          (groupStartForCol[row][col] || isHeader || (row > 0 && occupied[row - 1][col]));
+        masks.push({ row, col, borderTop });
       }
     }
   }

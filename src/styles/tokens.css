@@ -36,6 +36,7 @@
   --herb-soft: #EAF7F0;
   --herb-border: rgba(22, 121, 75, 0.34);
   --herb-edge: rgba(22, 121, 75, 0.16);
+  --grid-line: rgba(22, 121, 75, 0.48);
   --herb-glow: rgba(22, 121, 75, 0.40);
   --herb-fill-a: #E3F7EC;
   --herb-fill-b: #C8EED9;
@@ -80,6 +81,7 @@
   --herb-soft: #EAF7F0;
   --herb-border: rgba(22, 121, 75, 0.34);
   --herb-edge: rgba(22, 121, 75, 0.16);
+  --grid-line: rgba(22, 121, 75, 0.48);
   --herb-glow: rgba(22, 121, 75, 0.40);
   --herb-fill-a: #E3F7EC;
   --herb-fill-b: #C8EED9;
@@ -122,6 +124,7 @@
   --herb-soft: rgba(52, 211, 153, 0.14);
   --herb-border: rgba(52, 211, 153, 0.36);
   --herb-edge: rgba(52, 211, 153, 0.20);
+  --grid-line: rgba(52, 211, 153, 0.42);
   --herb-glow: rgba(52, 211, 153, 0.42);
   --herb-fill-a: rgba(16, 185, 129, 0.30);
   --herb-fill-b: rgba(52, 211, 153, 0.38);

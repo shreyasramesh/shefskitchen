@@ -4,6 +4,7 @@ import type { ActiveTimer, CardMode, Recipe, RecipeProgress } from '../types/rec
 import {
   assignCooks,
   computeEmptyWhiteMasks,
+  getCumulativeSpans,
   getNextAvailableCells,
   isCellLocked,
   isGroupDone,
@@ -121,6 +122,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
     return min;
   }, [recipe.cells]);
 
+  const cumulativeSpans = useMemo(() => getCumulativeSpans(recipe), [recipe]);
   const emptyWhiteMasks = useMemo(() => computeEmptyWhiteMasks(recipe, doneSet, ncols), [recipe, doneSet, ncols]);
   const cookAssignment = useMemo(() => assignCooks(recipe, cooks, doneSet), [recipe, cooks, doneSet]);
 
@@ -395,8 +397,8 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
         {/* Interactive Grid + Gmail AI-Inbox Frosted Haze Curtain */}
         <div className="overflow-x-auto px-4 pt-5 pb-6 sm:px-6">
           <div
-            className="relative overflow-hidden rounded-[14px] border"
-            style={{ borderColor: 'var(--hairline-strong)', background: 'var(--surface)' }}
+            className="relative overflow-hidden rounded-[12px] border-[1.5px]"
+            style={{ borderColor: 'var(--grid-line)', background: 'var(--surface)' }}
           >
             {/* Gmail AI-Inbox Luminous Haze Wave */}
             {hazeRunId > 0 && (
@@ -424,7 +426,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                   className="done-hatch-sheet pointer-events-none absolute inset-0 z-0"
                 />
 
-                {/* Layer 1a: Opaque white masks over uncompleted empty grid cells (with subtle horizontal row trace lines) */}
+                {/* Layer 1a: Clean Cooking-for-Engineers empty pass-through blocks (no internal row lines; only group boundary dividers) */}
                 {emptyWhiteMasks.map(m => (
                   <div
                     key={`mask-${m.row}-${m.col}`}
@@ -434,7 +436,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                       gridColumn: m.col + 2,
                       gridRow: m.row + 1,
                       background: 'var(--surface)',
-                      borderTop: m.row === 0 ? 'none' : '1px solid var(--hairline)',
+                      borderTop: m.borderTop ? '1.5px solid var(--grid-line)' : 'none',
                     }}
                   />
                 ))}
@@ -468,8 +470,8 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                           gridRow: i + 1,
                           background: groupDone ? 'transparent' : 'var(--surface-muted)',
                           color: groupDone ? 'var(--herb-deep)' : 'var(--accent)',
-                          borderColor: groupDone ? 'var(--herb-edge)' : 'var(--hairline-strong)',
-                          borderTop: i === 0 ? 'none' : `1px solid ${groupDone ? 'var(--herb-edge)' : 'var(--hairline)'}`,
+                          borderRightColor: 'var(--grid-line)',
+                          borderTop: i === 0 ? 'none' : '1.5px solid var(--grid-line)',
                         }}
                       >
                         <span className="truncate">{line.t.replace(/:$/, '')}</span>
@@ -511,8 +513,8 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                         gridColumn: 1,
                         gridRow: i + 1,
                         background: rowDone ? 'transparent' : 'var(--surface)',
-                        borderRightColor: rowDone ? 'var(--herb-edge)' : 'var(--hairline-strong)',
-                        borderTop: i === 0 ? 'none' : `1px solid ${rowDone ? 'var(--herb-edge)' : 'var(--hairline)'}`,
+                        borderRightColor: 'var(--grid-line)',
+                        borderTop: i === 0 ? 'none' : '1.5px solid var(--grid-line)',
                         color: fullyDone ? 'var(--herb-deep)' : 'var(--ink)',
                       }}
                     >
@@ -582,7 +584,8 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                   const done = doneSet.has(ci);
                   const locked = !done && isCellLocked(recipe, c, doneSet);
                   const isNext = !done && !locked && nextSet.has(ci);
-                  const rowStyle = c.full ? `1 / ${recipe.lines.length + 1}` : `${(c.span ? c.span[0] : 0) + 1} / ${(c.span ? c.span[1] : 0) + 2}`;
+                  const [spanStart, spanEnd] = cumulativeSpans[ci];
+                  const rowStyle = `${spanStart + 1} / ${spanEnd + 2}`;
                   const verbIcon = locked ? 'lock' : classifyAction(c.label, kind);
                   const tm = timers[ci];
                   const timerLabel = tm ? fmtClock(tm.remainingSec) : c.timer ? `${c.timer} min` : null;
@@ -603,13 +606,18 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                         if ((e.target as HTMLElement).closest('[data-timer-pill]')) return;
                         onTapCell(ci, e.clientX, e.clientY);
                       }}
-                      className={`relative z-[2] -mt-px -ml-px flex min-h-[52px] flex-col items-center overflow-hidden border px-2 text-center transition-colors ${
+                      className={`relative z-[2] flex min-h-[52px] flex-col items-center overflow-hidden border-0 px-2 text-center transition-colors ${
                         c.full ? 'justify-start pt-7' : 'justify-center py-3'
                       } ${locked ? 'cursor-not-allowed' : 'cursor-pointer'}`}
                       style={{
                         gridColumn: c.col + 2,
                         gridRow: rowStyle,
-                        borderColor: done ? 'var(--herb-border)' : 'var(--hairline-strong)',
+                        borderLeft: '1.5px solid var(--grid-line)',
+                        borderRight: c.col === ncols - 1 ? 'none' : '1.5px solid var(--grid-line)',
+                        borderTop: spanStart === 0 ? 'none' : '1.5px solid var(--grid-line)',
+                        borderBottom: spanEnd === recipe.lines.length - 1 ? 'none' : '1.5px solid var(--grid-line)',
+                        marginLeft: '-1.5px',
+                        marginTop: spanStart === 0 ? 0 : '-1.5px',
                         background: 'transparent',
                       }}
                     >
