@@ -147,7 +147,6 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
   }, [recipe, doneSet, unlocked, kind, pct, isAllDone]);
 
   const ratio = displayServ / progress.baseServ;
-  const presets = [0.5, 1, 2];
   const unitWord =
     kind === 'drink'
       ? progress.serv === 1
@@ -322,28 +321,6 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
               >
                 +
               </button>
-            </div>
-
-            {/* Standardized Rounded-Full Scale Presets */}
-            <div className="inline-flex items-center gap-1">
-              {presets.map(mult => {
-                const target = Math.max(1, Math.round(progress.baseServ * mult));
-                const active = progress.serv === target;
-                return (
-                  <button
-                    key={mult}
-                    onClick={() => handleServingsChange(target)}
-                    className="font-mono-num h-9 cursor-pointer rounded-full border px-3 text-[12.5px] font-semibold transition-all active:scale-95"
-                    style={{
-                      background: active ? 'var(--ink)' : 'var(--surface-raised)',
-                      borderColor: active ? 'var(--ink)' : 'var(--hairline-strong)',
-                      color: active ? 'var(--surface)' : 'var(--ink-2)',
-                    }}
-                  >
-                    {mult}×
-                  </button>
-                );
-              })}
             </div>
 
             {/* Standardized Rounded-Full 1 Cook | 2 Cooks Switcher (Cute 3D Chefs) */}
