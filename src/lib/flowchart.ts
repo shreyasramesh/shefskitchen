@@ -82,26 +82,61 @@ export function isRowCoveredByDone(r: Recipe, lineIdx: number, doneSet: Set<numb
   );
 }
 
-export function getOverlappingPriorCells(r: Recipe, ci: number): number[] {
+export function getPriorCells(r: Recipe, ci: number): number[] {
   const target = r.cells[ci];
-  if (!target || target.shared || !target.span) return [];
-  const spans = getCumulativeSpans(r);
-  const [a0, a1] = spans[ci];
+  if (!target) return [];
   const out: number[] = [];
   r.cells.forEach((c, idx) => {
-    if (
-      idx !== ci &&
-      !c.shared &&
-      c.track === target.track &&
-      c.span &&
-      c.col < target.col &&
-      spans[idx][0] <= a1 &&
-      spans[idx][1] >= a0
-    ) {
+    if (idx === ci) return;
+    if (target.shared) {
+      if (!c.shared || c.col < target.col) out.push(idx);
+    } else if (!c.shared && c.track === target.track && c.col < target.col) {
       out.push(idx);
     }
   });
   return out;
+}
+
+export function getDownstreamCells(r: Recipe, ci: number): number[] {
+  const target = r.cells[ci];
+  if (!target) return [];
+  const out: number[] = [];
+  r.cells.forEach((c, idx) => {
+    if (idx === ci) return;
+    if (target.shared) {
+      if (c.shared && c.col > target.col) out.push(idx);
+    } else if (c.shared || (!c.shared && c.track === target.track && c.col > target.col)) {
+      out.push(idx);
+    }
+  });
+  return out;
+}
+
+export function isReopenBlocked(r: Recipe, ci: number, doneSet: Set<number>): boolean {
+  if (!doneSet.has(ci)) return false;
+  return getDownstreamCells(r, ci).some(di => doneSet.has(di));
+}
+
+export function getBlockingDownstreamLabel(r: Recipe, ci: number, doneSet: Set<number>): string | null {
+  const blockers = getDownstreamCells(r, ci)
+    .filter(di => doneSet.has(di))
+    .sort((a, b) => r.cells[b].col - r.cells[a].col);
+  return blockers.length > 0 ? r.cells[blockers[0]].label : null;
+}
+
+export function sanitizeDoneIndices(r: Recipe, done: number[]): number[] {
+  const set = new Set<number>();
+  done.forEach(i => {
+    if (i >= 0 && i < r.cells.length) {
+      set.add(i);
+      getPriorCells(r, i).forEach(pi => set.add(pi));
+    }
+  });
+  return [...set];
+}
+
+export function getOverlappingPriorCells(r: Recipe, ci: number): number[] {
+  return getPriorCells(r, ci);
 }
 
 export function isGroupDone(r: Recipe, headerLineIdx: number, doneSet: Set<number>): boolean {

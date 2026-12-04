@@ -3,7 +3,15 @@ import { AnimatePresence, motion } from 'motion/react';
 import type { ActiveTimer, AppView, CardMode, Recipe, RecipeProgress, ThemeId } from './types/recipe';
 import { CRAFT_COCKTAILS } from './data/cocktails';
 import { sound } from './lib/audio';
-import { getOverlappingPriorCells, isCellLocked, isMergeUnlocked, recipeKind } from './lib/flowchart';
+import {
+  getBlockingDownstreamLabel,
+  getPriorCells,
+  isCellLocked,
+  isMergeUnlocked,
+  isReopenBlocked,
+  recipeKind,
+  sanitizeDoneIndices,
+} from './lib/flowchart';
 import { parseBaseServings } from './lib/scaling';
 import {
   buildWeeklyGroceries,
@@ -257,7 +265,11 @@ export const App: React.FC = () => {
 
   const getProgress = useCallback(
     (r: Recipe): RecipeProgress => {
-      if (progressMap[r.slug]) return progressMap[r.slug];
+      if (progressMap[r.slug]) {
+        const cur = progressMap[r.slug];
+        const cleanDone = sanitizeDoneIndices(r, cur.done);
+        return cleanDone.length === cur.done.length ? cur : { ...cur, done: cleanDone };
+      }
       const base = parseBaseServings(r.serves);
       return { mode: 'cook', baseServ: base, serv: base, done: [], shop: [], streak: 0, pts: 0, prevUnlocked: false };
     },
@@ -367,13 +379,19 @@ export const App: React.FC = () => {
       }
 
       if (doneSet.has(ci)) {
+        if (isReopenBlocked(r, ci, doneSet)) {
+          const blocker = getBlockingDownstreamLabel(r, ci, doneSet);
+          sound.locked();
+          showToast(blocker ? `Undo "${blocker}" first to reopen this step` : 'Undo later steps first');
+          return;
+        }
         doneSet.delete(ci);
         sound.undo();
         updateProgress(r, p => ({ ...p, done: [...doneSet], streak: 0, prevUnlocked: isMergeUnlocked(r, doneSet) }));
       } else {
         const wasUnlocked = isMergeUnlocked(r, doneSet);
         doneSet.add(ci);
-        getOverlappingPriorCells(r, ci).forEach(oi => doneSet.add(oi));
+        getPriorCells(r, ci).forEach(oi => doneSet.add(oi));
         const nowUnlocked = isMergeUnlocked(r, doneSet);
         const nextStreak = cur.streak + 1;
         const earned = 10 + Math.min(nextStreak - 1, 5) * 5;

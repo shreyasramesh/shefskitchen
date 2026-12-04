@@ -9,6 +9,7 @@ import {
   isCellLocked,
   isGroupDone,
   isMergeUnlocked,
+  isReopenBlocked,
   isRowCoveredByDone,
   isRowDone,
   recipeKind,
@@ -583,6 +584,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                 {recipe.cells.map((c, ci) => {
                   const done = doneSet.has(ci);
                   const locked = !done && isCellLocked(recipe, c, doneSet);
+                  const reopenBlocked = done && isReopenBlocked(recipe, ci, doneSet);
                   const isNext = !done && !locked && nextSet.has(ci);
                   const [spanStart, spanEnd] = cumulativeSpans[ci];
                   const rowStyle = `${spanStart + 1} / ${spanEnd + 2}`;
@@ -598,15 +600,17 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                     <motion.button
                       key={`cell-${ci}`}
                       data-cell-idx={ci}
-                      aria-disabled={locked || undefined}
-                      whileTap={locked ? { x: [-4, 4, -2, 0] } : { scale: 0.975 }}
+                      data-reopen-blocked={reopenBlocked || undefined}
+                      aria-disabled={locked || reopenBlocked || undefined}
+                      title={reopenBlocked ? 'Undo later steps first to reopen' : done ? 'Tap to undo' : undefined}
+                      whileTap={locked || reopenBlocked ? { x: [-4, 4, -2, 0] } : { scale: 0.975 }}
                       onClick={e => {
                         if ((e.target as HTMLElement).closest('[data-timer-pill]')) return;
                         onTapCell(ci, e.clientX, e.clientY);
                       }}
                       className={`relative z-[2] flex min-h-[52px] flex-col items-center overflow-hidden border-0 px-2 text-center transition-colors ${
                         c.full ? 'justify-start pt-7' : 'justify-center py-3'
-                      } ${locked ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+                      } ${locked ? 'cursor-not-allowed' : reopenBlocked ? 'cursor-default' : 'cursor-pointer'}`}
                       style={{
                         gridColumn: c.col + 2,
                         gridRow: rowStyle,
