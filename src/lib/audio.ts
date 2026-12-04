@@ -299,11 +299,18 @@ class CulinaryAudioEngine {
     [523.25, 659.25, 523.25, 659.25].forEach((f, i) => this.warmPluck(f, 0.28, 0.085, i * 0.15));
   }
 
-  hazeScrub() {
-    // Soft velvety silk swell
-    this.warmPluck(261.63, 0.36, 0.04, 0);
-    this.warmPluck(329.63, 0.38, 0.036, 0.07);
-    this.warmPluck(392.0, 0.42, 0.032, 0.14);
+  /** Weighted tactile bass-click detent for serving-size stepper (+ slightly brighter, − slightly deeper) */
+  hazeScrub(dir: 'up' | 'down' = 'up') {
+    if (!this.enabled) return;
+    this.ensure();
+    if (!this.ctx || !this.bus) return;
+    const startHz = dir === 'up' ? 168 : 138;
+    const endHz = dir === 'up' ? 66 : 52;
+    const clickHz = dir === 'up' ? 1150 : 880;
+    // Deep warm bass thump
+    this.woodyThump(startHz, endHz, 0.068, 0.22, 0);
+    // Tight 14ms damped tactile click transient
+    this.pinkBurst(0.016, 'bandpass', clickHz, clickHz * 0.65, 2.2, 0.075, 0);
   }
 }
 

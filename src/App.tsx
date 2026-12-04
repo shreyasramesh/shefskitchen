@@ -533,7 +533,7 @@ export const App: React.FC = () => {
                 onTogglePin={() => setTodayList(prev => (prev.includes(activeRecipe.slug) ? prev.filter(s => s !== activeRecipe.slug) : [...prev, activeRecipe.slug]))}
                 onModeChange={mode => updateProgress(activeRecipe, p => ({ ...p, mode }))}
                 onServingsChange={nextServ => {
-                  sound.hazeScrub();
+                  sound.hazeScrub(nextServ >= activeProgress.serv ? 'up' : 'down');
                   updateProgress(activeRecipe, p => ({ ...p, serv: nextServ }));
                 }}
                 onTapCell={(ci, cx, cy) => handleTapCell(activeRecipe, ci, cx, cy)}
