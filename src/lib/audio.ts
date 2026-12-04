@@ -272,25 +272,27 @@ class CulinaryAudioEngine {
     [261.63, 329.63, 392.0, 523.25, 659.25].forEach((f, i) => this.warmPluck(f, 0.54, 0.08, i * 0.065));
   }
 
-  /** Subtle warm mechanical kitchen-timer escapement tick / tock */
-  timerTick(isTock = false) {
+  /** Crisp mechanical kitchen-timer Tick or Tock scheduled at exact Web Audio offset */
+  timerTick(isTock = false, delay = 0) {
     if (!this.enabled) return;
     this.ensure();
     if (!this.ctx || !this.bus) return;
-    const bodyHz = isTock ? 310 : 410;
-    const endHz = isTock ? 140 : 185;
-    const clickHz = isTock ? 860 : 1180;
-    this.woodyThump(bodyHz, endHz, 0.022, isTock ? 0.042 : 0.052, 0);
-    this.pinkBurst(0.018, 'bandpass', clickHz, clickHz * 0.75, 2.4, isTock ? 0.036 : 0.045, 0);
+    const bodyHz = isTock ? 420 : 620;
+    const endHz = isTock ? 165 : 240;
+    const clickHz = isTock ? 960 : 1480;
+    this.woodyThump(bodyHz, endHz, 0.028, isTock ? 0.09 : 0.105, delay);
+    this.pinkBurst(0.022, 'bandpass', clickHz, clickHz * 0.72, 2.8, isTock ? 0.075 : 0.09, delay);
   }
 
-  /** Crisp analog dial click + immediate tick-tock when starting a timer */
+  /** Unmistakable "Tick-Tock, Tick-Tock" (2 times) on starting a timer */
   timerStart() {
     if (!this.enabled) return;
     this.ensure();
     if (!this.ctx || !this.bus) return;
-    this.timerTick(false);
-    setTimeout(() => this.timerTick(true), 240);
+    this.timerTick(false, 0.0);
+    this.timerTick(true, 0.26);
+    this.timerTick(false, 0.62);
+    this.timerTick(true, 0.88);
   }
 
   timerDone() {

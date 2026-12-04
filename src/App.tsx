@@ -224,19 +224,16 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Live timer tick with steady 1-second warm mechanical tick-tock
+  // Live timer countdown (silent while running; plays Tick-Tock x2 on start and chime on finish)
   const hasRunningTimer = useMemo(() => timers.some(t => t.running && t.remainingSec > 0), [timers]);
-  const tickParityRef = useRef(0);
   useEffect(() => {
     if (!hasRunningTimer) return;
     const id = window.setInterval(() => {
-      let finishedAny = false;
       setTimers(prev =>
         prev.map(tm => {
           if (!tm.running || tm.remainingSec <= 0) return tm;
           const nextSec = tm.remainingSec - 1;
           if (nextSec === 0) {
-            finishedAny = true;
             sound.timerDone();
             showToast(`Timer done for "${tm.stepLabel}"`);
             return { ...tm, remainingSec: 0, running: false, finished: true };
@@ -244,10 +241,6 @@ export const App: React.FC = () => {
           return { ...tm, remainingSec: nextSec };
         })
       );
-      if (!finishedAny) {
-        tickParityRef.current += 1;
-        sound.timerTick(tickParityRef.current % 2 === 1);
-      }
     }, 1000);
     return () => window.clearInterval(id);
   }, [hasRunningTimer, showToast]);
