@@ -424,7 +424,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                   className="done-hatch-sheet pointer-events-none absolute inset-0 z-0"
                 />
 
-                {/* Layer 1a: Opaque white masks over uncompleted empty grid cells */}
+                {/* Layer 1a: Opaque white masks over uncompleted empty grid cells (with subtle horizontal row trace lines) */}
                 {emptyWhiteMasks.map(m => (
                   <div
                     key={`mask-${m.row}-${m.col}`}
@@ -434,6 +434,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                       gridColumn: m.col + 2,
                       gridRow: m.row + 1,
                       background: 'var(--surface)',
+                      borderTop: m.row === 0 ? 'none' : '1px solid var(--hairline)',
                     }}
                   />
                 ))}
@@ -602,14 +603,13 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                         if ((e.target as HTMLElement).closest('[data-timer-pill]')) return;
                         onTapCell(ci, e.clientX, e.clientY);
                       }}
-                      className={`relative z-[2] flex min-h-[52px] flex-col items-center overflow-hidden border-0 border-l px-2 text-center transition-colors ${
-                        c.full ? 'justify-start pt-7' : 'justify-center py-3 border-b'
+                      className={`relative z-[2] -mt-px -ml-px flex min-h-[52px] flex-col items-center overflow-hidden border px-2 text-center transition-colors ${
+                        c.full ? 'justify-start pt-7' : 'justify-center py-3'
                       } ${locked ? 'cursor-not-allowed' : 'cursor-pointer'}`}
                       style={{
                         gridColumn: c.col + 2,
                         gridRow: rowStyle,
-                        borderLeftColor: done ? 'var(--herb-edge)' : 'var(--hairline-strong)',
-                        borderBottomColor: done ? 'var(--herb-edge)' : 'var(--hairline)',
+                        borderColor: done ? 'var(--herb-border)' : 'var(--hairline-strong)',
                         background: 'transparent',
                       }}
                     >
