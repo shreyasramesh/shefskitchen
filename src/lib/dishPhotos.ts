@@ -1,0 +1,51 @@
+import type { Recipe } from '../types/recipe';
+
+// All 134 Notion recipes + 3 starter cocktails have dedicated, verified dish photos
+// stored locally in /assets/recipes/<slug>.jpg.
+const DEDICATED_SLUGS = new Set([
+  'aloo-gobi', 'aloo-paratha', 'apollo-bagels', 'avocado-toast-with-egg', 'baba-ganoush',
+  'batatyache-kaap', 'besan-laddu', 'bhindi-masala', 'black-bean-tacos', 'burrito-bowl',
+  'cauliflower-chickpea-curry', 'cauliflower-gnocchi-with-zhoug-feta', 'cheesy-mushroom-basil-momo-pockets',
+  'chickpea-salad', 'chole', 'chuppi-masala-dosa', 'coconut-chutney', 'creamy-tomato-soup',
+  'crispy-paneer-sandwich', 'cucumber-raita', 'curd-rice', 'dahi-bhalla-papdi-chaat', 'dal-khichdi',
+  'dal-makhani', 'dal-tadka', 'dhokla', 'egg-fried-rice', 'eggless-triple-chocolate-cheesecake',
+  'eggplant-parmigiana', 'falafel-bowl', 'feta-and-olive-oil-dip', 'freezer-aisle-fried-rice',
+  'fresh-spring-rolls', 'fudge-brownie-cheesecake-bars', 'gajar-halwa-cookie', 'gajar-ka-halwa',
+  'garlic-naan', 'ghee-mysore-pak', 'gnocchi-in-sage-butter', 'greek-salad',
+  'green-moong-sprouts-cheela', 'grilled-cheese-with-goat-gouda', 'guacamole', 'gulab-jamun',
+  'gyoza-soup', 'hara-bhara-kebab', 'hearty-vegetable-white-bean-soup', 'hidden-veggie-protein-pasta',
+  'huevos-rancheros', 'hummus', 'hummus-roasted-vegetable-wraps', 'hyderabadi-paneer-masala',
+  'idli', 'instant-sabudana-vada', 'instant-sponge-dosa', 'jeera-rice', 'kachumber-salad',
+  'kadai-paneer', 'karauni-basque-cheesecake', 'kerala-vegetable-stew', 'khatti-meethi-kaddu-ki-sabzi',
+  'lasooni-corn-palak', 'lemon-rice', 'lentil-roasted-vegetable-salad', 'maddur-vada',
+  'maharashtrian-baingan', 'malai-kofta', 'mango-roll-cake', 'mapo-tofu', 'masala-omelette',
+  'matar-paneer', 'mediterranean-pasta-salad', 'medu-vada', 'millet-dosa', 'minestrone',
+  'mint-coriander-chutney', 'misal-pav', 'miso-soup', 'moong-dal-khichdi',
+  'moong-dal-pakode-ki-chaat', 'mushroom-masala', 'mushroom-risotto', 'nova-lox-bagel',
+  'pad-woon-sen', 'palak-paneer', 'paneer-afghani', 'paneer-butter-masala', 'paneer-ghee-roast',
+  'paneer-tikka', 'peanut-chutney', 'peanut-noodles-with-crunchy-veg', 'pear-blue-cheese-salad',
+  'pepper-rasam', 'pesto-pasta', 'phulka', 'pineapple-gojju', 'poha',
+  'portobello-goat-cheese-sourdough-sandwich', 'quesadillas', 'quinoa-black-bean-stuffed-peppers',
+  'quinoa-bowl-with-tahini-lemon', 'rajma', 'rava-upma', 'regular-dosa', 'rice-kheer',
+  'roasted-tomato-pasta', 'sabudana-khichdi', 'sambar', 'samosa', 'samosa-danish',
+  'santa-fe-salad', 'shakshuka', 'shaved-paneer-sandwich', 'shrikhand', 'silken-tofu',
+  'smoked-salmon-new-potato-salad', 'soba-noodle-salad', 'spanakopita', 'spinach-ricotta-pasta-bake',
+  'sweet-potato-black-bean-tacos', 'sweet-potato-fries', 'tender-coconut-pulao', 'thai-green-curry',
+  'tortellini-spinach-soup', 'veg-crispy-honey-chilli-noodles', 'vegetable-biryani',
+  'vegetable-dumplings', 'vegetable-pad-thai', 'vegetable-pakora', 'vegetable-pulao',
+  'vegetable-tom-kha-soup', 'veggie-frittata', 'ven-pongal', 'zesty-chickpea-and-avocado-toast',
+  'spicy-mango-margarita', 'cardamom-espresso-martini', 'masala-chai-old-fashioned',
+]);
+
+export function getDishPhoto(recipe: Recipe, _slotIndex = 0): string {
+  if (DEDICATED_SLUGS.has(recipe.slug)) {
+    return `/assets/recipes/${recipe.slug}.jpg`;
+  }
+  // Fallback for user-imported custom YouTube recipes
+  const cols = (recipe.collections || []).join(' ').toLowerCase();
+  if (cols.includes('cocktail')) return '/assets/recipes/spicy-mango-margarita.jpg';
+  if (cols.includes('dessert')) return '/assets/recipes/gulab-jamun.jpg';
+  if (cols.includes('south indian')) return '/assets/recipes/chuppi-masala-dosa.jpg';
+  if (cols.includes('paneer')) return '/assets/recipes/paneer-butter-masala.jpg';
+  return '/assets/recipes/dal-tadka.jpg';
+}

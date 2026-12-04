@@ -1,0 +1,25 @@
+{
+  "name": "YessChef",
+  "version": "1.0.0",
+  "url": "https://yesschef.vercel.app",
+  "themes": {
+    "default": "atelier",
+    "available": ["atelier", "hairline", "hearth"]
+  },
+  "typography": {
+    "display": "Fraunces",
+    "sans": "Plus Jakarta Sans",
+    "mono": "JetBrains Mono"
+  },
+  "spacingScalePx": [4, 8, 12, 16, 20, 24, 32, 40, 48],
+  "decisions": [
+    "Card-first navigation: Cook, Library (Notion collections), Today stack",
+    "Support all recipe types: meals, desserts, cocktails & drinks, chutneys, breads",
+    "Airbnb-style warm duotone sculpted food, dessert & cocktail iconography",
+    "Gmail AI-Inbox frosted haze-scrub curtain on serving-size scaling",
+    "Unified herb-green overlapping blocks + connecting flow bridges on step completion",
+    "Procedural Web Audio culinary & bar Foley sounds (sizzle, chop, whisk, shake, ice clink, pour, simmer, blend, service bell)",
+    "Persistent floating on-screen kitchen timer dock across all tabs",
+    "Strict 4px spacing grid, AA/AAA contrast, mobile-native touch gating"
+  ]
+}

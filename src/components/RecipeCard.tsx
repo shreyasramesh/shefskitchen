@@ -1,0 +1,1241 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { LayoutGroup, motion } from 'motion/react';
+import type { ActiveTimer, CardMode, Recipe, RecipeProgress } from '../types/recipe';
+import {
+  assignCooks,
+  computeEmptyWhiteMasks,
+  getNextAvailableCells,
+  isCellLocked,
+  isGroupDone,
+  isMergeUnlocked,
+  isRowCoveredByDone,
+  isRowDone,
+  recipeKind,
+} from '../lib/flowchart';
+import { fmtClock, scaleIngredientParts } from '../lib/scaling';
+import { classifyAction, FoodIcon } from './Icons';
+import { IngredientStudioIcon } from './IngredientStudioIcon';
+import { enrichRecipe } from '../lib/planner';
+import { CheckCircle2, Heart, RotateCcw } from 'lucide-react';
+
+interface RecipeCardProps {
+  recipe: Recipe;
+  progress: RecipeProgress;
+  pinned: boolean;
+  timers: Record<number, ActiveTimer>;
+  onBackToLibrary: () => void;
+  onTogglePin: () => void;
+  onModeChange: (mode: CardMode) => void;
+  onServingsChange: (nextServ: number) => void;
+  onTapCell: (cellIndex: number, clientX: number, clientY: number) => void;
+  onTapTimer: (cellIndex: number) => void;
+  onTapShopRow: (lineIndex: number, clientX: number, clientY: number) => void;
+  onReset: () => void;
+  onNextRecipe: () => void;
+}
+
+export const RecipeCard: React.FC<RecipeCardProps> = ({
+  recipe,
+  progress,
+  pinned,
+  timers,
+  onBackToLibrary,
+  onTogglePin,
+  onModeChange,
+  onServingsChange,
+  onTapCell,
+  onTapTimer,
+  onTapShopRow,
+  onReset,
+  onNextRecipe,
+}) => {
+  const cardRef = useRef<HTMLElement>(null);
+  const [hazeRunId, setHazeRunId] = useState(0);
+  const [scrubbing, setScrubbing] = useState(false);
+  const [displayServ, setDisplayServ] = useState(progress.serv);
+  const [flashQty, setFlashQty] = useState(false);
+  const [dirFontIdx, setDirFontIdx] = useState<number>(1);
+  const [checkedSteps, setCheckedSteps] = useState<Set<number>>(new Set());
+  const [cookedBanner, setCookedBanner] = useState(false);
+  const [cooks, setCooks] = useState<1 | 2>(() => {
+    try {
+      return localStorage.getItem('yesschef-cooks') === '2' ? 2 : 1;
+    } catch {
+      return 1;
+    }
+  });
+  const directionsRef = useRef<HTMLDivElement>(null);
+
+  const handleCooksChange = (next: 1 | 2) => {
+    setCooks(next);
+    try {
+      localStorage.setItem('yesschef-cooks', String(next));
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    setDisplayServ(progress.serv);
+    setCheckedSteps(new Set());
+    setCookedBanner(false);
+  }, [recipe.slug]);
+
+  const handleServingsChange = (nextServ: number) => {
+    if (nextServ === progress.serv) return;
+    onServingsChange(nextServ);
+    setHazeRunId(id => id + 1);
+    setScrubbing(true);
+    setTimeout(() => {
+      setDisplayServ(nextServ);
+      setFlashQty(true);
+      setScrubbing(false);
+      setTimeout(() => setFlashQty(false), 700);
+    }, 220);
+  };
+
+  const doneSet = useMemo(() => new Set(progress.done), [progress.done]);
+  const shopSet = useMemo(() => new Set(progress.shop), [progress.shop]);
+  const isCook = progress.mode === 'cook';
+  const kind = recipeKind(recipe);
+  const totalCells = recipe.cells.length;
+  const shopTotal = recipe.lines.filter(l => !l.h).length;
+  const pct = isCook
+    ? totalCells
+      ? Math.round((doneSet.size / totalCells) * 100)
+      : 0
+    : shopTotal
+      ? Math.round((shopSet.size / shopTotal) * 100)
+      : 0;
+
+  const unlocked = isMergeUnlocked(recipe, doneSet);
+  const isAllDone = isCook && totalCells > 0 && doneSet.size === totalCells;
+  const nextSet = useMemo(() => getNextAvailableCells(recipe, doneSet), [recipe, doneSet]);
+
+  const ncols = useMemo(() => recipe.cells.reduce((m, c) => Math.max(m, c.col + 1), 0), [recipe.cells]);
+  const firstSharedCol = useMemo(() => {
+    let min: number | null = null;
+    recipe.cells.forEach(c => {
+      if (c.shared && (min === null || c.col < min)) min = c.col;
+    });
+    return min;
+  }, [recipe.cells]);
+
+  const emptyWhiteMasks = useMemo(() => computeEmptyWhiteMasks(recipe, doneSet, ncols), [recipe, doneSet, ncols]);
+  const cookAssignment = useMemo(() => assignCooks(recipe, cooks, doneSet), [recipe, cooks, doneSet]);
+
+  const stages = useMemo(() => {
+    const list: Array<{ label: string; state: 'done' | 'now' | '' }> = [];
+    if (recipe.groups && recipe.groups.length > 1) {
+      recipe.groups.forEach((g, gi) => {
+        const tCells = recipe.cells.map((c, i) => ({ c, i })).filter(x => !x.c.shared && x.c.track === gi);
+        if (!tCells.length) return;
+        const allD = tCells.every(x => doneSet.has(x.i));
+        const anyD = tCells.some(x => doneSet.has(x.i));
+        list.push({ label: g.name || `Part ${gi + 1}`, state: allD ? 'done' : anyD || gi === 0 ? 'now' : '' });
+      });
+      if (recipe.cells.some(c => c.shared)) {
+        const sCells = recipe.cells.map((c, i) => ({ c, i })).filter(x => x.c.shared);
+        const allS = sCells.every(x => doneSet.has(x.i));
+        list.push({ label: kind === 'drink' ? 'Strain & Serve' : 'Merge & Finish', state: allS ? 'done' : unlocked ? 'now' : '' });
+      }
+    } else {
+      list.push({ label: kind === 'drink' ? 'Mix & Chill' : 'Prep & Cook', state: pct >= 50 ? 'done' : 'now' });
+      list.push({ label: kind === 'drink' ? 'Pour & Garnish' : 'Finish & Serve', state: isAllDone ? 'done' : pct >= 50 ? 'now' : '' });
+    }
+    return list;
+  }, [recipe, doneSet, unlocked, kind, pct, isAllDone]);
+
+  const ratio = displayServ / progress.baseServ;
+  const presets = [0.5, 1, 2];
+  const unitWord =
+    kind === 'drink'
+      ? progress.serv === 1
+        ? 'drink'
+        : 'drinks'
+      : progress.serv === 1
+        ? 'serving'
+        : 'servings';
+  const doneVerb = kind === 'drink' ? 'poured & ready' : kind === 'dessert' ? 'sweet & ready' : 'plated & ready';
+
+  const colTemplate = `minmax(220px, 1.85fr) ${Array.from({ length: ncols }, () => 'minmax(84px, 0.72fr)').join(' ')}`;
+
+  return (
+    <motion.div
+      key={recipe.slug}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -8 }}
+      transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
+    >
+      {/* Top Action Bar */}
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <button
+          onClick={onBackToLibrary}
+          className="cursor-pointer border-0 bg-transparent p-0 text-[13.5px] font-semibold transition-colors hover:opacity-75"
+          style={{ color: 'var(--ink-2)' }}
+        >
+          ← Back
+        </button>
+        <button
+          onClick={onTogglePin}
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition-all active:scale-[0.97]"
+          style={{
+            background: 'var(--surface-raised)',
+            borderColor: pinned ? 'var(--accent-border)' : 'var(--hairline-strong)',
+            color: pinned ? 'var(--accent)' : 'var(--ink)',
+          }}
+        >
+          <Heart className="h-3.5 w-3.5" fill={pinned ? 'currentColor' : 'none'} />
+          <span>{pinned ? 'Saved' : 'Save'}</span>
+        </button>
+      </div>
+
+      {/* Hero Interactive Recipe Card */}
+      <article
+        ref={cardRef}
+        onPointerMove={e => {
+          const el = cardRef.current;
+          if (!el) return;
+          const rect = el.getBoundingClientRect();
+          el.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+          el.style.setProperty('--my', `${e.clientY - rect.top}px`);
+        }}
+        onPointerLeave={() => {
+          const el = cardRef.current;
+          if (!el) return;
+          el.style.setProperty('--mx', '-400px');
+          el.style.setProperty('--my', '-400px');
+        }}
+        className="hero-spotlight relative overflow-hidden border"
+        style={{
+          background: 'var(--surface)',
+          color: 'var(--ink)',
+          borderColor: 'var(--hairline)',
+          borderRadius: '24px',
+          boxShadow: 'var(--shadow-card)',
+        }}
+      >
+        {/* Subtle Top Progress Hairline */}
+        <div className="h-[3px] w-full overflow-hidden" style={{ background: 'var(--bg-subtle)' }}>
+          <motion.div
+            className="h-full w-full origin-left"
+            animate={{ scaleX: pct / 100 }}
+            transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+            style={{ background: 'var(--herb)' }}
+          />
+        </div>
+
+        {/* Row 1: Clean Editorial Title + Standardized Pill Toggle */}
+        <div
+          className="flex flex-wrap items-start justify-between gap-4 border-b px-5 pt-6 pb-5 sm:px-7"
+          style={{ borderColor: 'var(--hairline)' }}
+        >
+          <div className="min-w-0 flex-[1_1_300px]">
+            <div className="mb-1 text-[12px] font-bold tracking-[0.04em] uppercase" style={{ color: 'var(--accent)' }}>
+              {(recipe.collections || ['Cookbook']).join(' · ')}
+            </div>
+            <h1
+              className="m-0 mb-1.5 text-[26px] leading-[1.14] font-extrabold tracking-[-0.028em] sm:text-[32px]"
+              style={{ color: 'var(--ink)', textWrap: 'balance' }}
+            >
+              {recipe.title}
+            </h1>
+            <p className="m-0 text-[13.5px]" style={{ color: 'var(--ink-2)' }}>
+              {recipe.serves || `${recipe.cells.length} steps`}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            {/* Standardized Rounded-Full Segmented Shop / Cook Toggle */}
+            <div
+              className="inline-flex h-10 items-center rounded-full border p-1"
+              style={{ background: 'var(--surface-muted)', borderColor: 'var(--hairline)' }}
+              role="tablist"
+            >
+              {(['shop', 'cook'] as CardMode[]).map(m => {
+                const active = progress.mode === m;
+                return (
+                  <button
+                    key={m}
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => onModeChange(m)}
+                    className="relative h-8 cursor-pointer rounded-full border-0 bg-transparent px-4 text-[13px] font-semibold transition-colors active:scale-[0.97]"
+                    style={{ color: active ? 'var(--ink)' : 'var(--ink-2)' }}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="mode-thumb"
+                        transition={{ type: 'spring', stiffness: 500, damping: 36 }}
+                        className="absolute inset-0 rounded-full"
+                        style={{ background: 'var(--surface-raised)', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }}
+                      />
+                    )}
+                    <span className="relative z-10">{m === 'shop' ? 'Shop' : kind === 'drink' ? 'Mix' : 'Cook'}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Quiet Percentage Pill */}
+            <span
+              className="font-mono-num inline-flex h-10 min-w-[54px] items-center justify-center rounded-full border px-3 text-[13px] font-bold"
+              style={{
+                background: pct > 0 ? 'var(--herb-soft)' : 'var(--surface-raised)',
+                borderColor: pct > 0 ? 'var(--herb-border)' : 'var(--hairline)',
+                color: pct > 0 ? 'var(--herb-deep)' : 'var(--ink-2)',
+              }}
+            >
+              {pct}%
+            </span>
+          </div>
+        </div>
+
+        {/* Row 2: Single Unified Controls Strip (Servings + Quiet Stage Breadcrumb + Reset) */}
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3 sm:px-7"
+          style={{ background: 'var(--surface-muted)', borderColor: 'var(--hairline)' }}
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Standardized Rounded-Full Servings Stepper */}
+            <div
+              className="inline-flex h-9 items-center rounded-full border px-1"
+              style={{ background: 'var(--surface-raised)', borderColor: 'var(--hairline-strong)' }}
+            >
+              <button
+                onClick={() => handleServingsChange(Math.max(1, progress.serv - 1))}
+                aria-label="Decrease servings"
+                className="grid h-7 w-7 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-[16px] font-semibold transition-colors hover:bg-black/5 active:scale-90"
+                style={{ color: 'var(--ink)' }}
+              >
+                −
+              </button>
+              <span className="font-mono-num min-w-[84px] text-center text-[13px] font-semibold" style={{ color: 'var(--ink)' }}>
+                {progress.serv} {unitWord}
+              </span>
+              <button
+                onClick={() => handleServingsChange(Math.min(16, progress.serv + 1))}
+                aria-label="Increase servings"
+                className="grid h-7 w-7 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-[16px] font-semibold transition-colors hover:bg-black/5 active:scale-90"
+                style={{ color: 'var(--ink)' }}
+              >
+                +
+              </button>
+            </div>
+
+            {/* Standardized Rounded-Full Scale Presets */}
+            <div className="inline-flex items-center gap-1">
+              {presets.map(mult => {
+                const target = Math.max(1, Math.round(progress.baseServ * mult));
+                const active = progress.serv === target;
+                return (
+                  <button
+                    key={mult}
+                    onClick={() => handleServingsChange(target)}
+                    className="font-mono-num h-9 cursor-pointer rounded-full border px-3 text-[12.5px] font-semibold transition-all active:scale-95"
+                    style={{
+                      background: active ? 'var(--ink)' : 'var(--surface-raised)',
+                      borderColor: active ? 'var(--ink)' : 'var(--hairline-strong)',
+                      color: active ? 'var(--surface)' : 'var(--ink-2)',
+                    }}
+                  >
+                    {mult}×
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Standardized Rounded-Full 1 Cook | 2 Cooks Switcher (Cute 3D Chefs) */}
+            <div
+              className="inline-flex h-9 items-center rounded-full border p-0.5"
+              style={{ background: 'var(--surface-raised)', borderColor: 'var(--hairline-strong)' }}
+              role="group"
+              aria-label="Number of cooks"
+            >
+              {([1, 2] as const).map(n => {
+                const active = cooks === n;
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => handleCooksChange(n)}
+                    className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border-0 px-2.5 text-[12.5px] font-semibold transition-all active:scale-95"
+                    style={{
+                      background: active ? 'var(--ink)' : 'transparent',
+                      color: active ? 'var(--surface)' : 'var(--ink-2)',
+                    }}
+                  >
+                    <span className="inline-flex items-center -space-x-1.5">
+                      <img src="/assets/chefs/chef-1.png" alt="" width={18} height={18} className="h-[18px] w-[18px] object-contain" />
+                      {n === 2 && (
+                        <img src="/assets/chefs/chef-2.png" alt="" width={18} height={18} className="h-[18px] w-[18px] object-contain" />
+                      )}
+                    </span>
+                    <span>{n === 1 ? '1 cook' : '2 cooks'}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4">
+            {/* Quiet Inline Stage Text (no boxed pill clutter) */}
+            <div className="hidden items-center gap-2 text-[12.5px] md:flex" style={{ color: 'var(--ink-3)' }}>
+              {stages.map((s, i) => (
+                <React.Fragment key={s.label}>
+                  {i > 0 && <span className="opacity-40">·</span>}
+                  <span
+                    style={{
+                      color:
+                        s.state === 'done'
+                          ? 'var(--herb)'
+                          : s.state === 'now'
+                            ? 'var(--ink)'
+                            : 'var(--ink-3)',
+                      fontWeight: s.state === 'now' || s.state === 'done' ? 600 : 500,
+                    }}
+                  >
+                    {s.label}
+                  </span>
+                </React.Fragment>
+              ))}
+            </div>
+
+            {(progress.done.length > 0 || progress.shop.length > 0) && (
+              <button
+                onClick={onReset}
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border bg-transparent px-3 text-[12.5px] font-semibold transition-colors hover:opacity-80"
+                style={{ borderColor: 'var(--hairline-strong)', color: 'var(--ink-2)' }}
+              >
+                <RotateCcw className="h-3 w-3" />
+                Reset
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Interactive Grid + Gmail AI-Inbox Frosted Haze Curtain */}
+        <div className="overflow-x-auto px-4 pt-5 pb-6 sm:px-6">
+          <div
+            className="relative overflow-hidden rounded-[14px] border"
+            style={{ borderColor: 'var(--hairline-strong)', background: 'var(--surface)' }}
+          >
+            {/* Gmail AI-Inbox Luminous Haze Wave */}
+            {hazeRunId > 0 && (
+              <motion.div
+                key={hazeRunId}
+                initial={{ x: '-55%', opacity: 0 }}
+                animate={{ x: '260%', opacity: [0, 1, 1, 0] }}
+                transition={{ duration: 0.76, ease: [0.32, 0.04, 0.2, 1] }}
+                className="haze-curtain pointer-events-none absolute -top-[15%] -bottom-[15%] left-0 z-30 w-[52%] -skew-x-12"
+              />
+            )}
+
+            {isCook ? (
+              <LayoutGroup id={`chefs-${recipe.slug}`}>
+              <div
+                className="relative grid w-full min-w-[580px]"
+                style={{
+                  gridTemplateColumns: colTemplate,
+                  gridTemplateRows: `repeat(${recipe.lines.length}, minmax(52px, auto))`,
+                }}
+              >
+                {/* Layer 0: ONE single continuous green diagonal-bar sheet behind the entire grid */}
+                <div
+                  aria-hidden="true"
+                  className="done-hatch-sheet pointer-events-none absolute inset-0 z-0"
+                />
+
+                {/* Layer 1a: Opaque white masks over uncompleted empty grid cells */}
+                {emptyWhiteMasks.map(m => (
+                  <div
+                    key={`mask-${m.row}-${m.col}`}
+                    aria-hidden="true"
+                    className="pointer-events-none z-[1]"
+                    style={{
+                      gridColumn: m.col + 2,
+                      gridRow: m.row + 1,
+                      background: 'var(--surface)',
+                    }}
+                  />
+                ))}
+
+                {/* Layer 1b: ONE single continuous gray diagonal-bar sheet behind locked shared columns */}
+                {!unlocked && firstSharedCol !== null && (
+                  <div
+                    aria-hidden="true"
+                    className="locked-hatch pointer-events-none z-[1]"
+                    style={{
+                      gridColumn: `${firstSharedCol + 2} / ${ncols + 2}`,
+                      gridRow: `1 / ${recipe.lines.length + 1}`,
+                    }}
+                  />
+                )}
+
+                {/* Ingredient Column (transparent when done to reveal continuous Layer 0 diagonal bars) */}
+                {recipe.lines.map((line, i) => {
+                  if (line.h) {
+                    const groupDone = isGroupDone(recipe, i, doneSet);
+                    const gIdx = (recipe.groups || []).findIndex(g => g.from === i);
+                    const owner = gIdx !== -1 ? cookAssignment.trackOwner[gIdx] || 1 : 1;
+                    return (
+                      <div
+                        key={`line-${i}`}
+                        className={`relative z-[2] flex min-h-[38px] items-center justify-between gap-2 border-r-[1.5px] px-4 py-2 text-[12.5px] font-bold transition-colors ${
+                          groupDone ? 'ing-done-bg' : ''
+                        }`}
+                        style={{
+                          gridColumn: 1,
+                          gridRow: i + 1,
+                          background: groupDone ? 'transparent' : 'var(--surface-muted)',
+                          color: groupDone ? 'var(--herb-deep)' : 'var(--accent)',
+                          borderColor: groupDone ? 'var(--herb-edge)' : 'var(--hairline-strong)',
+                          borderTop: i === 0 ? 'none' : `1px solid ${groupDone ? 'var(--herb-edge)' : 'var(--hairline)'}`,
+                        }}
+                      >
+                        <span className="truncate">{line.t.replace(/:$/, '')}</span>
+                        {cooks === 2 && (
+                          <span
+                            className="inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold"
+                            style={{
+                              background: owner === 2 ? '#EFF6FF' : '#FFF1F2',
+                              borderColor: owner === 2 ? '#BFDBFE' : '#FECDD3',
+                              color: owner === 2 ? '#1D4ED8' : '#BE123C',
+                            }}
+                          >
+                            <img
+                              src={`/assets/chefs/chef-${owner}.png`}
+                              alt=""
+                              width={16}
+                              height={16}
+                              className="h-4 w-4 object-contain"
+                            />
+                            <span>Chef {owner}</span>
+                          </span>
+                        )}
+                      </div>
+                    );
+                  }
+
+                  const fullyDone = isRowDone(recipe, i, doneSet);
+                  const activeDone = !fullyDone && isRowCoveredByDone(recipe, i, doneSet);
+                  const rowDone = fullyDone || activeDone;
+                  const parts = scaleIngredientParts(line.t, ratio);
+
+                  return (
+                    <div
+                      key={`line-${i}`}
+                      className={`relative z-[2] flex min-h-[52px] items-center gap-3 border-r-[1.5px] px-4 py-3 text-[13.5px] leading-snug transition-colors ${
+                        rowDone ? 'ing-done-bg' : ''
+                      }`}
+                      style={{
+                        gridColumn: 1,
+                        gridRow: i + 1,
+                        background: rowDone ? 'transparent' : 'var(--surface)',
+                        borderRightColor: rowDone ? 'var(--herb-edge)' : 'var(--hairline-strong)',
+                        borderTop: i === 0 ? 'none' : `1px solid ${rowDone ? 'var(--herb-edge)' : 'var(--hairline)'}`,
+                        color: fullyDone ? 'var(--herb-deep)' : 'var(--ink)',
+                      }}
+                    >
+                      <IngredientStudioIcon
+                        ingredient={line.t}
+                        size={30}
+                        className={fullyDone ? 'opacity-65' : ''}
+                      />
+                      <span
+                        className="transition-all duration-300"
+                        style={{
+                          filter: scrubbing ? 'blur(6px)' : 'blur(0px)',
+                          opacity: scrubbing ? 0.28 : fullyDone ? 0.72 : 1,
+                          transform: scrubbing ? 'translateX(5px)' : 'translateX(0)',
+                          textDecoration: fullyDone ? 'line-through' : 'none',
+                          textDecorationColor: 'var(--herb)',
+                          transitionDelay: `${Math.min(i * 18, 220)}ms`,
+                        }}
+                      >
+                        {parts.map((p, pi) =>
+                          p.isQty ? (
+                            <span
+                              key={pi}
+                              className="rounded px-1 font-bold transition-colors duration-500"
+                              style={{
+                                background: flashQty ? 'var(--accent-soft)' : 'transparent',
+                                color: flashQty ? 'var(--accent)' : 'var(--ink)',
+                              }}
+                            >
+                              {p.text}
+                            </span>
+                          ) : (
+                            <React.Fragment key={pi}>{p.text}</React.Fragment>
+                          )
+                        )}
+                      </span>
+                    </div>
+                  );
+                })}
+
+                {/* Parallel Track Dividers (dissolve smoothly when tracks merge) */}
+                {recipe.tracks >= 2 &&
+                  recipe.groups.map((g, gi) => {
+                    if (gi === 0 || g.from === 0) return null;
+                    const endLine = firstSharedCol === null ? ncols + 2 : firstSharedCol + 2;
+                    return (
+                      <motion.div
+                        key={`div-${gi}`}
+                        animate={
+                          unlocked
+                            ? { opacity: 0, scaleX: 0.15, filter: 'blur(5px)' }
+                            : { opacity: 1, scaleX: 1, filter: 'blur(0px)' }
+                        }
+                        transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+                        className="pointer-events-none z-10 h-1 origin-left self-start -translate-y-0.5"
+                        style={{
+                          gridColumn: `1 / ${endLine}`,
+                          gridRow: g.from + 1,
+                          background: 'linear-gradient(90deg, var(--accent), var(--herb))',
+                        }}
+                      />
+                    );
+                  })}
+
+                {/* Action Cells (opaque cover slides away right-to-left when done, unveiling the single continuous green hatch) */}
+                {recipe.cells.map((c, ci) => {
+                  const done = doneSet.has(ci);
+                  const locked = !done && isCellLocked(recipe, c, doneSet);
+                  const isNext = !done && !locked && nextSet.has(ci);
+                  const rowStyle = c.full ? `1 / ${recipe.lines.length + 1}` : `${(c.span ? c.span[0] : 0) + 1} / ${(c.span ? c.span[1] : 0) + 2}`;
+                  const verbIcon = locked ? 'lock' : classifyAction(c.label, kind);
+                  const tm = timers[ci];
+                  const timerLabel = tm ? fmtClock(tm.remainingSec) : c.timer ? `${c.timer} min` : null;
+
+                  const hasChef1 = cookAssignment.chefCell[1] === ci;
+                  const hasChef2 = cooks === 2 && cookAssignment.chefCell[2] === ci;
+                  const cellOwner = !c.shared ? cookAssignment.trackOwner[c.track] || 1 : null;
+                  const nextBorderColor =
+                    cooks === 2 && cellOwner === 2 ? '#2563EB' : 'var(--herb)';
+
+                  return (
+                    <motion.button
+                      key={`cell-${ci}`}
+                      data-cell-idx={ci}
+                      aria-disabled={locked || undefined}
+                      whileTap={locked ? { x: [-4, 4, -2, 0] } : { scale: 0.975 }}
+                      onClick={e => {
+                        if ((e.target as HTMLElement).closest('[data-timer-pill]')) return;
+                        onTapCell(ci, e.clientX, e.clientY);
+                      }}
+                      className={`relative z-[2] flex min-h-[52px] flex-col items-center overflow-hidden border-0 border-l px-2 text-center transition-colors ${
+                        c.full ? 'justify-start pt-7' : 'justify-center py-3 border-b'
+                      } ${locked ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+                      style={{
+                        gridColumn: c.col + 2,
+                        gridRow: rowStyle,
+                        borderLeftColor: done ? 'var(--herb-edge)' : 'var(--hairline-strong)',
+                        borderBottomColor: done ? 'var(--herb-edge)' : 'var(--hairline)',
+                        background: 'transparent',
+                      }}
+                    >
+                      {/* Opaque Cover Curtain (slides away when completed to reveal seamless Layer 0 green diagonal bars) */}
+                      {!locked && (
+                        <motion.span
+                          initial={false}
+                          animate={{ scaleX: done ? 0 : 1 }}
+                          transition={{ duration: 0.48, ease: [0.16, 1, 0.3, 1] }}
+                          className="pointer-events-none absolute inset-0 z-[1] origin-right"
+                          style={{
+                            background: isNext
+                              ? cooks === 2 && cellOwner === 2
+                                ? '#EFF6FF'
+                                : 'var(--herb-soft)'
+                              : 'var(--surface)',
+                          }}
+                        />
+                      )}
+
+                      {/* Next-Step Breathing Dashed Frame */}
+                      {isNext && (
+                        <span
+                          className="next-up-ring pointer-events-none absolute inset-1 z-[2] rounded-[10px] border-[1.5px] border-dashed"
+                          style={{ borderColor: nextBorderColor }}
+                        />
+                      )}
+
+                      <span
+                        className={`relative z-[3] flex flex-col items-center gap-1 ${c.full ? 'sticky top-28' : ''}`}
+                        style={{ opacity: locked ? 0.48 : 1 }}
+                      >
+                        {/* Running Cute 3D Chef Avatar(s) — smoothly glide across cells via shared layoutId! */}
+                        {(hasChef1 || hasChef2) && (
+                          <span className="mb-0.5 inline-flex items-center justify-center gap-1">
+                            {hasChef1 && (
+                              <motion.span
+                                layoutId="chef-1-runner"
+                                transition={{ type: 'spring', stiffness: 240, damping: 20, mass: 0.9 }}
+                                className="inline-flex flex-col items-center"
+                                title={cooks === 2 ? 'Chef 1 is here' : 'You are here'}
+                              >
+                                <motion.span
+                                  animate={
+                                    isAllDone
+                                      ? { y: [0, -7, 0], scale: [1, 1.08, 1] }
+                                      : { y: [0, -3.5, 0], rotate: [-4, 4, -4] }
+                                  }
+                                  transition={{
+                                    duration: isAllDone ? 0.9 : 2.1,
+                                    repeat: Infinity,
+                                    ease: 'easeInOut',
+                                  }}
+                                  className="grid h-9 w-9 place-items-center rounded-full border-2 bg-white shadow-md"
+                                  style={{ borderColor: '#FF385C' }}
+                                >
+                                  <img
+                                    src="/assets/chefs/chef-1.png"
+                                    alt="Chef 1"
+                                    width={28}
+                                    height={28}
+                                    className="h-7 w-7 object-contain"
+                                  />
+                                </motion.span>
+                                {cooks === 2 && (
+                                  <span
+                                    className="mt-0.5 rounded-full px-1.5 py-px text-[9.5px] font-extrabold leading-tight"
+                                    style={{ background: '#FF385C', color: '#FFFFFF' }}
+                                  >
+                                    C1
+                                  </span>
+                                )}
+                              </motion.span>
+                            )}
+                            {hasChef2 && (
+                              <motion.span
+                                layoutId="chef-2-runner"
+                                transition={{ type: 'spring', stiffness: 240, damping: 20, mass: 0.9 }}
+                                className="inline-flex flex-col items-center"
+                                title="Chef 2 is here"
+                              >
+                                <motion.span
+                                  animate={
+                                    isAllDone
+                                      ? { y: [0, -7, 0], scale: [1, 1.08, 1] }
+                                      : { y: [0, -3.5, 0], rotate: [4, -4, 4] }
+                                  }
+                                  transition={{
+                                    duration: isAllDone ? 0.9 : 2.25,
+                                    repeat: Infinity,
+                                    ease: 'easeInOut',
+                                    delay: 0.15,
+                                  }}
+                                  className="grid h-9 w-9 place-items-center rounded-full border-2 bg-white shadow-md"
+                                  style={{ borderColor: '#2563EB' }}
+                                >
+                                  <img
+                                    src="/assets/chefs/chef-2.png"
+                                    alt="Chef 2"
+                                    width={28}
+                                    height={28}
+                                    className="h-7 w-7 object-contain"
+                                  />
+                                </motion.span>
+                                <span
+                                  className="mt-0.5 rounded-full px-1.5 py-px text-[9.5px] font-extrabold leading-tight"
+                                  style={{ background: '#2563EB', color: '#FFFFFF' }}
+                                >
+                                  C2
+                                </span>
+                              </motion.span>
+                            )}
+                          </span>
+                        )}
+                        <FoodIcon name={verbIcon} className="h-6 w-6" />
+                        <span
+                          className="text-[12.5px] font-bold leading-tight"
+                          style={{ color: done ? 'var(--herb-deep)' : 'var(--ink)' }}
+                        >
+                          {c.label}
+                        </span>
+
+                        {locked && c.merge && (
+                          <span className="max-w-[92px] text-[10.5px] font-semibold leading-tight" style={{ color: 'var(--ink-3)' }}>
+                            Finish tracks to unlock
+                          </span>
+                        )}
+
+                        {timerLabel && (
+                          <span
+                            data-timer-pill="true"
+                            aria-disabled={locked || undefined}
+                            onClick={e => {
+                              e.stopPropagation();
+                              onTapTimer(ci);
+                            }}
+                            className={`font-mono-num z-[4] inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-semibold transition-transform ${
+                              locked ? 'cursor-not-allowed opacity-70' : 'cursor-pointer active:scale-95'
+                            } ${tm && tm.running ? 'timer-running-pulse' : ''}`}
+                            style={{
+                              background: locked
+                                ? 'var(--surface-muted)'
+                                : tm && tm.running
+                                  ? 'var(--accent-solid)'
+                                  : 'var(--gold-soft)',
+                              color: locked
+                                ? 'var(--ink-3)'
+                                : tm && tm.running
+                                  ? 'var(--on-accent)'
+                                  : 'var(--gold)',
+                              borderColor: locked
+                                ? 'var(--hairline-strong)'
+                                : tm && tm.running
+                                  ? 'var(--accent-solid)'
+                                  : 'var(--gold-border)',
+                            }}
+                          >
+                            ⏱ {timerLabel}
+                          </span>
+                        )}
+
+                        {/* Self-Drawing SVG Checkmark */}
+                        <motion.span
+                          initial={false}
+                          animate={{ opacity: done ? 1 : 0, scale: done ? 1 : 0.75 }}
+                          transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
+                          className="grid h-5 w-5 place-items-center rounded-full"
+                          style={{ background: 'var(--herb-solid)' }}
+                        >
+                          <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="var(--on-herb)" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+                            <motion.path
+                              d="M5 12.5 10 17.5 19 7"
+                              initial={false}
+                              animate={{ pathLength: done ? 1 : 0 }}
+                              transition={{ duration: 0.36, delay: done ? 0.1 : 0, ease: [0.23, 1, 0.32, 1] }}
+                            />
+                          </svg>
+                        </motion.span>
+                      </span>
+                    </motion.button>
+                  );
+                })}
+              </div>
+              </LayoutGroup>
+            ) : (
+              /* Shopping Mode: Full-Width Ingredient Checklist */
+              <div className="flex flex-col">
+                {recipe.lines.map((line, i) => {
+                  if (line.h) {
+                    return (
+                      <div
+                        key={`shop-${i}`}
+                        className="px-4 py-2 text-[12.5px] font-bold"
+                        style={{
+                          background: 'var(--surface-muted)',
+                          color: 'var(--accent)',
+                          borderTop: i === 0 ? 'none' : '1px solid var(--hairline)',
+                        }}
+                      >
+                        {line.t.replace(/:$/, '')}
+                      </div>
+                    );
+                  }
+                  const checked = shopSet.has(i);
+                  const parts = scaleIngredientParts(line.t, ratio);
+                  return (
+                    <button
+                      key={`shop-${i}`}
+                      onClick={e => onTapShopRow(i, e.clientX, e.clientY)}
+                      className="flex min-h-[52px] w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-4 py-3 text-left text-[14px]"
+                      style={{
+                        borderTop: i === 0 ? 'none' : '1px solid var(--hairline)',
+                        color: 'var(--ink)',
+                      }}
+                    >
+                      <span
+                        className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-md border-[1.8px] text-[12px] font-bold transition-colors"
+                        style={{
+                          background: checked ? 'var(--herb-solid)' : 'transparent',
+                          borderColor: checked ? 'var(--herb-solid)' : 'var(--hairline-strong)',
+                          color: 'var(--on-herb)',
+                        }}
+                      >
+                        {checked ? '✓' : ''}
+                      </span>
+                      <IngredientStudioIcon
+                        ingredient={line.t}
+                        size={30}
+                        className={checked ? 'opacity-45' : ''}
+                      />
+                      <span
+                        style={{
+                          textDecoration: checked ? 'line-through' : 'none',
+                          opacity: checked ? 0.45 : 1,
+                        }}
+                      >
+                        {parts.map((p, pi) =>
+                          p.isQty ? (
+                            <span key={pi} className="font-bold">
+                              {p.text}
+                            </span>
+                          ) : (
+                            <React.Fragment key={pi}>{p.text}</React.Fragment>
+                          )
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Dish Complete Celebration Banner */}
+        {isAllDone && (
+          <motion.div
+            initial={{ opacity: 0, y: 12, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
+            className="mx-4 mb-6 flex flex-wrap items-center justify-between gap-4 rounded-[14px] p-5 sm:mx-6"
+            style={{
+              background: 'linear-gradient(135deg, var(--herb-solid), var(--herb-deep))',
+              color: 'var(--on-herb)',
+            }}
+          >
+            <div>
+              <div className="font-display mb-1 text-[20px] font-semibold">
+                {recipe.title} is {doneVerb}.
+              </div>
+              <p className="m-0 text-[13px] opacity-90">
+                100% flow, +50 completion bonus, {progress.pts} total points.
+              </p>
+            </div>
+            <button
+              onClick={onNextRecipe}
+              className="cursor-pointer rounded-xl border-0 px-5 py-3 text-[13px] font-bold transition-transform active:scale-[0.97]"
+              style={{ background: 'var(--on-herb)', color: 'var(--herb-solid)' }}
+            >
+              Next Recipe →
+            </button>
+          </motion.div>
+        )}
+      </article>
+
+      {/* === TAPCOOK VISUAL INGREDIENTS + PHASED DIRECTIONS === */}
+      {(() => {
+        const enriched = enrichRecipe(recipe);
+        const ingItems = recipe.lines.filter(l => !l.h);
+        const steps = recipe.steps && recipe.steps.length > 0 ? recipe.steps : recipe.cells.map(c => c.label);
+        const fontSizes = [15, 17, 19.5, 22];
+        const dirFontSize = fontSizes[dirFontIdx] || 17;
+
+        // Group steps into TapCook phases: PREP, COOK, SERVE
+        const phases: Array<{ name: string; mins: number; steps: Array<{ text: string; globalIdx: number }> }> = [];
+        if (steps.length <= 2) {
+          phases.push({
+            name: kind === 'drink' ? 'MIX & SERVE' : 'COOK & SERVE',
+            mins: enriched.timeMinutes,
+            steps: steps.map((text, idx) => ({ text, globalIdx: idx })),
+          });
+        } else {
+          const prepEnd = Math.max(1, Math.floor(steps.length * 0.35));
+          const serveStart = Math.max(prepEnd + 1, steps.length - 1);
+          const prepMins = Math.max(5, Math.round(enriched.timeMinutes * 0.3));
+          const serveMins = Math.max(3, Math.round(enriched.timeMinutes * 0.15));
+          const cookMins = Math.max(5, enriched.timeMinutes - prepMins - serveMins);
+
+          phases.push({
+            name: 'PREP',
+            mins: prepMins,
+            steps: steps.slice(0, prepEnd).map((text, i) => ({ text, globalIdx: i })),
+          });
+          phases.push({
+            name: kind === 'drink' ? 'SHAKE & BUILD' : 'COOK',
+            mins: cookMins,
+            steps: steps.slice(prepEnd, serveStart).map((text, i) => ({ text, globalIdx: prepEnd + i })),
+          });
+          phases.push({
+            name: 'SERVE',
+            mins: serveMins,
+            steps: steps.slice(serveStart).map((text, i) => ({ text, globalIdx: serveStart + i })),
+          });
+        }
+
+        const splitLeadVerb = (text: string) => {
+          const trimmed = text.trim();
+          const m = trimmed.match(/^([A-Za-zÀ-ÿ'-]+:?\s*)(.*)$/);
+          if (!m) return { lead: '', rest: trimmed };
+          return { lead: m[1], rest: m[2] };
+        };
+
+        return (
+          <section
+            ref={directionsRef}
+            className="mt-8 space-y-8 rounded-[28px] border p-5 sm:p-8"
+            style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}
+          >
+            {/* TapCook 3-Column Stats Strip */}
+            <div
+              className="grid grid-cols-3 gap-4 border-b pb-6"
+              style={{ borderColor: 'var(--hairline)' }}
+            >
+              <div>
+                <div className="text-[11px] font-bold tracking-[0.09em] uppercase" style={{ color: 'var(--ink-3)' }}>
+                  DIFFICULTY
+                </div>
+                <div className="mt-1 text-[17px] font-bold" style={{ color: 'var(--ink)' }}>
+                  {enriched.timeMinutes <= 30 ? 'Easy' : 'Medium'}
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] font-bold tracking-[0.09em] uppercase" style={{ color: 'var(--ink-3)' }}>
+                  ITEMS
+                </div>
+                <div className="font-mono-num mt-1 text-[17px] font-bold" style={{ color: 'var(--ink)' }}>
+                  {ingItems.length}
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] font-bold tracking-[0.09em] uppercase" style={{ color: 'var(--ink-3)' }}>
+                  CLEANUP
+                </div>
+                <div className="mt-1 text-[17px] font-bold" style={{ color: 'var(--ink)' }}>
+                  {recipe.tracks <= 1 ? 'Minimal' : 'Moderate'}
+                </div>
+              </div>
+            </div>
+
+            {/* TapCook Visual Ingredients (Cute 3D Grid) */}
+            <div className="space-y-6">
+              <div className="flex items-baseline justify-between">
+                <h2 className="m-0 text-[12px] font-extrabold tracking-[0.1em] uppercase" style={{ color: 'var(--ink)' }}>
+                  INGREDIENTS
+                </h2>
+                <span className="text-[12.5px]" style={{ color: 'var(--ink-3)' }}>
+                  Scaled for {displayServ} {unitWord}
+                </span>
+              </div>
+
+              {/* Overhead Studio Bowls & Produce Grid */}
+              <div className="mx-auto flex max-w-[520px] flex-wrap items-center justify-center gap-x-6 gap-y-4 py-2">
+                {ingItems.slice(0, 12).map((line, i) => (
+                  <div
+                    key={`mise-${i}`}
+                    title={line.t}
+                    className="flex flex-col items-center gap-1"
+                  >
+                    <IngredientStudioIcon ingredient={line.t} size={64} />
+                  </div>
+                ))}
+              </div>
+
+              {/* Clean 2-Column TapCook Scaled Ingredient Table */}
+              <div className="divide-y" style={{ borderColor: 'var(--hairline)' }}>
+                {ingItems.map((line, i) => {
+                  const parts = scaleIngredientParts(line.t, ratio);
+                  const qtyStr = parts
+                    .filter(p => p.isQty)
+                    .map(p => p.text)
+                    .join(' ')
+                    .trim();
+                  const nameStr = parts
+                    .filter(p => !p.isQty)
+                    .map(p => p.text)
+                    .join('')
+                    .replace(/^\s*[,–-]\s*/, '')
+                    .trim();
+
+                  return (
+                    <div
+                      key={`ing-row-${i}`}
+                      className="flex items-center gap-4 py-3 text-[15px]"
+                      style={{ borderColor: 'var(--hairline)' }}
+                    >
+                      <IngredientStudioIcon ingredient={line.t} size={30} />
+                      <span
+                        className="font-mono-num w-[84px] shrink-0 text-[14px] font-medium sm:w-[104px]"
+                        style={{ color: 'var(--ink-3)' }}
+                      >
+                        {qtyStr || '—'}
+                      </span>
+                      <span className="font-medium capitalize" style={{ color: 'var(--ink)' }}>
+                        {nameStr || line.t}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* TapCook Directions Header + A A A A Font-Size Switcher */}
+            <div className="space-y-4 pt-2">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="m-0 text-[24px] font-extrabold tracking-[-0.025em]" style={{ color: 'var(--ink)' }}>
+                    Directions
+                  </h2>
+                  <p className="mt-0.5 mb-0 text-[12px] font-bold tracking-[0.08em] uppercase" style={{ color: 'var(--ink-3)' }}>
+                    {phases.length} PHASES · {steps.length} STEPS
+                  </p>
+                </div>
+
+                {/* Live A A A A Font-Size Pill Control */}
+                <div
+                  className="inline-flex items-center gap-1 rounded-full p-1"
+                  style={{ background: 'var(--surface-muted)' }}
+                  role="group"
+                  aria-label="Direction text size"
+                >
+                  {[12, 14, 16, 19].map((px, idx) => {
+                    const active = dirFontIdx === idx;
+                    return (
+                      <button
+                        key={px}
+                        type="button"
+                        onClick={() => setDirFontIdx(idx)}
+                        className="grid h-8 w-8 cursor-pointer place-items-center rounded-full border-0 font-bold transition-all"
+                        style={{
+                          fontSize: `${px}px`,
+                          background: active ? 'var(--surface-raised)' : 'transparent',
+                          color: active ? 'var(--ink)' : 'var(--ink-3)',
+                          boxShadow: active ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
+                        }}
+                      >
+                        A
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* TapCook Phased Direction Cards */}
+              <div className="space-y-4">
+                {phases.map(phase => (
+                  <div
+                    key={phase.name}
+                    className="rounded-[24px] p-5 sm:p-7"
+                    style={{ background: 'var(--surface-muted)' }}
+                  >
+                    <div className="mb-5 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className="text-[12.5px] font-extrabold tracking-[0.09em] uppercase"
+                          style={{ color: 'var(--ink)' }}
+                        >
+                          {phase.name}
+                        </span>
+                        {cooks === 2 && (
+                          <span
+                            className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold"
+                            style={{
+                              background:
+                                phase.name === 'PREP'
+                                  ? '#EFF6FF'
+                                  : phase.name === 'SERVE'
+                                    ? 'var(--herb-soft)'
+                                    : '#FFF1F2',
+                              borderColor:
+                                phase.name === 'PREP'
+                                  ? '#BFDBFE'
+                                  : phase.name === 'SERVE'
+                                    ? 'var(--herb-border)'
+                                    : '#FECDD3',
+                              color:
+                                phase.name === 'PREP'
+                                  ? '#1D4ED8'
+                                  : phase.name === 'SERVE'
+                                    ? 'var(--herb-deep)'
+                                    : '#BE123C',
+                            }}
+                          >
+                            {phase.name === 'SERVE' ? (
+                              <>
+                                <img src="/assets/chefs/chef-1.png" alt="" width={15} height={15} className="h-[15px] w-[15px] object-contain" />
+                                <img src="/assets/chefs/chef-2.png" alt="" width={15} height={15} className="-ml-1 h-[15px] w-[15px] object-contain" />
+                                <span>Together</span>
+                              </>
+                            ) : phase.name === 'PREP' ? (
+                              <>
+                                <img src="/assets/chefs/chef-2.png" alt="" width={15} height={15} className="h-[15px] w-[15px] object-contain" />
+                                <span>Chef 2</span>
+                              </>
+                            ) : (
+                              <>
+                                <img src="/assets/chefs/chef-1.png" alt="" width={15} height={15} className="h-[15px] w-[15px] object-contain" />
+                                <span>Chef 1</span>
+                              </>
+                            )}
+                          </span>
+                        )}
+                      </div>
+                      <span className="font-mono-num text-[13px] font-medium" style={{ color: 'var(--ink-3)' }}>
+                        {phase.mins}m
+                      </span>
+                    </div>
+
+                    <div className="space-y-5">
+                      {phase.steps.map((st, idx) => {
+                        const { lead, rest } = splitLeadVerb(st.text);
+                        const isChecked = checkedSteps.has(st.globalIdx);
+                        return (
+                          <button
+                            key={st.globalIdx}
+                            type="button"
+                            onClick={() => {
+                              setCheckedSteps(prev => {
+                                const next = new Set(prev);
+                                if (next.has(st.globalIdx)) next.delete(st.globalIdx);
+                                else next.add(st.globalIdx);
+                                return next;
+                              });
+                            }}
+                            className="flex w-full cursor-pointer items-start gap-4 border-0 bg-transparent p-0 text-left transition-opacity"
+                            style={{ opacity: isChecked ? 0.45 : 1 }}
+                          >
+                            <span
+                              className="font-mono-num mt-1 shrink-0 text-[13px] font-semibold"
+                              style={{ color: 'var(--ink-3)' }}
+                            >
+                              {String(idx + 1).padStart(2, '0')}
+                            </span>
+                            <p
+                              className="m-0 leading-[1.58]"
+                              style={{
+                                fontSize: `${dirFontSize}px`,
+                                color: 'var(--ink)',
+                                textDecoration: isChecked ? 'line-through' : 'none',
+                              }}
+                            >
+                              <strong className="font-extrabold">{lead}</strong>
+                              {rest}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* TapCook Bottom Black Pill CTA: "I cooked it" */}
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setCookedBanner(true);
+                  setCheckedSteps(new Set(steps.map((_, i) => i)));
+                }}
+                className="flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border-0 py-4 text-[16px] font-bold tracking-[-0.01em] transition-transform active:scale-[0.985]"
+                style={{
+                  background: cookedBanner ? 'var(--herb)' : 'var(--ink)',
+                  color: 'var(--surface)',
+                }}
+              >
+                <CheckCircle2 className="h-5 w-5" />
+                <span>{cookedBanner ? 'Marked as cooked!' : 'I cooked it'}</span>
+              </button>
+            </div>
+          </section>
+        );
+      })()}
+    </motion.div>
+  );
+};

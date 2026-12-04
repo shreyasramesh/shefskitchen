@@ -1,0 +1,394 @@
+import type { Recipe } from '../types/recipe';
+
+export type CleanFat = 'Ghee' | 'Olive oil' | 'Butter' | 'Refined avocado oil' | 'None';
+export type StoreChannel = 'tj-target' | 'jai-ho' | 'sprouts-safeway' | 'whole-foods';
+export type SlotStatus = 'planned' | 'cooked' | 'passed' | 'eat-out' | 'office-lunch' | 'away';
+export type DayKey = 'Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat' | 'Sun';
+
+export const DAYS: DayKey[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+export interface MealSlot {
+  type: 'lunch' | 'dinner';
+  recipeSlug: string | null;
+  freeText?: string;
+  status: SlotStatus;
+  locked?: boolean;
+  isWorkMealLeftover?: boolean;
+}
+
+export interface DayPlan {
+  day: DayKey;
+  slots: {
+    lunch: MealSlot;
+    dinner: MealSlot;
+  };
+}
+
+export interface WeekPlan {
+  weekOffset: number; // 0 = This week, 1 = Next week, -1 = Last week
+  days: DayPlan[];
+  notes: string;
+}
+
+export interface PlanSettings {
+  people: number;
+  cookingDays: DayKey[];
+  officeDays: DayKey[]; // Night before an office day gets a mild-aroma Work Meal
+  maxTimeMinutes: number | null; // 30 | 45 | 60 | null (Any)
+  weeklyBudget: number;
+  cheapestMode: boolean;
+  equipment: string[];
+  zip: string;
+}
+
+export interface PantryItem {
+  id: string;
+  name: string;
+  category: 'Clean Fats' | 'Spices & Dals' | 'Produce' | 'Dairy & Pantry';
+  inStock: boolean;
+}
+
+export interface GroceryItem {
+  id: string;
+  name: string;
+  count: number;
+  recipes: string[];
+  channel: StoreChannel;
+  checked: boolean;
+  manual?: boolean;
+  inPantry?: boolean;
+}
+
+export interface RecipeEnrichment {
+  cleanFat: CleanFat;
+  costPerServing: number;
+  timeMinutes: number;
+  accompaniment: 'Chapatis' | 'Rice' | 'Chapatis or rice' | 'Complete meal' | 'Add-on' | 'Dessert' | 'Cocktail';
+  isWorkMeal: boolean;
+}
+
+const JAI_HO_KEYWORDS = [
+  'paneer', 'curry leave', 'sabudana', 'poha', 'urad dal', 'toor dal', 'chana dal', 'moong dal',
+  'idli', 'dosa', 'tamarind', 'jaggery', 'besan', 'mustard seed', 'hing', 'asafoetida',
+  'amchur', 'methi', 'fenugreek', 'chaat masala', 'sev', 'papdi', 'rice flour', 'rava',
+  'semolina', 'ghee', 'garam masala', 'kashmiri', 'turmeric', 'cumin seed', 'ajwain',
+  'cardamom', 'kasuri', 'biryani', 'sambar', 'rasam', 'chole', 'rajma', 'atta', 'brinjal',
+  'bhindi', 'okra', 'byadgi', 'guntur', 'sattu', 'khoya', 'pav', 'farsan', 'matki', 'sendha'
+];
+
+const SPROUTS_KEYWORDS = [
+  'avocado oil', 'shiitake', 'portobello', 'gochujang', 'kimchi', 'tahini', 'pomegranate molasses',
+  'aleppo', 'sumac', 'galangal', 'lemongrass', 'kaffir', 'kombu', 'wakame', 'miso', 'soba',
+  'filo', 'halloumi', 'puy', 'arborio', 'ricotta', 'burrata', 'zhoug', 'tequila', 'vodka',
+  'bourbon', 'cointreau', 'kahlua', 'bitters', 'agave'
+];
+
+export const DEFAULT_PANTRY: PantryItem[] = [
+  { id: 'p-ghee', name: 'Ghee', category: 'Clean Fats', inStock: true },
+  { id: 'p-olive', name: 'Olive oil', category: 'Clean Fats', inStock: true },
+  { id: 'p-butter', name: 'Butter', category: 'Clean Fats', inStock: true },
+  { id: 'p-avo', name: 'Refined avocado oil', category: 'Clean Fats', inStock: true },
+  { id: 'p-atta', name: 'Whole wheat flour (atta)', category: 'Spices & Dals', inStock: true },
+  { id: 'p-rice', name: 'Basmati & sona masoori rice', category: 'Spices & Dals', inStock: true },
+  { id: 'p-toor', name: 'Toor dal', category: 'Spices & Dals', inStock: true },
+  { id: 'p-urad', name: 'Urad dal', category: 'Spices & Dals', inStock: true },
+  { id: 'p-spices', name: 'Turmeric, cumin, coriander, garam masala', category: 'Spices & Dals', inStock: true },
+  { id: 'p-salt', name: 'Salt & black pepper', category: 'Spices & Dals', inStock: true },
+  { id: 'p-onion', name: 'Onions', category: 'Produce', inStock: true },
+  { id: 'p-garlic', name: 'Garlic & ginger', category: 'Produce', inStock: true },
+  { id: 'p-tomato', name: 'Tomatoes', category: 'Produce', inStock: false },
+  { id: 'p-paneer', name: 'Paneer', category: 'Dairy & Pantry', inStock: false },
+  { id: 'p-curd', name: 'Curd / Greek yogurt', category: 'Dairy & Pantry', inStock: true },
+  { id: 'p-eggs', name: 'Eggs', category: 'Dairy & Pantry', inStock: true },
+];
+
+export const DEFAULT_PLAN_SETTINGS: PlanSettings = {
+  people: 2,
+  cookingDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sun'],
+  officeDays: ['Tue', 'Thu'],
+  maxTimeMinutes: null,
+  weeklyBudget: 85,
+  cheapestMode: false,
+  equipment: ['Stove', 'Oven', 'Air fryer', 'Pressure cooker', 'Blender'],
+  zip: '94118',
+};
+
+export function enrichRecipe(r: Recipe): RecipeEnrichment {
+  const cols = (r.collections || []).join(' ').toLowerCase();
+  const text = `${r.title} ${r.serves || ''} ${(r.steps || []).join(' ')}`.toLowerCase();
+
+  // Clean Fat System (Section 20 — 4 fats only, zero seed oils)
+  let cleanFat: CleanFat = 'Ghee';
+  if (cols.includes('cocktail') || /no cook|salad|chutney|raita|guacamole|hummus|baba ganoush|spring roll/.test(text)) {
+    cleanFat = /olive oil/.test(text) ? 'Olive oil' : 'None';
+  } else if (/deep-fry|deep fry|pakora|samosa|vada|bhalla|gulab jamun|crispy/.test(text)) {
+    cleanFat = 'Refined avocado oil';
+  } else if (cols.includes('dessert') || /bake|cake|brownie|cookie|cheesecake|pastry|butter/.test(text)) {
+    cleanFat = cols.includes('dessert') && /ghee|laddu|halwa|mysore/.test(text) ? 'Ghee' : 'Butter';
+  } else if (cols.includes('italian') || cols.includes('mediterranean') || cols.includes('work meals') || /roast|pasta|focaccia|shakshuka/.test(text)) {
+    cleanFat = 'Olive oil';
+  } else {
+    cleanFat = 'Ghee';
+  }
+
+  // Parse total time
+  let timeMinutes = 30;
+  const mins = [...(r.serves || '').matchAll(/(\d+)\s*(?:–\s*(\d+))?\s*min/gi)];
+  if (mins.length) {
+    timeMinutes = mins.reduce((sum, m) => sum + parseInt(m[2] || m[1], 10), 0);
+  } else if (/1 hour/.test(r.serves || '')) {
+    timeMinutes = 60;
+  } else if (cols.includes('cocktail')) {
+    timeMinutes = 5;
+  }
+
+  // Deterministic realistic SF Inner Richmond cost/serving estimate
+  let hash = 0;
+  for (let i = 0; i < r.slug.length; i++) hash = (hash * 31 + r.slug.charCodeAt(i)) % 1000;
+  const baseCost = cols.includes('paneer') || /salmon|feta|goat cheese|avocado|cashew/.test(text)
+    ? 3.6 + (hash % 180) / 100
+    : cols.includes('cocktail')
+      ? 4.2 + (hash % 140) / 100
+      : 2.15 + (hash % 160) / 100;
+  const costPerServing = Math.round(baseCost * 100) / 100;
+
+  // Accompaniment per Section 10
+  let accompaniment: RecipeEnrichment['accompaniment'] = 'Complete meal';
+  if (cols.includes('cocktail')) accompaniment = 'Cocktail';
+  else if (cols.includes('dessert')) accompaniment = 'Dessert';
+  else if (cols.includes('chutney') || /dip|fries|silken tofu|pakora|samosa|kaap|kebab|hummus|baba ganoush|miso|spring roll|guacamole/.test(r.title.toLowerCase())) {
+    accompaniment = 'Add-on';
+  } else if (cols.includes('paneer') || /baingan|dal makhani|aloo gobi|bhindi|malai kofta|palak|kaddu/.test(r.title.toLowerCase())) {
+    accompaniment = 'Chapatis';
+  } else if (/curry|stew|gojju|sambar|rasam|rajma|tom kha/.test(r.title.toLowerCase())) {
+    accompaniment = 'Rice';
+  } else if (/chole|dal tadka|mushroom masala/.test(r.title.toLowerCase())) {
+    accompaniment = 'Chapatis or rice';
+  }
+
+  const isWorkMeal = cols.includes('work meals');
+
+  return { cleanFat, costPerServing, timeMinutes, accompaniment, isWorkMeal };
+}
+
+export function routeIngredientChannel(line: string): StoreChannel {
+  const t = line.toLowerCase();
+  if (JAI_HO_KEYWORDS.some(k => t.includes(k))) return 'jai-ho';
+  if (SPROUTS_KEYWORDS.some(k => t.includes(k))) return 'sprouts-safeway';
+  return 'tj-target';
+}
+
+export function getWeekDateLabel(offset: number): string {
+  const now = new Date();
+  const day = now.getDay();
+  const diffToMon = (day === 0 ? -6 : 1 - day) + offset * 7;
+  const mon = new Date(now);
+  mon.setDate(now.getDate() + diffToMon);
+  const sun = new Date(mon);
+  sun.setDate(mon.getDate() + 6);
+  const fmt = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  if (offset === 0) return `This week · ${fmt(mon)} – ${fmt(sun)}`;
+  if (offset === 1) return `Next week · ${fmt(mon)} – ${fmt(sun)}`;
+  if (offset === -1) return `Last week · ${fmt(mon)} – ${fmt(sun)}`;
+  return `${fmt(mon)} – ${fmt(sun)}`;
+}
+
+export function generateWeekPlan(
+  recipes: Recipe[],
+  settings: PlanSettings,
+  ratings: Record<string, 'up' | 'down'>,
+  weekOffset: number,
+  existing?: WeekPlan
+): WeekPlan {
+  const mainPool = recipes.filter(r => {
+    const e = enrichRecipe(r);
+    if (e.accompaniment === 'Dessert' || e.accompaniment === 'Cocktail' || e.accompaniment === 'Add-on') return false;
+    if (ratings[r.slug] === 'down') return false;
+    if (settings.maxTimeMinutes && e.timeMinutes > settings.maxTimeMinutes) return false;
+    return true;
+  });
+
+  const workPool = mainPool.filter(r => enrichRecipe(r).isWorkMeal);
+  const homePool = mainPool.filter(r => !enrichRecipe(r).isWorkMeal);
+
+  const sortPool = (pool: Recipe[]) => {
+    const copy = [...pool];
+    if (settings.cheapestMode) {
+      copy.sort((a, b) => enrichRecipe(a).costPerServing - enrichRecipe(b).costPerServing);
+    } else {
+      // Shuffle with rating boost
+      copy.sort((a, b) => {
+        const ra = ratings[a.slug] === 'up' ? -0.35 : 0;
+        const rb = ratings[b.slug] === 'up' ? -0.35 : 0;
+        return (Math.random() + ra) - (Math.random() + rb);
+      });
+    }
+    return copy;
+  };
+
+  const workQueue = sortPool(workPool.length ? workPool : mainPool);
+  const homeQueue = sortPool(homePool.length ? homePool : mainPool);
+  const used = new Set<string>();
+
+  const pickNext = (queue: Recipe[]): string | null => {
+    const found = queue.find(r => !used.has(r.slug)) || queue[0];
+    if (found) used.add(found.slug);
+    return found ? found.slug : null;
+  };
+
+  // Pre-build empty days or preserve locked slots
+  const days: DayPlan[] = DAYS.map((day, idx) => {
+    const prevDay = existing?.days[idx];
+    return {
+      day,
+      slots: {
+        lunch: prevDay?.slots.lunch.locked
+          ? prevDay.slots.lunch
+          : { type: 'lunch', recipeSlug: null, status: 'planned' },
+        dinner: prevDay?.slots.dinner.locked
+          ? prevDay.slots.dinner
+          : { type: 'dinner', recipeSlug: null, status: 'planned' },
+      },
+    };
+  });
+
+  // Pass 1: Office Days rule (Section 11) — evening before an office day is a mild-aroma Work Meal,
+  // and the office day's lunch is the second portion (cook once, eat twice!)
+  DAYS.forEach((day, idx) => {
+    if (settings.officeDays.includes(day)) {
+      const prevIdx = (idx - 1 + 7) % 7;
+      if (!days[prevIdx].slots.dinner.locked) {
+        const wmSlug = pickNext(workQueue);
+        days[prevIdx].slots.dinner = { type: 'dinner', recipeSlug: wmSlug, status: 'planned' };
+        if (!days[idx].slots.lunch.locked) {
+          days[idx].slots.lunch = {
+            type: 'lunch',
+            recipeSlug: wmSlug,
+            status: 'office-lunch',
+            isWorkMealLeftover: true,
+          };
+        }
+      }
+    }
+  });
+
+  // Pass 2: Fill remaining cooking dinners & home lunches
+  days.forEach(d => {
+    const isCooking = settings.cookingDays.includes(d.day);
+    if (!d.slots.dinner.locked && !d.slots.dinner.recipeSlug) {
+      if (isCooking) {
+        d.slots.dinner = { type: 'dinner', recipeSlug: pickNext(homeQueue), status: 'planned' };
+      } else {
+        d.slots.dinner = { type: 'dinner', recipeSlug: null, freeText: 'Eating out / flexible', status: 'eat-out' };
+      }
+    }
+    if (!d.slots.lunch.locked && !d.slots.lunch.recipeSlug && d.slots.lunch.status === 'planned') {
+      d.slots.lunch = { type: 'lunch', recipeSlug: pickNext(homeQueue), status: 'planned' };
+    }
+  });
+
+  return {
+    weekOffset,
+    days,
+    notes: existing?.notes ?? 'Jai Ho & Sprouts Instacart order by 2 PM before cooking evenings.',
+  };
+}
+
+export function buildWeeklyGroceries(
+  plan: WeekPlan,
+  bySlug: Record<string, Recipe>,
+  pantry: PantryItem[],
+  manualItems: GroceryItem[],
+  checkedIds: Set<string>,
+  channelOverrides: Record<string, StoreChannel>
+): GroceryItem[] {
+  const pantryStocked = pantry
+    .filter(p => p.inStock)
+    .map(p => p.name.toLowerCase());
+
+  const map = new Map<string, GroceryItem>();
+
+  plan.days.forEach(d => {
+    (['lunch', 'dinner'] as const).forEach(slotKey => {
+      const slot = d.slots[slotKey];
+      if (!slot.recipeSlug || slot.isWorkMealLeftover || slot.status === 'passed' || slot.status === 'eat-out' || slot.status === 'away') {
+        return;
+      }
+      const r = bySlug[slot.recipeSlug];
+      if (!r) return;
+
+      // Add recipe's Clean Fat
+      const enriched = enrichRecipe(r);
+      if (enriched.cleanFat !== 'None') {
+        const fatKey = enriched.cleanFat.toLowerCase();
+        const inPantry = pantryStocked.some(p => p.includes(fatKey) || fatKey.includes(p));
+        const id = `auto-${fatKey}`;
+        if (!map.has(id)) {
+          map.set(id, {
+            id,
+            name: enriched.cleanFat,
+            count: 1,
+            recipes: [r.title],
+            channel: channelOverrides[id] || routeIngredientChannel(enriched.cleanFat),
+            checked: checkedIds.has(id),
+            inPantry,
+          });
+        }
+      }
+
+      r.lines.forEach(l => {
+        if (l.h) return;
+        // Clean ingredient core name for deduplication
+        const cleaned = l.t
+          .replace(/^(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)(?:\s*[–-]\s*\d+(?:\.\d+)?)?\s*(?:(?:tbsp|tsp|cups?|kg|ml|oz|cloves?|slices?|pieces?|pinch(?:es)?|handfuls?|sprigs?|cans?|bags?|stalks?|bunch(?:es)?|inch(?:es)?|g|l)\b\s*)?(?:\(\d+\s*g\)\s*)?(?:(?:medium|large|small|fresh|ripe)\b\s*)?/i, '')
+          .split(',')[0]
+          .trim();
+        if (!cleaned || cleaned.length < 2) return;
+        const norm = cleaned.toLowerCase();
+        if (/^water\b|^salt\b|to taste|as required/.test(norm)) return;
+
+        const id = `auto-${norm.replace(/[^a-z0-9]+/g, '-')}`;
+        const inPantry = pantryStocked.some(p => norm.includes(p) || p.includes(norm));
+
+        const existing = map.get(id);
+        if (existing) {
+          existing.count += 1;
+          if (!existing.recipes.includes(r.title)) existing.recipes.push(r.title);
+        } else {
+          map.set(id, {
+            id,
+            name: cleaned.charAt(0).toUpperCase() + cleaned.slice(1),
+            count: 1,
+            recipes: [r.title],
+            channel: channelOverrides[id] || routeIngredientChannel(l.t),
+            checked: checkedIds.has(id),
+            inPantry,
+          });
+        }
+      });
+    });
+  });
+
+  const combined = [...map.values(), ...manualItems.map(m => ({ ...m, checked: checkedIds.has(m.id) }))];
+  return combined.sort((a, b) => Number(a.checked) - Number(b.checked) || a.name.localeCompare(b.name));
+}
+
+export function estimateWeekCost(plan: WeekPlan, bySlug: Record<string, Recipe>, people: number): { total: number; avgPerServ: number; plannedMeals: number } {
+  let total = 0;
+  let plannedMeals = 0;
+  plan.days.forEach(d => {
+    (['lunch', 'dinner'] as const).forEach(sk => {
+      const slot = d.slots[sk];
+      if (!slot.recipeSlug || slot.status === 'eat-out' || slot.status === 'away') return;
+      const r = bySlug[slot.recipeSlug];
+      if (!r) return;
+      plannedMeals += 1;
+      total += enrichRecipe(r).costPerServing * people;
+    });
+  });
+  return {
+    total: Math.round(total * 100) / 100,
+    avgPerServ: plannedMeals ? Math.round((total / (plannedMeals * people)) * 100) / 100 : 0,
+    plannedMeals,
+  };
+}

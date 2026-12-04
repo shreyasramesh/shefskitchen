@@ -1,0 +1,231 @@
+import type { Recipe, RecipeCell, RecipeKind } from '../types/recipe';
+
+export function recipeKind(r: Recipe): RecipeKind {
+  const cols = (r.collections || []).join(' ').toLowerCase();
+  if (cols.includes('cocktail') || cols.includes('drink')) return 'drink';
+  if (cols.includes('dessert')) return 'dessert';
+  return 'food';
+}
+
+export function isMergeUnlocked(r: Recipe, doneSet: Set<number>): boolean {
+  const pre = r.cells.map((c, i) => ({ c, i })).filter(x => !x.c.shared);
+  return pre.length === 0 || pre.every(x => doneSet.has(x.i));
+}
+
+export function isCellLocked(r: Recipe, c: RecipeCell, doneSet: Set<number>): boolean {
+  return c.shared && !isMergeUnlocked(r, doneSet);
+}
+
+export function getNextAvailableCells(r: Recipe, doneSet: Set<number>): Set<number> {
+  const nextSet = new Set<number>();
+  const tracks = new Set(r.cells.filter(c => !c.shared).map(c => c.track));
+  tracks.forEach(t => {
+    const first = r.cells.findIndex((c, i) => !c.shared && c.track === t && !doneSet.has(i));
+    if (first !== -1) nextSet.add(first);
+  });
+  if (isMergeUnlocked(r, doneSet)) {
+    const firstShared = r.cells.findIndex((c, i) => c.shared && !doneSet.has(i));
+    if (firstShared !== -1) nextSet.add(firstShared);
+  }
+  return nextSet;
+}
+
+export function isRowDone(r: Recipe, lineIdx: number, doneSet: Set<number>): boolean {
+  const cov = r.cells
+    .map((c, i) => ({ c, i }))
+    .filter(({ c }) => c.full || (c.span && lineIdx >= c.span[0] && lineIdx <= c.span[1]));
+  return cov.length > 0 && cov.every(({ i }) => doneSet.has(i));
+}
+
+export function isRowCoveredByDone(r: Recipe, lineIdx: number, doneSet: Set<number>): boolean {
+  return r.cells.some(
+    (c, i) => doneSet.has(i) && (c.full || (c.span && lineIdx >= c.span[0] && lineIdx <= c.span[1]))
+  );
+}
+
+export function getOverlappingPriorCells(r: Recipe, ci: number): number[] {
+  const target = r.cells[ci];
+  if (!target || target.shared || !target.span) return [];
+  const [a0, a1] = target.span;
+  const out: number[] = [];
+  r.cells.forEach((c, idx) => {
+    if (
+      idx !== ci &&
+      !c.shared &&
+      c.track === target.track &&
+      c.span &&
+      c.col < target.col &&
+      c.span[0] <= a1 &&
+      c.span[1] >= a0
+    ) {
+      out.push(idx);
+    }
+  });
+  return out;
+}
+
+export function isGroupDone(r: Recipe, headerLineIdx: number, doneSet: Set<number>): boolean {
+  if (!r.lines[headerLineIdx]?.h) return false;
+  const gIdx = (r.groups || []).findIndex(g => g.from === headerLineIdx);
+  if (gIdx !== -1) {
+    const trackCells = r.cells
+      .map((c, i) => ({ c, i }))
+      .filter(({ c }) => !c.shared && c.track === gIdx);
+    if (trackCells.length > 0) {
+      return trackCells.every(({ i }) => doneSet.has(i));
+    }
+  }
+  // Fallback: check first non-header row after this header
+  const nextRow = headerLineIdx + 1;
+  if (nextRow < r.lines.length && !r.lines[nextRow].h) {
+    return isRowCoveredByDone(r, nextRow, doneSet);
+  }
+  return false;
+}
+
+export interface CookAssignment {
+  /** Which chef (1 or 2) owns each track index (0, 1, 2...) */
+  trackOwner: Record<number, 1 | 2>;
+  /** Which cell index each chef is currently standing / running on */
+  chefCell: { 1: number | null; 2: number | null };
+  /** Short live status text showing where each chef is right now */
+  chefTask: { 1: string | null; 2: string | null };
+}
+
+export function assignCooks(r: Recipe, cooks: 1 | 2, doneSet: Set<number>): CookAssignment {
+  const trackOwner: Record<number, 1 | 2> = {};
+  const uniqueTracks = [...new Set(r.cells.filter(c => !c.shared).map(c => c.track))].sort((a, b) => a - b);
+
+  uniqueTracks.forEach((t, idx) => {
+    trackOwner[t] = cooks === 2 && idx % 2 === 1 ? 2 : 1;
+  });
+
+  const unlocked = isMergeUnlocked(r, doneSet);
+  const lastIdx = r.cells.length > 0 ? r.cells.length - 1 : null;
+  const allDone = r.cells.length > 0 && doneSet.size === r.cells.length;
+
+  // All done -> chefs celebrate together on the final cell
+  if (allDone) {
+    return {
+      trackOwner,
+      chefCell: { 1: lastIdx, 2: cooks === 2 ? lastIdx : null },
+      chefTask: { 1: 'Done!', 2: cooks === 2 ? 'Done!' : null },
+    };
+  }
+
+  // Helper: first unfinished shared cell (when merge is unlocked)
+  const firstSharedIdx = unlocked
+    ? r.cells.findIndex((c, i) => c.shared && !doneSet.has(i))
+    : -1;
+
+  if (cooks === 1) {
+    const firstPre = r.cells.findIndex((c, i) => !c.shared && !doneSet.has(i));
+    const idx = firstPre !== -1 ? firstPre : firstSharedIdx !== -1 ? firstSharedIdx : lastIdx;
+    return {
+      trackOwner,
+      chefCell: { 1: idx, 2: null },
+      chefTask: { 1: idx !== null && r.cells[idx] ? r.cells[idx].label : null, 2: null },
+    };
+  }
+
+  // 2 Cooks mode:
+  // If recipe has parallel tracks, each chef owns their tracks and runs along them independently
+  if (uniqueTracks.length >= 2) {
+    const c1Own = r.cells.findIndex((c, i) => !c.shared && trackOwner[c.track] === 1 && !doneSet.has(i));
+    const c2Own = r.cells.findIndex((c, i) => !c.shared && trackOwner[c.track] === 2 && !doneSet.has(i));
+
+    let cell1: number | null = c1Own !== -1 ? c1Own : null;
+    let cell2: number | null = c2Own !== -1 ? c2Own : null;
+
+    // If merge unlocked, both chefs sprint together onto the active shared merge step
+    if (firstSharedIdx !== -1) {
+      cell1 = firstSharedIdx;
+      cell2 = firstSharedIdx;
+    } else {
+      // If one chef finished their track early while the other is still working, they run to help!
+      if (cell1 === null && cell2 !== null) {
+        const nextFor2 = r.cells.findIndex((c, i) => !c.shared && !doneSet.has(i) && i !== cell2);
+        cell1 = nextFor2 !== -1 ? nextFor2 : cell2;
+      }
+      if (cell2 === null && cell1 !== null) {
+        const nextFor1 = r.cells.findIndex((c, i) => !c.shared && !doneSet.has(i) && i !== cell1);
+        cell2 = nextFor1 !== -1 ? nextFor1 : cell1;
+      }
+    }
+
+    return {
+      trackOwner,
+      chefCell: { 1: cell1, 2: cell2 },
+      chefTask: {
+        1: cell1 !== null && r.cells[cell1] ? r.cells[cell1].label : null,
+        2: cell2 !== null && r.cells[cell2] ? r.cells[cell2].label : null,
+      },
+    };
+  }
+
+  // Single-track recipe with 2 cooks: Chef 1 works active step, Chef 2 stages next step (or joins on final step)
+  const remaining = r.cells
+    .map((c, i) => ({ c, i }))
+    .filter(({ c, i }) => !doneSet.has(i) && (!c.shared || unlocked));
+  const cell1 = remaining[0]?.i ?? lastIdx;
+  const cell2 = remaining[1]?.i ?? cell1;
+
+  return {
+    trackOwner,
+    chefCell: { 1: cell1, 2: cell2 },
+    chefTask: {
+      1: cell1 !== null && r.cells[cell1] ? r.cells[cell1].label : null,
+      2: cell2 !== null && r.cells[cell2] ? r.cells[cell2].label : null,
+    },
+  };
+}
+
+export function computeEmptyWhiteMasks(r: Recipe, doneSet: Set<number>, ncols: number): Array<{ row: number; col: number }> {
+  const nlines = r.lines.length;
+  const occupied = Array.from({ length: nlines }, () => Array(ncols).fill(false));
+  const maxDoneColForRow = Array(nlines).fill(-1);
+  const preCellsForRow: number[][] = Array.from({ length: nlines }, () => []);
+
+  let firstSharedCol = ncols;
+  r.cells.forEach(c => {
+    if (c.shared && c.col < firstSharedCol) firstSharedCol = c.col;
+  });
+
+  r.cells.forEach((c, ci) => {
+    const rStart = c.full ? 0 : (c.span ? c.span[0] : 0);
+    const rEnd = c.full ? nlines - 1 : (c.span ? c.span[1] : 0);
+    for (let row = rStart; row <= rEnd; row++) {
+      if (row >= 0 && row < nlines && c.col < ncols) {
+        occupied[row][c.col] = true;
+        if (!c.shared) preCellsForRow[row].push(ci);
+        if (doneSet.has(ci) && c.col > maxDoneColForRow[row]) {
+          maxDoneColForRow[row] = c.col;
+        }
+      }
+    }
+  });
+
+  const masks: Array<{ row: number; col: number }> = [];
+  for (let row = 0; row < nlines; row++) {
+    const isHeader = r.lines[row].h;
+    const headerComplete = isHeader && isGroupDone(r, row, doneSet);
+    const rowTrackComplete =
+      !isHeader &&
+      preCellsForRow[row].length > 0 &&
+      preCellsForRow[row].every(ci => doneSet.has(ci));
+
+    let fillUpTo = maxDoneColForRow[row];
+    if (headerComplete || rowTrackComplete) {
+      fillUpTo = Math.max(fillUpTo, firstSharedCol);
+    }
+
+    for (let col = 0; col < ncols; col++) {
+      if (occupied[row][col]) continue;
+      const isDoneBridge = fillUpTo > 0 && col < fillUpTo;
+      if (!isDoneBridge) {
+        masks.push({ row, col });
+      }
+    }
+  }
+  return masks;
+}
