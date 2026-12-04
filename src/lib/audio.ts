@@ -9,7 +9,24 @@ class CulinaryAudioEngine {
   private ctx: AudioContext | null = null;
   private bus: AudioNode | null = null;
   private pinkBuf: AudioBuffer | null = null;
+  private timerClipBuf: AudioBuffer | null = null;
+  private timerClipLoading: Promise<AudioBuffer | null> | null = null;
+  private activeTimerSrc: AudioBufferSourceNode | null = null;
   public enabled = true;
+
+  private loadTimerClip(): Promise<AudioBuffer | null> {
+    if (this.timerClipBuf) return Promise.resolve(this.timerClipBuf);
+    if (this.timerClipLoading) return this.timerClipLoading;
+    this.timerClipLoading = fetch('/assets/audio/timer-tick.mp3')
+      .then(res => (res.ok ? res.arrayBuffer() : null))
+      .then(arr => (arr && this.ctx ? this.ctx.decodeAudioData(arr) : null))
+      .then(buf => {
+        if (buf) this.timerClipBuf = buf;
+        return buf;
+      })
+      .catch(() => null);
+    return this.timerClipLoading;
+  }
 
   private ensure() {
     if (!this.enabled) return;
@@ -64,6 +81,8 @@ class CulinaryAudioEngine {
         b6 = white * 0.115926;
       }
       this.pinkBuf = buf;
+      // Warm up custom timer-tick MP3 buffer immediately on first interaction
+      void this.loadTimerClip();
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
@@ -272,27 +291,45 @@ class CulinaryAudioEngine {
     [261.63, 329.63, 392.0, 523.25, 659.25].forEach((f, i) => this.warmPluck(f, 0.54, 0.08, i * 0.065));
   }
 
-  /** Crisp mechanical kitchen-timer Tick or Tock scheduled at exact Web Audio offset */
-  timerTick(isTock = false, delay = 0) {
-    if (!this.enabled) return;
-    this.ensure();
-    if (!this.ctx || !this.bus) return;
-    const bodyHz = isTock ? 420 : 620;
-    const endHz = isTock ? 165 : 240;
-    const clickHz = isTock ? 960 : 1480;
-    this.woodyThump(bodyHz, endHz, 0.028, isTock ? 0.09 : 0.105, delay);
-    this.pinkBurst(0.022, 'bandpass', clickHz, clickHz * 0.72, 2.8, isTock ? 0.075 : 0.09, delay);
+  /** Play the real uploaded mechanical kitchen-timer sound for exactly 1.5 seconds with smooth fade-out */
+  private playTimerBuffer(buf: AudioBuffer) {
+    if (!this.enabled || !this.ctx) return;
+    if (this.activeTimerSrc) {
+      try {
+        this.activeTimerSrc.stop();
+      } catch {
+        // already stopped
+      }
+      this.activeTimerSrc = null;
+    }
+    const dur = Math.min(1.5, buf.duration);
+    const t = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.85, t);
+    g.gain.setValueAtTime(0.85, t + Math.max(0.05, dur - 0.14));
+    g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    src.connect(g);
+    g.connect(this.ctx.destination);
+    src.start(t, 0, dur);
+    src.onended = () => {
+      if (this.activeTimerSrc === src) this.activeTimerSrc = null;
+    };
+    this.activeTimerSrc = src;
   }
 
-  /** Unmistakable "Tick-Tock, Tick-Tock" (2 times) on starting a timer */
   timerStart() {
     if (!this.enabled) return;
     this.ensure();
-    if (!this.ctx || !this.bus) return;
-    this.timerTick(false, 0.0);
-    this.timerTick(true, 0.26);
-    this.timerTick(false, 0.62);
-    this.timerTick(true, 0.88);
+    if (!this.ctx) return;
+    if (this.timerClipBuf) {
+      this.playTimerBuffer(this.timerClipBuf);
+    } else {
+      void this.loadTimerClip().then(buf => {
+        if (buf) this.playTimerBuffer(buf);
+      });
+    }
   }
 
   timerDone() {
