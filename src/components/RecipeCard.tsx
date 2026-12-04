@@ -14,7 +14,7 @@ import {
   isRowDone,
   recipeKind,
 } from '../lib/flowchart';
-import { fmtClock, scaleIngredientParts } from '../lib/scaling';
+import { buildIngredientSections, fmtClock, scaleIngredientParts } from '../lib/scaling';
 import { classifyAction, FoodIcon } from './Icons';
 import { IngredientStudioIcon } from './IngredientStudioIcon';
 import { enrichRecipe } from '../lib/planner';
@@ -900,7 +900,8 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
       {/* === TAPCOOK VISUAL INGREDIENTS + PHASED DIRECTIONS === */}
       {(() => {
         const enriched = enrichRecipe(recipe);
-        const ingItems = recipe.lines.filter(l => !l.h);
+        const ingSections = buildIngredientSections(recipe.lines, ratio);
+        const allParsedItems = ingSections.flatMap(s => s.items);
         const steps = recipe.steps && recipe.steps.length > 0 ? recipe.steps : recipe.cells.map(c => c.label);
         const fontSizes = [15, 17, 19.5, 22];
         const dirFontSize = fontSizes[dirFontIdx] || 17;
@@ -968,7 +969,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                   ITEMS
                 </div>
                 <div className="font-mono-num mt-1 text-[17px] font-bold" style={{ color: 'var(--ink)' }}>
-                  {ingItems.length}
+                  {allParsedItems.length}
                 </div>
               </div>
               <div>
@@ -993,53 +994,63 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
               </div>
 
               {/* Overhead Studio Bowls & Produce Grid */}
-              <div className="mx-auto flex max-w-[520px] flex-wrap items-center justify-center gap-x-6 gap-y-4 py-2">
-                {ingItems.slice(0, 12).map((line, i) => (
+              <div className="mx-auto flex max-w-[540px] flex-wrap items-center justify-center gap-x-6 gap-y-4 py-2">
+                {allParsedItems.slice(0, 12).map((item, i) => (
                   <div
                     key={`mise-${i}`}
-                    title={line.t}
+                    title={item.note ? `${item.name} (${item.note})` : item.name}
                     className="flex flex-col items-center gap-1"
                   >
-                    <IngredientStudioIcon ingredient={line.t} size={64} />
+                    <IngredientStudioIcon ingredient={item.iconHint} size={64} />
                   </div>
                 ))}
               </div>
 
-              {/* Clean 2-Column TapCook Scaled Ingredient Table */}
-              <div className="divide-y" style={{ borderColor: 'var(--hairline)' }}>
-                {ingItems.map((line, i) => {
-                  const parts = scaleIngredientParts(line.t, ratio);
-                  const qtyStr = parts
-                    .filter(p => p.isQty)
-                    .map(p => p.text)
-                    .join(' ')
-                    .trim();
-                  const nameStr = parts
-                    .filter(p => !p.isQty)
-                    .map(p => p.text)
-                    .join('')
-                    .replace(/^\s*[,–-]\s*/, '')
-                    .trim();
-
-                  return (
-                    <div
-                      key={`ing-row-${i}`}
-                      className="flex items-center gap-4 py-3 text-[15px]"
-                      style={{ borderColor: 'var(--hairline)' }}
-                    >
-                      <IngredientStudioIcon ingredient={line.t} size={30} />
-                      <span
-                        className="font-mono-num w-[84px] shrink-0 text-[14px] font-medium sm:w-[104px]"
+              {/* Clean Separated & Grouped Scaled Ingredient List */}
+              <div className="space-y-6">
+                {ingSections.map((section, sIdx) => (
+                  <div key={`ing-sec-${sIdx}`}>
+                    {section.title && (
+                      <div
+                        className="mb-2 text-[11px] font-extrabold tracking-[0.09em] uppercase"
                         style={{ color: 'var(--ink-3)' }}
                       >
-                        {qtyStr || '—'}
-                      </span>
-                      <span className="font-medium capitalize" style={{ color: 'var(--ink)' }}>
-                        {nameStr || line.t}
-                      </span>
+                        {section.title}
+                      </div>
+                    )}
+                    <div className="divide-y" style={{ borderColor: 'var(--hairline)' }}>
+                      {section.items.map((item, i) => (
+                        <div
+                          key={`ing-row-${sIdx}-${i}`}
+                          className="flex items-center gap-3.5 py-3 sm:gap-4"
+                          style={{ borderColor: 'var(--hairline)' }}
+                        >
+                          <IngredientStudioIcon ingredient={item.iconHint} size={30} />
+                          <span
+                            className={`w-[92px] shrink-0 text-left sm:w-[116px] ${
+                              item.isQualitative
+                                ? 'text-[13px] font-medium'
+                                : 'font-mono-num text-[14px] font-semibold'
+                            }`}
+                            style={{ color: item.isQualitative ? 'var(--ink-3)' : 'var(--ink-2)' }}
+                          >
+                            {item.amount}
+                          </span>
+                          <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5 leading-snug">
+                            <span className="text-[15px] font-semibold" style={{ color: 'var(--ink)' }}>
+                              {item.name}
+                            </span>
+                            {item.note && (
+                              <span className="text-[13.5px] font-normal" style={{ color: 'var(--ink-3)' }}>
+                                {item.note}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      ))}
                     </div>
-                  );
-                })}
+                  </div>
+                ))}
               </div>
             </div>
 
