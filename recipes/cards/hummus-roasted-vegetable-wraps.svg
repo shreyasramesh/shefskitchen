@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="438" viewBox="0 0 920 438">
+<rect x="0" y="0" width="920" height="438" fill="white"/>
+<rect x="18" y="18" width="884" height="402" fill="none" stroke="#2e7d32" stroke-width="4"/>
+<line x1="18" y1="72" x2="902" y2="72" stroke="#2e7d32" stroke-width="3"/>
+<text x="32" y="55" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="27" font-weight="bold" fill="#2e7d32">Hummus &amp; Roasted Vegetable Wraps</text>
+<line x1="448" y1="72" x2="448" y2="420" stroke="#2e7d32" stroke-width="3"/>
+<text x="30" y="105" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">4 large tortilla wraps</text>
+<line x1="18" y1="119" x2="448" y2="119" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="152" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">About 300 g hummus</text>
+<line x1="18" y1="166" x2="448" y2="166" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="199" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1 zucchini and 1 bell pepper, cut into</text>
+<text x="30" y="232" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">strips; 1 red onion, in wedges</text>
+<line x1="18" y1="246" x2="448" y2="246" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="279" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1 tbsp olive oil, 1 tsp smoked</text>
+<text x="30" y="312" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">paprika, salt and pepper</text>
+<line x1="18" y1="326" x2="448" y2="326" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="359" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">100 g baby spinach</text>
+<line x1="18" y1="373" x2="448" y2="373" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="406" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">100 g feta, crumbled (optional)</text>
+<line x1="448.0" y1="119" x2="561.5" y2="119" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="504.75" y="104.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">roast</text>
+<line x1="561.5" y1="72" x2="561.5" y2="420" stroke="#2e7d32" stroke-width="3"/>
+<line x1="561.5" y1="166" x2="675.0" y2="166" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="618.25" y="127.5" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">spread</text>
+<line x1="675.0" y1="72" x2="675.0" y2="420" stroke="#2e7d32" stroke-width="3"/>
+<line x1="675.0" y1="420" x2="788.5" y2="420" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="731.75" y="254.5" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">layer</text>
+<line x1="788.5" y1="72" x2="788.5" y2="420" stroke="#2e7d32" stroke-width="3"/>
+<text x="845.25" y="254.5" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">next day</text>
+</svg>

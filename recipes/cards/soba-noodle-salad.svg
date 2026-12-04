@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="617" viewBox="0 0 920 617">
+<rect x="0" y="0" width="920" height="617" fill="white"/>
+<rect x="18" y="18" width="884" height="581" fill="none" stroke="#2e7d32" stroke-width="4"/>
+<line x1="18" y1="72" x2="902" y2="72" stroke="#2e7d32" stroke-width="3"/>
+<text x="32" y="55" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="27" font-weight="bold" fill="#2e7d32">Soba Noodle Salad</text>
+<line x1="448" y1="72" x2="448" y2="599" stroke="#2e7d32" stroke-width="3"/>
+<text x="30" y="105" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">200 g soba noodles</text>
+<line x1="18" y1="119" x2="448" y2="119" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="152" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1 cup shelled edamame (frozen is</text>
+<text x="30" y="185" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">fine)</text>
+<line x1="18" y1="199" x2="448" y2="199" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="232" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">2 carrots, cut into matchsticks</text>
+<line x1="18" y1="246" x2="448" y2="246" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="279" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1 cucumber, cut into matchsticks or</text>
+<text x="30" y="312" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">half-moons</text>
+<line x1="18" y1="326" x2="448" y2="326" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="359" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">3 spring onions, sliced</text>
+<line x1="18" y1="373" x2="448" y2="373" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="406" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1 tbsp sesame seeds, toasted</text>
+<line x1="18" y1="420" x2="448" y2="420" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="453" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Dressing: 3 tbsp soy sauce, 2 tbsp</text>
+<text x="30" y="486" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">rice vinegar, 1 tbsp sesame oil, 1 tsp</text>
+<text x="30" y="519" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">honey or maple syrup, 1 tsp grated</text>
+<text x="30" y="552" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">ginger, pinch of chilli flakes</text>
+<text x="30" y="585" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">(optional)</text>
+<line x1="448.0" y1="199" x2="599.3333333333334" y2="199" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="523.6666666666666" y="144.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">cook</text>
+<line x1="599.3333333333334" y1="72" x2="599.3333333333334" y2="599" stroke="#2e7d32" stroke-width="3"/>
+<line x1="599.3333333333334" y1="599" x2="750.6666666666667" y2="599" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="675.0" y="344.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">serve</text>
+<line x1="750.6666666666667" y1="72" x2="750.6666666666667" y2="599" stroke="#2e7d32" stroke-width="3"/>
+<text x="826.3333333333334" y="344.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">sprinkle</text>
+</svg>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="471" viewBox="0 0 920 471">
+<rect x="0" y="0" width="920" height="471" fill="white"/>
+<rect x="18" y="18" width="884" height="435" fill="none" stroke="#2e7d32" stroke-width="4"/>
+<line x1="18" y1="72" x2="902" y2="72" stroke="#2e7d32" stroke-width="3"/>
+<text x="32" y="55" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="27" font-weight="bold" fill="#2e7d32">Portobello &amp; Goat Cheese Sourdough Sandwich</text>
+<line x1="448" y1="72" x2="448" y2="453" stroke="#2e7d32" stroke-width="3"/>
+<text x="30" y="105" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Sourdough bread, 2 slices per</text>
+<text x="30" y="138" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">sandwich</text>
+<line x1="18" y1="152" x2="448" y2="152" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="185" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1–2 portobello mushroom caps per</text>
+<text x="30" y="218" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">sandwich</text>
+<line x1="18" y1="232" x2="448" y2="232" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="265" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1 large onion, thinly sliced (for</text>
+<text x="30" y="298" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">caramelizing)</text>
+<line x1="18" y1="312" x2="448" y2="312" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="345" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Goat cheese, to spread</text>
+<line x1="18" y1="359" x2="448" y2="359" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="392" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Olive oil or butter</text>
+<line x1="18" y1="406" x2="448" y2="406" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="439" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Salt and black pepper</text>
+<line x1="448.0" y1="152" x2="675.0" y2="152" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="561.5" y="120.5" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">toast</text>
+<line x1="675.0" y1="72" x2="675.0" y2="453" stroke="#2e7d32" stroke-width="3"/>
+<text x="788.5" y="271.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">spread</text>
+</svg>

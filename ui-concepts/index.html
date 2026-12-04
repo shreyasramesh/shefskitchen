@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YesChef — Card UI Concepts</title>
+<style>
+  :root{
+    --green:#2e7d32; --green-soft:#e8f5e9; --ink:#1a1a1a; --muted:#6b6b6b;
+    --line:#cfe3d0; --accent:#ff385c; --gold:#ffb400; --bg:#faf7f2;
+    --spring:cubic-bezier(.34,1.56,.64,1); --ease:cubic-bezier(.22,1,.36,1);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    padding:20px 14px 48px}
+  .wrap{max-width:860px;margin:0 auto}
+  h1{font-size:22px;margin:0 0 2px;letter-spacing:-.02em}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 22px}
+  .concept-tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--green);background:var(--green-soft);
+    border-radius:999px;padding:3px 9px;margin-bottom:8px}
+
+  /* ---------- segmented progress pills (from video 2) ---------- */
+  .pills{display:flex;gap:6px;margin:10px 0 4px}
+  .pill{flex:1;height:26px;border-radius:999px;background:#e4e0d8;color:#8a8578;
+    font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:5px;
+    transition:background .45s var(--ease),color .45s var(--ease),transform .3s var(--spring)}
+  .pill.done{background:var(--ink);color:#fff}
+  .pill.now{background:var(--green);color:#fff;animation:pillPulse 1.6s ease-in-out infinite}
+  @keyframes pillPulse{0%,100%{box-shadow:0 0 0 0 rgba(46,125,50,.35)}50%{box-shadow:0 0 0 6px rgba(46,125,50,0)}}
+
+  /* ---------- streak / dopamine strip ---------- */
+  .streak{display:flex;align-items:center;gap:14px;margin:8px 0 2px;font-size:13px}
+  .streak .flame{display:flex;align-items:center;gap:5px;font-weight:800}
+  .streak .flame svg{width:18px;height:18px}
+  .streak .flame.pop svg{animation:pop .45s var(--spring)}
+  .streak .pts{font-weight:800;color:var(--green)}
+  .streak .pts.pop{animation:pop .45s var(--spring)}
+  .streak .next{color:var(--muted)}
+  .streak .next b{color:var(--ink)}
+  @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+
+  /* ---------- the card ---------- */
+  .card{background:#fff;border:2px solid var(--green);border-radius:20px;overflow:hidden;
+    box-shadow:0 12px 32px rgba(46,125,50,.10);margin-bottom:30px;position:relative}
+  .card.finished{animation:cardGlow 1.2s var(--ease)}
+  @keyframes cardGlow{0%{box-shadow:0 0 0 0 rgba(46,125,50,.55)}100%{box-shadow:0 12px 32px rgba(46,125,50,.10)}}
+  .card-head{padding:14px 16px 10px;border-bottom:1.5px solid var(--line);
+    display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+  .card-title{font-size:18px;font-weight:800;letter-spacing:-.01em}
+  .card-meta{font-size:12px;color:var(--muted);margin-top:2px}
+  .pct{font-size:20px;font-weight:800;color:var(--green);min-width:56px;text-align:right}
+  .bar{height:6px;background:#eef3ee;margin:0 16px;border-radius:3px;overflow:hidden}
+  .bar>div{height:100%;background:linear-gradient(90deg,#43a047,var(--green));
+    border-radius:3px;transition:width .6s var(--ease)}
+
+  /* ---------- servings stepper + haze scrub ---------- */
+  .servings{display:flex;align-items:center;gap:10px;padding:10px 16px 4px;font-size:13px}
+  .servings .lbl{color:var(--muted);font-weight:600}
+  .stepper{display:flex;align-items:center;gap:2px;background:#f3efe7;border-radius:999px;padding:3px}
+  .stepper button{width:34px;height:34px;border:0;border-radius:50%;background:#fff;font-size:18px;
+    font-weight:700;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12);transition:transform .2s var(--spring)}
+  .stepper button:active{transform:scale(.88)}
+  .stepper .val{min-width:64px;text-align:center;font-weight:800}
+  .haze{transition:filter .28s ease,opacity .28s ease,transform .28s ease}
+  .haze.scrubbing{filter:blur(7px) saturate(1.4);opacity:.35;transform:scale(.996)}
+  .qty{display:inline-block;transition:transform .3s var(--spring)}
+  .qty.bump{animation:qtyBump .5s var(--spring)}
+  @keyframes qtyBump{0%{transform:translateY(4px)}100%{transform:translateY(0)}}
+
+  /* ---------- grid ---------- */
+  .gridwrap{overflow-x:auto;padding:12px 16px 16px}
+  table.card-grid{border-collapse:separate;border-spacing:0;width:100%;min-width:560px}
+  table.card-grid td{border:1.5px solid var(--line);padding:0;vertical-align:middle;background:#fff}
+  td.ing{padding:8px 10px;font-size:13.5px;min-width:230px}
+  td.ing .row-in{display:flex;align-items:center;gap:9px}
+  td.ing svg.ic{width:21px;height:21px;flex:0 0 21px;stroke:var(--green);fill:none;
+    stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  td.ing.done{color:#a9a9a9}
+  td.ing.done .nm{text-decoration:line-through}
+  td.ing.done svg.ic{stroke:#c4c4c4}
+  td.subhead{background:var(--green-soft);color:var(--green);font-weight:800;font-size:12.5px;
+    letter-spacing:.04em;text-transform:uppercase;padding:7px 10px}
+  tr.divider-row td{height:0;border:0;padding:0}
+  .divider{height:5px;background:var(--green);border-radius:3px;margin:2px 0;
+    transition:opacity .6s ease,transform .6s ease;transform-origin:left}
+  .divider.dissolved{opacity:0;transform:scaleX(.2)}
+
+  td.cell{cursor:pointer;text-align:center;min-width:74px;position:relative;overflow:hidden;
+    transition:background .3s ease;user-select:none}
+  td.cell .cell-in{padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;
+    font-size:12.5px;font-weight:700;color:var(--green);position:relative;z-index:2}
+  td.cell svg.ic{width:20px;height:20px;stroke:var(--green);fill:none;stroke-width:1.7;
+    stroke-linecap:round;stroke-linejoin:round}
+  td.cell .fillbg{position:absolute;inset:0;background:linear-gradient(120deg,#c8e6c9,#a5d6a7);
+    transform:scaleX(0);transform-origin:left;transition:transform .55s var(--spring);z-index:1}
+  td.cell.done .fillbg{transform:scaleX(1)}
+  td.cell.done .cell-in{color:#1b5e20}
+  td.cell .check{width:16px;height:16px;stroke:#1b5e20;stroke-width:2.4;fill:none;
+    stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20;stroke-dashoffset:20}
+  td.cell.done .check{animation:draw .45s .15s var(--ease) forwards}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  td.cell.next{animation:nextGlow 1.8s ease-in-out infinite}
+  @keyframes nextGlow{0%,100%{background:#fff}50%{background:#f1f8f1}}
+  td.cell.locked{cursor:not-allowed;background:#fafafa}
+  td.cell.locked .cell-in{color:#b5b5b5}
+  td.cell.locked svg.ic{stroke:#c9c9c9}
+  td.cell.unlocking{animation:unlockPop .7s var(--spring)}
+  @keyframes unlockPop{0%{transform:scale(.92)}55%{transform:scale(1.045)}100%{transform:scale(1)}}
+  td.cell:active{transform:scale(.985)}
+  td.cell .timer{font-size:10.5px;font-weight:700;color:#8a6d00;background:#fff8e1;
+    border-radius:999px;padding:1px 7px}
+  .burst{position:absolute;width:7px;height:7px;border-radius:50%;pointer-events:none;z-index:5}
+
+  .done-banner{display:none;margin:0 16px 16px;background:var(--green);color:#fff;border-radius:14px;
+    padding:12px 16px;font-weight:700;font-size:14px;align-items:center;gap:10px}
+  .done-banner.show{display:flex;animation:bannerUp .6s var(--spring)}
+  @keyframes bannerUp{from{transform:translateY(14px);opacity:0}to{transform:translateY(0);opacity:1}}
+  .note{font-size:12px;color:var(--muted);margin:-18px 0 26px}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>YesChef — Card UI Concepts</h1>
+  <p class="sub">Concept build only. One hero card (two tracks + merge) and one simple card. Tap cells, change servings, finish a card.</p>
+  <div id="app"></div>
+  <p class="note">Motion language: spring fills, drawn check marks, a dissolving divider at the merge, segmented pills for stages, and a haze scrub on serving changes — the Gmail AI-view switch, applied to quantities.</p>
+</div>
+
+<script>
+/* ---------- Airbnb-style line icons (rounded stroke, single weight) ---------- */
+const P = {
+  eggplant:'<path d="M15 4c1 2 1 4-1 6-3 3-8 8-11 9-1.5.5-3-.5-2.5-2C1.5 13 7 7 10 5c1.5-1 3.5-1.5 5-1Z"/><path d="M13 3c1.5-1 3.5-1 5 0-1 1.5-2.5 2-4 2"/>',
+  onion:'<path d="M12 21c-4 0-7-3-7-7 0-5 4-8 7-11 3 3 7 6 7 11 0 4-3 7-7 7Z"/><path d="M12 21c-1.5-3-1.5-9 0-13M8.5 19c-1-2.5-1-6 .5-9"/>',
+  tomato:'<circle cx="12" cy="14" r="7"/><path d="M12 7c0-2 1-3 3-4M8 8c1.5-1 6.5-1 8 0-1 1.5-2.5 2-4 2S9 9.5 8 8Z"/>',
+  leaf:'<path d="M5 19C5 10 12 4 20 4c0 8-5 15-14 15Z"/><path d="M5 19C8 14 12 10 17 7"/>',
+  chili:'<path d="M6 15c-1 4 2 6 5 5 5-1.5 8-7 8-12-5 0-11 2-13 7Z"/><path d="M18 8c0-2 1-3 3-4"/>',
+  spice:'<path d="M9 3h6M10 3v3H9a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-1V3"/><path d="M7 12h10"/>',
+  oil:'<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11Z"/>',
+  water:'<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11Z"/><path d="M9 14a3 3 0 0 0 3 3"/>',
+  salt:'<path d="M8 8h8l-1 12a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2L8 8Z"/><path d="M7 8c0-2 2-3 5-3s5 1 5 3M5 3h.01M12 2h.01M19 3h.01"/>',
+  ginger:'<path d="M9 21c-3 0-5-2-4-5 .7-2 3-3 5-2-1-2 0-5 2-6 2.5-1.2 5 .5 5 3 2.5-.5 4.5 1.5 4 4-.4 2-2.5 3-4.5 2.5C16 19.5 14 21 12 20.5"/>',
+  bowl:'<path d="M4 12h16a8 8 0 0 1-16 0Z"/><path d="M2 12h20M9 8c0-2 6-2 6 0"/>',
+  avocado:'<path d="M12 21c-3.5 0-6-2.8-6-6.5C6 9 9 3 12 3s6 6 6 11.5c0 3.7-2.5 6.5-6 6.5Z"/><circle cx="12" cy="15" r="2.6"/>',
+  lime:'<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M6 6l12 12M18 6L6 18"/>',
+  knife:'<path d="M4 20c6 0 14-7 16-16-6 1-11 4-14 9-1.5 2.5-2 5-2 7Z"/><path d="M4 20l-1 1"/>',
+  flame:'<path d="M12 21c-4 0-6-2.5-6-6 0-3 2-5 3-7 .5 1.5 1.5 2 2.5 2C11 7 12 4 14 2c2 3 6 6 6 11 0 3.5-2 8-8 8Z"/>',
+  blend:'<path d="M7 3h10l-1.5 9h-7L7 3Z"/><path d="M8.5 12 10 21h4l1.5-9M17 5l4-2M10 8c1.5-1.5 2.5 1 4 0"/>',
+  pour:'<path d="M5 4h9v6a5 5 0 0 1-10 0V4Z"/><path d="M14 6h3a3 3 0 0 1 0 6h-3M9 15v2c0 2 3 2 3 4"/>',
+  simmer:'<path d="M4 11h16v3a7 7 0 0 1-14 0v-3Z"/><path d="M2 11h20M8 7c0-1.5 2-1.5 2-3M13 7c0-1.5 2-1.5 2-3"/>',
+  serve:'<path d="M4 18h16M12 10a8 8 0 0 1 8 8H4a8 8 0 0 1 8-8Z"/><path d="M12 10V8M10 6.5h4"/>',
+  stuff:'<path d="M5 12a7 7 0 0 1 14 0v7H5v-7Z"/><path d="M12 5V3M8 8l-1-2M16 8l1-2"/>',
+  mix:'<path d="M4 12h16a8 8 0 0 1-16 0Z"/><path d="M14 10 20 3M17 6l3-1-1 3"/>',
+  lock:'<rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/>',
+  check:'<path d="M4.5 12.5 10 18 19.5 6.5"/>',
+  flameFill:'<path d="M12 21c-4 0-6-2.5-6-6 0-3 2-5 3-7 .5 1.5 1.5 2 2.5 2C11 7 12 4 14 2c2 3 6 6 6 11 0 3.5-2 8-8 8Z"/>'
+};
+const icon = (n,cls)=>`<svg class="${cls||'ic'}" viewBox="0 0 24 24">${P[n]||P.bowl}</svg>`;
+
+/* ---------- recipe data (amounts scale with servings) ---------- */
+const RECIPES = [
+{ id:'baingan', title:'Maharashtrian Baingan', meta:'Serves · Prep 20 min · Cook 25 min', base:4,
+  groups:[
+   {name:null, rows:[
+     {n:'small purple brinjals (eggplants)', q:6, u:'', ic:'eggplant'},
+     {n:'Roasted masala (from My modifications)', q:null, ic:'spice'},
+     {n:'oil', q:3, u:'tbsp', ic:'oil'},
+     {n:'mustard seeds', q:0.5, u:'tsp', ic:'spice'},
+     {n:'methi (fenugreek) seeds', q:0.25, u:'tsp', ic:'spice'},
+     {n:'curry leaves', q:null, txt:'A few', ic:'leaf'},
+     {n:'onion, finely chopped', q:1, u:'', ic:'onion'},
+     {n:'tamarind water', q:1, u:'cup', ic:'water'},
+     {n:'jaggery (optional)', q:0.5, u:'tsp', ic:'spice'},
+     {n:'coriander leaves, finely chopped', q:2, u:'tbsp', ic:'leaf'}]},
+   {name:'Onion-tomato paste', rows:[
+     {n:'oil', q:2, u:'tsp', ic:'oil'},
+     {n:'onion, thinly sliced', q:1, u:'', ic:'onion'},
+     {n:'ginger-garlic paste', q:1, u:'tsp', ic:'ginger'},
+     {n:'turmeric', q:0.5, u:'tsp', ic:'spice'},
+     {n:'tomato, finely chopped', q:1, u:'', ic:'tomato'},
+     {n:'coriander powder', q:1, u:'tsp', ic:'spice'},
+     {n:'cumin powder', q:0.25, u:'tsp', ic:'spice'},
+     {n:'Kashmiri red chilli powder', q:1, u:'tsp', ic:'chili'},
+     {n:'garam masala', q:0.5, u:'tsp', ic:'spice'},
+     {n:'Salt, to taste', q:null, ic:'salt'}]}],
+  /* tracks: list of {rows:[g,r] indexes in flat order, cells:[{label,ic,span,timer}]} */
+  tracks:[
+   {cells:[
+     {label:'cut', ic:'knife', rows:[0]},
+     {label:'stuff', ic:'stuff', rows:[0,1]},
+     {label:'fry', ic:'flame', rows:[0,1,2]},
+     {label:'sauté', ic:'flame', rows:[2,3,4,5,6]}]},
+   {cells:[
+     {label:'sauté', ic:'flame', rows:[10,11,12,13,14,15,16,17,18,19]},
+     {label:'blend', ic:'blend', rows:[10,11,12,13,14,15,16,17,18,19]}]}],
+  shared:[
+    {label:'add paste', ic:'mix'},
+    {label:'pour in tamarind water', ic:'pour'},
+    {label:'simmer', ic:'simmer', timer:5},
+    {label:'serve with', ic:'serve'}]
+},
+{ id:'guac', title:'Guacamole', meta:'Serves · Prep 10 min · No cook', base:4,
+  groups:[{name:null, rows:[
+     {n:'ripe avocados', q:3, u:'', ic:'avocado'},
+     {n:'lime, juiced', q:1, u:'', ic:'lime'},
+     {n:'onion, finely diced', q:0.5, u:'', ic:'onion'},
+     {n:'tomato, diced', q:1, u:'', ic:'tomato'},
+     {n:'coriander leaves, chopped', q:2, u:'tbsp', ic:'leaf'},
+     {n:'green chilli, minced', q:1, u:'', ic:'chili'},
+     {n:'Salt, to taste', q:null, ic:'salt'}]}],
+  tracks:[{cells:[
+     {label:'mash', ic:'mix', rows:[0,1]},
+     {label:'fold in', ic:'mix', rows:[2,3,4,5,6]},
+     {label:'serve', ic:'serve', rows:[0,1,2,3,4,5,6]}]}],
+  shared:[]
+}];
+
+const FRAC={0.25:'1/4',0.5:'1/2',0.75:'3/4'};
+function fmtQty(q){ if(q==null) return '';
+  const w=Math.floor(q), f=Math.round((q-w)*4)/4;
+  let s=''; if(w>0) s+=w; if(f>0) s+=(s?' ':'')+(FRAC[f]||f); if(!s) s='0';
+  return s; }
+
+/* ---------- state ---------- */
+const state={};
+RECIPES.forEach(r=>{ state[r.id]={serv:r.base, done:new Set(), pts:0, streak:0, finished:false}; });
+
+function flatRows(r){ const out=[]; r.groups.forEach((g,gi)=>g.rows.forEach(row=>out.push({g:gi,row}))); return out; }
+function allCells(r){
+  const cells=[];
+  r.tracks.forEach((t,ti)=>t.cells.forEach(c=>cells.push({...c,track:ti,shared:false})));
+  r.shared.forEach(c=>cells.push({...c,track:-1,shared:true,rows:null}));
+  return cells;
+}
+function cellKey(r,idx){ return r.id+':'+idx; }
+
+/* availability: sequential within a track; shared cells need all tracks done, then sequential */
+function cellStatus(r, idx){
+  const cells=allCells(r), st=state[r.id], c=cells[idx];
+  if(st.done.has(idx)) return 'done';
+  if(!c.shared){
+    const prev=cells.findIndex((x,i)=>i<idx && x.track===c.track && !st.done.has(i));
+    const firstOpen=cells.findIndex((x,i)=>x.track===c.track && !st.done.has(i));
+    return firstOpen===idx ? 'next' : 'open';
+  }
+  const trackCells=cells.filter(x=>!x.shared);
+  if(!trackCells.every((x)=>st.done.has(cells.indexOf(x)))) return 'locked';
+  const sharedIdx=cells.findIndex((x,i)=>i>=idx && x.shared && !st.done.has(i));
+  return sharedIdx===idx ? 'next' : 'open';
+}
+function rowDone(r, flatIdx){
+  const cells=allCells(r), st=state[r.id];
+  const covering=cells.map((c,i)=>({c,i})).filter(({c})=>c.shared || (c.rows&&c.rows.includes(flatIdx)));
+  if(!covering.length) return false;
+  return covering.every(({i})=>st.done.has(i));
+}
+
+/* ---------- render ---------- */
+const app=document.getElementById('app');
+function render(){
+  app.innerHTML='';
+  RECIPES.forEach(r=>{
+    const st=state[r.id], cells=allCells(r);
+    const doneCount=st.done.size, total=cells.length;
+    const pctv=total?Math.round(doneCount/total*100):0;
+    const stages=[...r.tracks.map((t,i)=>'Part '+(i+1)), ...(r.shared.length?['Together']:[])];
+    const el=document.createElement('div');
+    el.innerHTML=`
+    <span class="concept-tag">${r.tracks.length>1||r.shared.length?'Two-part recipe · tracks + merge':'One-part recipe'}</span>
+    <div class="card ${st.finished?'finished':''}" id="card-${r.id}">
+      <div class="card-head">
+        <div><div class="card-title">${r.title}</div><div class="card-meta">${r.meta}</div></div>
+        <div class="pct">${pctv}%</div>
+      </div>
+      <div class="bar"><div style="width:${pctv}%"></div></div>
+      <div class="pills">${stages.map((s,i)=>{
+        let cls='';
+        if(r.shared.length && i===stages.length-1){ cls = cells.every((c,ci)=>c.shared||st.done.has(ci)) ? (doneCount===total?'done':'now') : ''; }
+        else { const tCells=cells.map((c,ci)=>({c,ci})).filter(({c})=>c.track===i);
+               if(tCells.every(({ci})=>st.done.has(ci))) cls='done';
+               else if(tCells.some(({ci})=>st.done.has(ci))||i===0) cls='now'; }
+        return `<div class="pill ${cls}">${i+1}&nbsp;${s}</div>`;}).join('')}
+      </div>
+      <div class="streak">
+        <span class="flame" id="flame-${r.id}"><svg viewBox="0 0 24 24" fill="#ff6d00">${P.flameFill}</svg>${st.streak} in a row</span>
+        <span class="pts" id="pts-${r.id}">+${st.pts} pts</span>
+        <span class="next">${doneCount<total?`Next up: <b>${cells[st.done.size!==undefined?cells.findIndex((c,i)=>!st.done.has(i)):-1]?.label||''}</b>`:'All steps complete'}</span>
+      </div>
+      <div class="servings">
+        <span class="lbl">Servings</span>
+        <div class="stepper">
+          <button data-act="dec" data-id="${r.id}" aria-label="Fewer servings">−</button>
+          <span class="val">${st.serv} people</span>
+          <button data-act="inc" data-id="${r.id}" aria-label="More servings">+</button>
+        </div>
+        <span class="lbl">Quantities update with a haze scrub</span>
+      </div>
+      <div class="gridwrap"><div class="haze" id="haze-${r.id}">${gridHTML(r)}</div></div>
+      <div class="done-banner" id="banner-${r.id}">Done. ${r.title} is ready to serve.</div>
+    </div>`;
+    app.appendChild(el);
+    if(st.finished) document.getElementById('banner-'+r.id).classList.add('show');
+  });
+  bind();
+}
+
+function gridHTML(r){
+  const st=state[r.id], cells=allCells(r), flat=flatRows(r);
+  const nCols=1 + Math.max(...r.tracks.map(t=>t.cells.length),0) + r.shared.length;
+  let html='<table class="card-grid"><tbody>';
+  let flatIdx=0;
+  const trackStartCol=t=>1; // tracks reuse the same early columns, stacked by group (Baingan layout)
+  // Build per-flat-row cell coverage: for each track, map row-> {cell, rowspan handled by first row}
+  const cover={}; // flatIdx -> array of {col, cellIdx, rowspan, isFirst}
+  r.tracks.forEach((t,ti)=>{
+    t.cells.forEach((c,ci)=>{
+      const gIdx=cells.findIndex(x=>x===allCells(r).find(y=>y.track===ti&&y.label===c.label&&y.rows===c.rows));
+    });
+  });
+  // Simpler explicit layout: columns = [ing, ...track0 cells..., shared...] for single-track;
+  // for two tracks, columns = [ing, c1, c2, c3, c4(shared-width reuse)] — we render per group rows with that group's track cells,
+  // and shared cells as full-height cells started at the merge row using rowspan over all rows.
+  const totalRows=flat.length + r.groups.filter(g=>g.name).length;
+  const sharedStartCol = 1 + Math.max(...r.tracks.map(t=>t.cells.length));
+  let sharedPlaced=false;
+  r.groups.forEach((g,gi)=>{
+    if(g.name){
+      html+=`<tr><td class="subhead" colspan="${sharedStartCol}">${g.name}</td>${gi===0?'':''}${sharedCellsHTML(r,totalRows,true)}</tr>`;
+      if(gi>0) sharedPlaced=true;
+    }
+    g.rows.forEach((row,ri)=>{
+      const fi=flatIdx++;
+      const done=rowDone(r,fi);
+      html+=`<tr><td class="ing ${done?'done':''}"><span class="row-in">${icon(row.ic)}<span><span class="qty" data-qty="${r.id}:${fi}">${qtyText(r,row)}</span> <span class="nm">${row.n}</span></span></span></td>`;
+      // track cells for the group that owns this row
+      const tIdx=r.tracks.findIndex(t=>t.cells.some(c=>c.rows&&c.rows.includes(fi)));
+      const t=r.tracks[tIdx];
+      if(t){
+        t.cells.forEach((c,ci)=>{
+          const globalIdx=cells.findIndex(x=>!x.shared&&x.track===tIdx&&x.label===c.label&&x.rows===c.rows);
+          if(c.rows[0]===fi){
+            const status=cellStatus(r,globalIdx);
+            html+=`<td class="cell ${status==='done'?'done':''} ${status==='next'?'next':''}" rowspan="${c.rows.length}" data-cell="${r.id}:${globalIdx}">
+              <span class="fillbg"></span><span class="cell-in">${status==='locked'?icon('lock'):icon(c.ic)}<span>${c.label}</span>
+              ${c.timer?`<span class="timer">${c.timer} min</span>`:''}
+              <svg class="check" viewBox="0 0 24 24">${P.check}</svg></span></td>`;
+          }
+        });
+        // pad columns for tracks with fewer cells
+        const maxCells=Math.max(...r.tracks.map(x=>x.cells.length));
+        for(let k=t.cells.length;k<maxCells;k++) if(ri===0) html+=`<td rowspan="${g.rows.length}"></td>`;
+      }
+      if(!sharedPlaced && gi===0 && ri===0){ html+=sharedCellsHTML(r,totalRows,false); sharedPlaced=true; }
+      html+='</tr>';
+    });
+    if(gi<r.groups.length-1){
+      html+=`<tr class="divider-row"><td colspan="${sharedStartCol}"><div class="divider" id="div-${r.id}"></div></td></tr>`;
+    }
+  });
+  html+='</tbody></table>';
+  return html;
+}
+function sharedCellsHTML(r,totalRows,skip){
+  if(skip||!r.shared.length) return '';
+  const cells=allCells(r), st=state[r.id];
+  return r.shared.map((c,si)=>{
+    const globalIdx=cells.findIndex(x=>x.shared&&x.label===c.label);
+    const status=cellStatus(r,globalIdx);
+    return `<td class="cell ${status==='done'?'done':''} ${status==='next'?'next':''} ${status==='locked'?'locked':''}" rowspan="${totalRows+ (r.groups.length-1)}" data-cell="${r.id}:${globalIdx}" id="cell-${r.id}-${globalIdx}">
+      <span class="fillbg"></span><span class="cell-in">${status==='locked'?icon('lock'):icon(c.ic)}<span>${c.label}</span>
+      ${c.timer?`<span class="timer">${c.timer} min</span>`:''}
+      <svg class="check" viewBox="0 0 24 24">${P.check}</svg></span></td>`;
+  }).join('');
+}
+function qtyText(r,row){
+  const st=state[r.id];
+  if(row.txt) return row.txt;
+  if(row.q==null) return '';
+  const scaled=row.q*st.serv/r.base;
+  return fmtQty(scaled)+(row.u?' '+row.u:'');
+}
+
+/* ---------- interactions ---------- */
+function bind(){
+  app.querySelectorAll('[data-cell]').forEach(td=>{
+    td.addEventListener('click',()=>tapCell(td));
+  });
+  app.querySelectorAll('[data-act]').forEach(b=>{
+    b.addEventListener('click',()=>changeServings(b));
+  });
+}
+function burst(td,color){
+  const rect=td.getBoundingClientRect(), host=td;
+  for(let i=0;i<8;i++){
+    const s=document.createElement('span'); s.className='burst';
+    s.style.background=['#2e7d32','#ffb400','#ff385c','#43a047'][i%4];
+    s.style.left='50%'; s.style.top='50%'; host.appendChild(s);
+    const ang=(Math.PI*2*i)/8 + Math.random()*.4, dist=26+Math.random()*22;
+    s.animate([{transform:'translate(-50%,-50%) scale(1)',opacity:1},
+      {transform:`translate(${Math.cos(ang)*dist-3}px,${Math.sin(ang)*dist-3}px) scale(.3)`,opacity:0}],
+      {duration:550,easing:'cubic-bezier(.22,1,.36,1)'}).onfinish=()=>s.remove();
+  }
+}
+function tapCell(td){
+  const [rid,idxS]=td.dataset.cell.split(':'); const idx=+idxS;
+  const r=RECIPES.find(x=>x.id===rid), st=state[rid], cells=allCells(r);
+  const status=cellStatus(r,idx);
+  if(status==='locked'){ td.animate([{transform:'translateX(0)'},{transform:'translateX(-3px)'},{transform:'translateX(3px)'},{transform:'translateX(0)'}],{duration:220}); return; }
+  const wasMergeLocked = r.shared.length && !cells.filter(c=>!c.shared).every(c=>st.done.has(cells.indexOf(c)));
+  if(st.done.has(idx)){ st.done.delete(idx); st.streak=0; st.finished=false; }
+  else{
+    st.done.add(idx); st.streak+=1; st.pts+=10;
+    setTimeout(()=>burst(td),180);
+    if(st.done.size===cells.length){ st.finished=true; st.pts+=50; }
+  }
+  render();
+  const flame=document.getElementById('flame-'+rid), pts=document.getElementById('pts-'+rid);
+  if(flame){flame.classList.add('pop'); pts.classList.add('pop');}
+  if(wasMergeLocked && r.shared.length){
+    const cells2=allCells(r), st2=state[rid];
+    const nowUnlocked=cells2.filter(c=>!c.shared).every(c=>st2.done.has(cells2.indexOf(c)));
+    if(nowUnlocked){
+      const div=document.getElementById('div-'+rid); if(div) div.classList.add('dissolved');
+      const mIdx=cells2.findIndex(c=>c.shared);
+      const mEl=document.getElementById('cell-'+rid+'-'+mIdx);
+      if(mEl){ mEl.classList.add('unlocking'); setTimeout(()=>burst(mEl),250); }
+    }
+  }
+}
+function changeServings(btn){
+  const rid=btn.dataset.id, r=RECIPES.find(x=>x.id===rid), st=state[rid];
+  const d=btn.dataset.act==='inc'?1:-1;
+  const nv=Math.min(12,Math.max(1,st.serv+d)); if(nv===st.serv) return;
+  st.serv=nv;
+  const val=btn.parentElement.querySelector('.val'); val.textContent=nv+' people';
+  const haze=document.getElementById('haze-'+rid);
+  haze.classList.add('scrubbing');
+  setTimeout(()=>{
+    haze.querySelectorAll('[data-qty]').forEach(sp=>{
+      const fi=+sp.dataset.qty.split(':')[1];
+      const row=flatRows(r)[fi].row;
+      sp.textContent=qtyText(r,row); sp.classList.remove('bump'); void sp.offsetWidth; sp.classList.add('bump');
+    });
+    haze.classList.remove('scrubbing');
+  },300);
+}
+render();
+</script>
+</body>
+</html>

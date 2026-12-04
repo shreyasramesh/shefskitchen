@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="550" viewBox="0 0 920 550">
+<rect x="0" y="0" width="920" height="550" fill="white"/>
+<rect x="18" y="18" width="884" height="514" fill="none" stroke="#2e7d32" stroke-width="4"/>
+<line x1="18" y1="72" x2="902" y2="72" stroke="#2e7d32" stroke-width="3"/>
+<text x="32" y="55" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="27" font-weight="bold" fill="#2e7d32">Masala Omelette</text>
+<line x1="18" y1="123" x2="902" y2="123" stroke="#2e7d32" stroke-width="3"/>
+<text x="460.0" y="108" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" font-weight="bold" fill="black">Serves 1 · Prep 5 min · Cook 5 min</text>
+<line x1="448" y1="123" x2="448" y2="532" stroke="#2e7d32" stroke-width="3"/>
+<text x="30" y="156" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">2–3 eggs</text>
+<line x1="18" y1="170" x2="448" y2="170" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="203" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1/2 small onion, finely chopped</text>
+<line x1="18" y1="217" x2="448" y2="217" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="250" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1 small tomato, finely chopped</text>
+<line x1="18" y1="264" x2="448" y2="264" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="297" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1 green chilli, finely chopped</text>
+<line x1="18" y1="311" x2="448" y2="311" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="344" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1 tbsp coriander leaves</text>
+<line x1="18" y1="358" x2="448" y2="358" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="391" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1/4 tsp turmeric, a pinch of red chilli</text>
+<text x="30" y="424" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">powder or black pepper</text>
+<line x1="18" y1="438" x2="448" y2="438" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="471" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1 tsp butter or oil</text>
+<line x1="18" y1="485" x2="448" y2="485" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="518" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Salt</text>
+<line x1="448.0" y1="358" x2="599.3333333333334" y2="358" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="523.6666666666666" y="249.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">beat</text>
+<line x1="599.3333333333334" y1="123" x2="599.3333333333334" y2="532" stroke="#2e7d32" stroke-width="3"/>
+<line x1="599.3333333333334" y1="532" x2="750.6666666666667" y2="532" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="675.0" y="336.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">heat</text>
+<line x1="750.6666666666667" y1="123" x2="750.6666666666667" y2="532" stroke="#2e7d32" stroke-width="3"/>
+<text x="826.3333333333334" y="336.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">toast</text>
+</svg>

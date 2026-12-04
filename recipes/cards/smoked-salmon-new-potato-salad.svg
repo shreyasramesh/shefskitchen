@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="518" viewBox="0 0 920 518">
+<rect x="0" y="0" width="920" height="518" fill="white"/>
+<rect x="18" y="18" width="884" height="482" fill="none" stroke="#2e7d32" stroke-width="4"/>
+<line x1="18" y1="72" x2="902" y2="72" stroke="#2e7d32" stroke-width="3"/>
+<text x="32" y="55" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="27" font-weight="bold" fill="#2e7d32">Smoked Salmon &amp; New Potato Salad</text>
+<line x1="448" y1="72" x2="448" y2="500" stroke="#2e7d32" stroke-width="3"/>
+<text x="30" y="105" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">700 g new potatoes, halved</text>
+<line x1="18" y1="119" x2="448" y2="119" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="152" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">200 g smoked salmon, torn into</text>
+<text x="30" y="185" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">ribbons</text>
+<line x1="18" y1="199" x2="448" y2="199" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="232" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">150 g green beans, trimmed</text>
+<line x1="18" y1="246" x2="448" y2="246" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="279" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1/2 small red onion, finely sliced</text>
+<line x1="18" y1="293" x2="448" y2="293" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="326" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">2 tbsp capers, drained</text>
+<line x1="18" y1="340" x2="448" y2="340" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="373" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Big handful of dill, roughly chopped</text>
+<line x1="18" y1="387" x2="448" y2="387" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="420" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Dressing: 3 tbsp olive oil, juice and</text>
+<text x="30" y="453" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">zest of 1 lemon, 1 tsp Dijon mustard,</text>
+<text x="30" y="486" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1 tsp honey, salt and pepper</text>
+<line x1="448.0" y1="119" x2="599.3333333333334" y2="119" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="523.6666666666666" y="104.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">boil</text>
+<line x1="599.3333333333334" y1="72" x2="599.3333333333334" y2="500" stroke="#2e7d32" stroke-width="3"/>
+<line x1="599.3333333333334" y1="500" x2="750.6666666666667" y2="500" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="675.0" y="294.5" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">plate</text>
+<line x1="750.6666666666667" y1="72" x2="750.6666666666667" y2="500" stroke="#2e7d32" stroke-width="3"/>
+<text x="826.3333333333334" y="294.5" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">pour</text>
+</svg>

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="546" viewBox="0 0 920 546">
+<rect x="0" y="0" width="920" height="546" fill="white"/>
+<rect x="18" y="18" width="884" height="510" fill="none" stroke="#2e7d32" stroke-width="4"/>
+<line x1="18" y1="72" x2="902" y2="72" stroke="#2e7d32" stroke-width="3"/>
+<text x="32" y="55" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="27" font-weight="bold" fill="#2e7d32">Falafel Bowl</text>
+<line x1="448" y1="72" x2="448" y2="528" stroke="#2e7d32" stroke-width="3"/>
+<text x="30" y="105" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Falafel</text>
+<line x1="18" y1="119" x2="448" y2="119" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="152" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Muhammara (contains walnuts)</text>
+<line x1="18" y1="166" x2="448" y2="166" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="199" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Red cabbage, shredded</text>
+<line x1="18" y1="213" x2="448" y2="213" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="246" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Cherry tomatoes, halved</text>
+<line x1="18" y1="260" x2="448" y2="260" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="293" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Cucumber, sliced or diced</text>
+<line x1="18" y1="307" x2="448" y2="307" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="340" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Quinoa, with fresh herbs folded</text>
+<text x="30" y="373" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">through</text>
+<line x1="18" y1="387" x2="448" y2="387" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="420" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Fresh dill and parsley</text>
+<line x1="18" y1="434" x2="448" y2="434" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="467" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Olive oil</text>
+<line x1="18" y1="481" x2="448" y2="481" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="514" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Lemon-za&#x27;atar dressing</text>
+<line x1="448.0" y1="119" x2="599.3333333333334" y2="119" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="523.6666666666666" y="104.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">cook</text>
+<line x1="599.3333333333334" y1="72" x2="599.3333333333334" y2="528" stroke="#2e7d32" stroke-width="3"/>
+<line x1="599.3333333333334" y1="387" x2="750.6666666666667" y2="387" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="675.0" y="238.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">build the</text>
+<line x1="750.6666666666667" y1="72" x2="750.6666666666667" y2="528" stroke="#2e7d32" stroke-width="3"/>
+<text x="826.3333333333334" y="293.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">garnish</text>
+<text x="826.3333333333334" y="324.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">with</text>
+</svg>

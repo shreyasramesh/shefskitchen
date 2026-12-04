@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YesChef — Card-First Pilot</title>
+<style>
+:root{
+  --green:#2e7d32;
+  --green-dark:#1b5e20;
+  --green-fill:#43a047;
+  --green-tint:#e8f5e9;
+  --ink:#111;
+  --muted:#666;
+  --line:#2e7d32;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  color:var(--ink);background:#f4f6f4;
+  -webkit-tap-highlight-color:transparent;
+}
+button{font:inherit;cursor:pointer;background:none;border:none;color:inherit}
+a{color:var(--green-dark)}
+
+/* ---------- app bar ---------- */
+.appbar{
+  position:sticky;top:0;z-index:50;background:var(--green);color:#fff;
+  padding:10px 14px;display:flex;align-items:center;gap:10px;
+  box-shadow:0 1px 4px rgba(0,0,0,.25);
+}
+.appbar .logo{font-weight:800;font-size:20px;letter-spacing:.3px}
+.appbar .tag{font-size:12px;opacity:.85}
+.appbar .spacer{flex:1}
+.appbar .count{font-size:12px;background:rgba(255,255,255,.18);padding:4px 8px;border-radius:20px}
+
+main{max-width:1100px;margin:0 auto;padding:14px 12px 60px}
+h2.section{margin:20px 2px 10px;font-size:17px;color:var(--green-dark)}
+
+/* ---------- today strip ---------- */
+.today-strip{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x mandatory}
+.today-empty{color:var(--muted);font-size:14px;padding:6px 2px 10px}
+.today-card{
+  scroll-snap-align:start;flex:0 0 200px;background:#fff;border:2.5px solid var(--green);
+  border-radius:8px;padding:10px;position:relative;text-align:left;min-height:86px;
+}
+.today-card .t{font-weight:700;color:var(--green-dark);font-size:15px;line-height:1.25;padding-right:26px}
+.today-card .m{font-size:12px;color:var(--muted);margin-top:5px}
+.today-card .x{
+  position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:50%;
+  font-size:17px;color:var(--muted);line-height:1;
+}
+.today-card .prog{height:5px;background:#dfeee0;border-radius:3px;margin-top:8px;overflow:hidden}
+.today-card .prog i{display:block;height:100%;background:var(--green-fill)}
+
+/* ---------- search + chips ---------- */
+.searchrow{display:flex;gap:8px;margin:6px 0 10px}
+.searchrow input{
+  flex:1;font:inherit;font-size:16px;padding:12px 14px;border:2px solid var(--green);
+  border-radius:10px;background:#fff;min-height:48px;
+}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px}
+.chip{
+  flex:0 0 auto;min-height:40px;padding:8px 14px;border-radius:20px;border:2px solid var(--green);
+  color:var(--green-dark);background:#fff;font-size:14px;font-weight:600;
+}
+.chip.on{background:var(--green);color:#fff}
+
+/* ---------- library grid ---------- */
+.libgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.mini{
+  background:#fff;border:2.5px solid var(--green);border-radius:8px;padding:0;
+  text-align:left;position:relative;display:flex;flex-direction:column;min-height:118px;overflow:hidden;
+}
+.mini .body{padding:10px 11px 10px;flex:1;width:100%;text-align:left}
+.mini .t{font-weight:700;color:var(--green-dark);font-size:15px;line-height:1.25}
+.mini .m{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.45}
+.mini .foot{border-top:1.6px solid var(--green);padding:6px 11px;font-size:12px;color:var(--green-dark);font-weight:600}
+.mini .add{
+  position:absolute;top:6px;right:6px;width:38px;height:38px;border-radius:50%;
+  background:var(--green);color:#fff;font-size:22px;line-height:1;font-weight:700;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.3);
+}
+.mini .add.in{background:#fff;color:var(--green-dark);border:2px solid var(--green);font-size:17px}
+.mini .has-prog{height:5px;background:#dfeee0}
+.mini .has-prog i{display:block;height:100%;background:var(--green-fill)}
+#sentinel{height:10px}
+.libempty{color:var(--muted);padding:24px 4px;font-size:15px}
+
+/* ---------- recipe view ---------- */
+.backlink{display:inline-flex;align-items:center;min-height:48px;font-weight:700;color:var(--green-dark);font-size:16px;padding:4px 0}
+.recipe-head h1{margin:2px 0 4px;font-size:24px;color:var(--green-dark);line-height:1.2}
+.recipe-head .serves{color:var(--muted);font-size:14px}
+.recipe-head .colls{margin-top:4px;font-size:12px;color:var(--green-dark);font-weight:600}
+
+.modebar{display:flex;gap:8px;margin:14px 0 10px}
+.modebar button{
+  flex:1;min-height:50px;border-radius:10px;border:2.5px solid var(--green);
+  font-weight:700;font-size:16px;color:var(--green-dark);background:#fff;
+}
+.modebar button.on{background:var(--green);color:#fff}
+
+.progresswrap{display:flex;align-items:center;gap:10px;margin:6px 0 12px}
+.progressbar{flex:1;height:10px;background:#dfeee0;border-radius:5px;overflow:hidden}
+.progressbar i{display:block;height:100%;background:var(--green-fill);transition:width .35s ease}
+.progresspct{font-weight:800;color:var(--green-dark);min-width:44px;text-align:right}
+
+.toolbar{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+.toolbar button{
+  min-height:48px;padding:10px 16px;border-radius:10px;border:2px solid var(--green);
+  color:var(--green-dark);background:#fff;font-weight:600;font-size:14px;
+}
+.toolbar button.primary{background:var(--green);color:#fff}
+
+.donebanner{
+  background:var(--green-tint);border:2.5px solid var(--green);border-radius:10px;
+  padding:12px 14px;font-weight:700;color:var(--green-dark);margin:0 0 12px;display:none;
+}
+.donebanner.show{display:block;animation:pop .45s ease}
+
+/* ---------- the card ---------- */
+.card-scroll{overflow-x:auto;padding-bottom:6px}
+.card{
+  background:#fff;border:3.5px solid var(--green);border-radius:6px;min-width:340px;
+}
+.card.complete{animation:cardpulse 1s ease}
+.card .cardtitle{
+  padding:10px 14px;border-bottom:3px solid var(--green);
+  font-weight:800;font-size:19px;color:var(--green-dark);
+  display:flex;justify-content:space-between;gap:10px;align-items:baseline;
+}
+.card .cardtitle .cs{font-size:12px;color:var(--muted);font-weight:600;text-align:right}
+.card .setup{
+  padding:9px 14px;border-bottom:3px solid var(--green);
+  font-weight:700;text-align:center;font-size:14.5px;
+}
+.cardgrid{display:grid}
+.ing{
+  padding:9px 10px;font-size:14.5px;line-height:1.3;border-top:1.4px solid var(--green);
+  border-right:3px solid var(--green);display:flex;align-items:center;min-height:48px;
+  transition:opacity .3s ease,color .3s ease;
+}
+.ing.first{border-top:none}
+.ing.grp{
+  font-weight:800;color:var(--green-dark);font-size:14px;letter-spacing:.2px;
+}
+.ing.rowdone{opacity:.42;text-decoration:line-through}
+.divider{
+  height:6px;background:var(--green);align-self:start;transform:translateY(-3px);
+  z-index:6;pointer-events:none;transition:opacity .6s ease,transform .6s ease;
+}
+.divider.dissolved{opacity:0;transform:translateY(-3px) scaleX(.55)}
+.cell{
+  position:relative;border-left:3px solid var(--green);min-height:48px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  padding:8px 4px;text-align:center;width:100%;
+  transition:background-color .3s ease;
+}
+.cell .lab{font-weight:700;color:var(--green-dark);font-size:13.5px;line-height:1.2}
+.cell.notfull{border-bottom:2px solid var(--green)}
+.cell.done{background:var(--green-fill)}
+.cell.done .lab{color:#fff}
+.cell.done .lab::after{content:" ✓"}
+.cell.locked{opacity:.45;background:repeating-linear-gradient(45deg,#fff,#fff 8px,#f0f4f0 8px,#f0f4f0 16px)}
+.cell.locked .lab{color:var(--muted)}
+.cell.avail{animation:availpulse 2.2s ease-in-out infinite}
+.cell.justunlocked{animation:unlockpop .7s ease}
+.cell .lockico{font-size:11px;color:var(--muted)}
+.cell .timerbadge{
+  font-size:11.5px;font-weight:700;color:var(--green-dark);background:var(--green-tint);
+  border:1.6px solid var(--green);border-radius:20px;padding:4px 9px;min-height:28px;
+  display:inline-flex;align-items:center;gap:4px;
+}
+.cell.done .timerbadge{background:rgba(255,255,255,.25);color:#fff;border-color:#fff}
+.cell .timerbadge.running{background:#fff3e0;border-color:#e65100;color:#bf360c}
+.cell.timerfired{animation:timerfire .8s ease-in-out 3}
+
+/* ---------- shopping list ---------- */
+.shopcard{background:#fff;border:3.5px solid var(--green);border-radius:6px;overflow:hidden}
+.shopcard .cardtitle{
+  padding:10px 14px;border-bottom:3px solid var(--green);
+  font-weight:800;font-size:19px;color:var(--green-dark);
+}
+.shoprow{
+  display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+  padding:10px 14px;min-height:54px;font-size:15.5px;border-top:1.4px solid var(--green);
+}
+.shoprow.first{border-top:none}
+.shoprow .box{
+  flex:0 0 28px;width:28px;height:28px;border:2.5px solid var(--green);border-radius:6px;
+  display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;font-weight:800;
+}
+.shoprow.checked .box{background:var(--green-fill)}
+.shoprow.checked .txt{opacity:.42;text-decoration:line-through}
+.shopgrp{
+  padding:9px 14px 3px;font-weight:800;color:var(--green-dark);font-size:13.5px;
+  letter-spacing:.3px;text-transform:uppercase;
+}
+.shopnote{padding:10px 14px;color:var(--muted);font-size:13.5px;border-top:1.4px solid var(--green)}
+
+.stepsdetails{margin-top:16px;background:#fff;border:2px solid var(--green);border-radius:8px;padding:6px 14px}
+.stepsdetails summary{font-weight:700;color:var(--green-dark);min-height:48px;display:flex;align-items:center;cursor:pointer}
+.stepsdetails ol{margin:4px 0 14px;padding-left:22px;line-height:1.5;font-size:14.5px}
+.stepsdetails li{margin-bottom:7px}
+
+@keyframes availpulse{0%,100%{box-shadow:inset 0 0 0 0 rgba(46,125,50,0)}50%{box-shadow:inset 0 0 0 3px rgba(46,125,50,.45)}}
+@keyframes unlockpop{0%{transform:scale(.92)}55%{transform:scale(1.05)}100%{transform:scale(1)}}
+@keyframes timerfire{0%,100%{background:#fff}50%{background:#ffe0b2}}
+@keyframes pop{0%{transform:scale(.97);opacity:.4}100%{transform:scale(1);opacity:1}}
+@keyframes cardpulse{0%{box-shadow:0 0 0 0 rgba(46,125,50,.55)}100%{box-shadow:0 0 0 16px rgba(46,125,50,0)}}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<header class="appbar">
+  <div>
+    <div class="logo">YesChef</div>
+    <div class="tag">The card is the recipe</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="count" id="libcount"></div>
+</header>
+<main id="app"></main>
+<script>
+"use strict";
+/* ================= state ================= */
+var LS_KEY = "yeschef-pilot-v1";
+var store = loadStore();
+function loadStore(){
+  try{
+    var s = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+    if(s && s.recipes && s.today) return s;
+  }catch(e){}
+  return {today:[], recipes:{}};
+}
+function saveStore(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(store)); }catch(e){} }
+function rstate(slug){
+  if(!store.recipes[slug]) store.recipes[slug] = {mode:"shop", shop:{}, done:{}, timers:{}};
+  return store.recipes[slug];
+}
+
+/* ================= data ================= */
+var DATA = null;
+var BYSLUG = {};
+fetch("recipes.json").then(function(r){ return r.json(); }).then(function(d){
+  DATA = d;
+  d.recipes.forEach(function(r){ BYSLUG[r.slug] = r; });
+  document.getElementById("libcount").textContent = d.recipes.length + " recipes";
+  route();
+}).catch(function(err){
+  document.getElementById("app").innerHTML =
+    '<p style="padding:20px">Could not load recipes.json (' + err + '). ' +
+    'Serve this folder over HTTP, e.g. <code>python3 -m http.server</code>, then reload.</p>';
+});
+
+/* ================= helpers ================= */
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function ingCount(r){ return r.lines.filter(function(l){ return !l.h; }).length; }
+function cookProgress(r){
+  var st = store.recipes[r.slug];
+  if(!st || !r.cells.length) return 0;
+  var done = r.cells.filter(function(c,i){ return st.done[i]; }).length;
+  return Math.round(done / r.cells.length * 100);
+}
+function shopProgress(r){
+  var st = store.recipes[r.slug];
+  var rows = r.lines.map(function(l,i){ return l.h ? -1 : i; }).filter(function(i){ return i >= 0; });
+  if(!st || !rows.length) return 0;
+  var done = rows.filter(function(i){ return st.shop[i]; }).length;
+  return Math.round(done / rows.length * 100);
+}
+function inToday(slug){ return store.today.indexOf(slug) >= 0; }
+function toggleToday(slug){
+  var i = store.today.indexOf(slug);
+  if(i >= 0) store.today.splice(i, 1); else store.today.push(slug);
+  saveStore();
+}
+
+/* cell dependency rule (Section 21.3):
+   tracks are independent of each other; everything else flows in column order.
+   A cell is locked while an earlier-column cell it depends on is unfinished:
+   it depends on D when D is shared, or the cell itself is shared, or same track. */
+function cellLocked(r, cell, done){
+  for(var k = 0; k < r.cells.length; k++){
+    var d = r.cells[k];
+    if(d.col >= cell.col || done[k]) continue;
+    if(d.shared || cell.shared || d.track === cell.track) return true;
+  }
+  return false;
+}
+function mergeCell(r){
+  for(var i = 0; i < r.cells.length; i++) if(r.cells[i].merge) return i;
+  return -1;
+}
+function mergeUnlocked(r, done){
+  var mi = mergeCell(r);
+  if(mi < 0) return false;
+  return !cellLocked(r, r.cells[mi], done);
+}
+function rowDone(r, lineIdx, done){
+  var covered = false;
+  for(var k = 0; k < r.cells.length; k++){
+    var c = r.cells[k];
+    if(c.full || !c.span) continue;
+    if(lineIdx >= c.span[0] && lineIdx <= c.span[1]){
+      covered = true;
+      if(!done[k]) return false;
+    }
+  }
+  if(covered) return true;
+  /* lines no track cell covers (e.g. only used after the merge) count at the end */
+  return r.cells.every(function(c, i){ return done[i]; });
+}
+
+/* ================= routing ================= */
+window.addEventListener("hashchange", route);
+function route(){
+  if(!DATA) return;
+  stopTimers();
+  var h = location.hash || "#/";
+  var m = h.match(/^#\/recipe\/(.+)$/);
+  if(m && BYSLUG[decodeURIComponent(m[1])]) renderRecipe(decodeURIComponent(m[1]));
+  else renderHome();
+  window.scrollTo(0, 0);
+}
+</script>
+<script>
+"use strict";
+/* ================= home / library ================= */
+var libFilter = {q:"", coll:"All", shown:0};
+var PAGE = 36;
+
+function filteredRecipes(){
+  var q = libFilter.q.trim().toLowerCase();
+  return DATA.recipes.filter(function(r){
+    if(libFilter.coll !== "All" && r.collections.indexOf(libFilter.coll) < 0) return false;
+    if(!q) return true;
+    if(r.title.toLowerCase().indexOf(q) >= 0) return true;
+    return r.lines.some(function(l){ return l.t.toLowerCase().indexOf(q) >= 0; });
+  });
+}
+
+function miniCard(r){
+  var cp = cookProgress(r), sp = shopProgress(r);
+  var prog = cp > 0 ? cp : sp;
+  var el = document.createElement("div");
+  el.className = "mini";
+  el.innerHTML =
+    '<button class="body" data-open="' + r.slug + '">' +
+      '<div class="t">' + esc(r.title) + '</div>' +
+      '<div class="m">' + ingCount(r) + ' ingredients · ' + r.cells.length + ' steps' +
+        (r.tracks >= 2 ? ' · ' + r.tracks + ' parts' : '') + '</div>' +
+      (r.serves ? '<div class="m">' + esc(r.serves) + '</div>' : '') +
+    '</button>' +
+    '<button class="add' + (inToday(r.slug) ? ' in' : '') + '" data-today="' + r.slug + '" ' +
+      'aria-label="Toggle Today for ' + esc(r.title) + '">' + (inToday(r.slug) ? "✓" : "+") + '</button>' +
+    (prog > 0 ? '<div class="has-prog"><i style="width:' + prog + '%"></i></div>' : '') +
+    '<div class="foot">' + esc(r.collections.join(" · ")) + '</div>';
+  return el;
+}
+
+function renderHome(){
+  var app = document.getElementById("app");
+  var chips = ["All"].concat(DATA.collections);
+  var html = '<h2 class="section">Today</h2>';
+  if(store.today.length){
+    html += '<div class="today-strip" id="todaystrip"></div>';
+  } else {
+    html += '<div class="today-empty">Nothing planned yet. Tap + on any recipe to build today&rsquo;s stack.</div>';
+  }
+  html += '<h2 class="section">Library</h2>' +
+    '<div class="searchrow"><input id="search" type="search" placeholder="Search recipes or ingredients&hellip;" value="' + esc(libFilter.q) + '"></div>' +
+    '<div class="chips" id="chips">' +
+      chips.map(function(c){
+        return '<button class="chip' + (libFilter.coll === c ? ' on' : '') + '" data-chip="' + esc(c) + '">' + esc(c) + '</button>';
+      }).join("") +
+    '</div>' +
+    '<div class="libgrid" id="libgrid"></div>' +
+    '<div id="sentinel"></div>' +
+    '<div class="libempty" id="libempty" style="display:none">No recipes match.</div>';
+  app.innerHTML = html;
+
+  if(store.today.length){
+    var strip = document.getElementById("todaystrip");
+    store.today.forEach(function(slug){
+      var r = BYSLUG[slug]; if(!r) return;
+      var cp = cookProgress(r);
+      var card = document.createElement("div");
+      card.className = "today-card";
+      card.innerHTML =
+        '<button class="x" data-untoday="' + slug + '" aria-label="Remove from Today">&times;</button>' +
+        '<div class="t">' + esc(r.title) + '</div>' +
+        '<div class="m">' + (cp > 0 ? 'Cooking: ' + cp + '% done' : (shopProgress(r) > 0 ? 'Shopping: ' + shopProgress(r) + '% done' : 'Tap to open the card')) + '</div>' +
+        (cp > 0 ? '<div class="prog"><i style="width:' + cp + '%"></i></div>' : '');
+      card.addEventListener("click", function(e){
+        if(e.target.closest("[data-untoday]")) return;
+        location.hash = "#/recipe/" + encodeURIComponent(slug);
+      });
+      strip.appendChild(card);
+    });
+  }
+
+  document.getElementById("search").addEventListener("input", function(e){
+    libFilter.q = e.target.value;
+    fillLibrary(true);
+  });
+  document.getElementById("chips").addEventListener("click", function(e){
+    var b = e.target.closest("[data-chip]"); if(!b) return;
+    libFilter.coll = b.getAttribute("data-chip");
+    var all = document.querySelectorAll(".chip");
+    all.forEach(function(c){ c.classList.toggle("on", c.getAttribute("data-chip") === libFilter.coll); });
+    fillLibrary(true);
+  });
+  app.querySelectorAll("[data-untoday]").forEach(function(b){
+    b.addEventListener("click", function(e){
+      e.stopPropagation();
+      toggleToday(b.getAttribute("data-untoday"));
+      renderHome();
+    });
+  });
+
+  fillLibrary(true);
+  var sentinel = document.getElementById("sentinel");
+  if(window.IntersectionObserver){
+    var io = new IntersectionObserver(function(entries){
+      if(entries[0].isIntersecting) fillLibrary(false);
+    }, {rootMargin: "600px"});
+    io.observe(sentinel);
+  } else {
+    fillLibrary(false); fillLibrary(false); fillLibrary(false); fillLibrary(false);
+  }
+}
+
+function fillLibrary(reset){
+  var grid = document.getElementById("libgrid");
+  if(!grid) return;
+  if(reset){ grid.innerHTML = ""; libFilter.shown = 0; }
+  var list = filteredRecipes();
+  document.getElementById("libempty").style.display = list.length ? "none" : "block";
+  var next = Math.min(list.length, libFilter.shown + PAGE);
+  for(var i = libFilter.shown; i < next; i++) grid.appendChild(miniCard(list[i]));
+  libFilter.shown = next;
+  grid.querySelectorAll("[data-open]").forEach(function(b){
+    if(b._bound) return; b._bound = true;
+    b.addEventListener("click", function(){
+      location.hash = "#/recipe/" + encodeURIComponent(b.getAttribute("data-open"));
+    });
+  });
+  grid.querySelectorAll("[data-today]").forEach(function(b){
+    if(b._bound) return; b._bound = true;
+    b.addEventListener("click", function(e){
+      e.stopPropagation();
+      toggleToday(b.getAttribute("data-today"));
+      renderHomeKeepScroll();
+    });
+  });
+}
+function renderHomeKeepScroll(){
+  var y = window.scrollY;
+  renderHome();
+  window.scrollTo(0, y);
+}
+
+/* ================= recipe view ================= */
+var timerInterval = null;
+var prevMergeUnlocked = null;
+
+function stopTimers(){
+  if(timerInterval){ clearInterval(timerInterval); timerInterval = null; }
+}
+
+function renderRecipe(slug){
+  var r = BYSLUG[slug];
+  var st = rstate(slug);
+  prevMergeUnlocked = mergeUnlocked(r, st.done);
+  var app = document.getElementById("app");
+  var isShop = st.mode !== "cook";
+  var prog = isShop ? shopProgress(r) : cookProgress(r);
+
+  var html =
+    '<a class="backlink" href="#/">&larr; Back to the stack</a>' +
+    '<div class="recipe-head"><h1>' + esc(r.title) + '</h1>' +
+      (r.serves ? '<div class="serves">' + esc(r.serves) + '</div>' : '') +
+      '<div class="colls">' + esc(r.collections.join(" · ")) + '</div></div>' +
+    '<div class="modebar">' +
+      '<button data-mode="shop" class="' + (isShop ? 'on' : '') + '">Shopping</button>' +
+      '<button data-mode="cook" class="' + (!isShop ? 'on' : '') + '">Cook</button>' +
+    '</div>' +
+    '<div class="progresswrap"><div class="progressbar"><i style="width:' + prog + '%"></i></div>' +
+      '<div class="progresspct">' + prog + '%</div></div>' +
+    '<div class="donebanner" id="donebanner"></div>' +
+    '<div class="toolbar">' +
+      '<button data-todaytoggle="' + slug + '">' + (inToday(slug) ? "✓ In Today — tap to remove" : "+ Add to Today") + '</button>' +
+      '<button data-reset="' + slug + '">Start over</button>' +
+    '</div>' +
+    '<div id="cardzone"></div>' +
+    (r.steps && r.steps.length ?
+      '<details class="stepsdetails"><summary>Full step text</summary><ol>' +
+      r.steps.map(function(s){ return '<li>' + esc(s) + '</li>'; }).join("") +
+      '</ol></details>' : '');
+  app.innerHTML = html;
+
+  app.querySelectorAll("[data-mode]").forEach(function(b){
+    b.addEventListener("click", function(){
+      st.mode = b.getAttribute("data-mode");
+      saveStore();
+      renderRecipe(slug);
+    });
+  });
+  app.querySelector("[data-todaytoggle]").addEventListener("click", function(){
+    toggleToday(slug);
+    renderRecipe(slug);
+  });
+  app.querySelector("[data-reset]").addEventListener("click", function(){
+    st.shop = {}; st.done = {}; st.timers = {};
+    saveStore();
+    renderRecipe(slug);
+  });
+
+  if(isShop) renderShopCard(r, st);
+  else renderCookCard(r, st);
+  updateDoneBanner(r, st);
+}
+
+function updateDoneBanner(r, st){
+  var b = document.getElementById("donebanner");
+  if(!b) return;
+  if(st.mode === "cook" && r.cells.length && r.cells.every(function(c, i){ return st.done[i]; })){
+    b.textContent = "All steps complete. The dish is done.";
+    b.classList.add("show");
+    var card = document.querySelector(".card");
+    if(card) card.classList.add("complete");
+  } else if(st.mode === "shop" && shopProgress(r) === 100){
+    b.textContent = "Shopping complete. Switch to Cook when you are ready.";
+    b.classList.add("show");
+  }
+}
+
+/* ---- shopping mode: ingredient column, full width ---- */
+function renderShopCard(r, st){
+  var zone = document.getElementById("cardzone");
+  var html = '<div class="shopcard"><div class="cardtitle">' + esc(r.title) + ' — shopping</div>';
+  var firstRow = true;
+  r.lines.forEach(function(l, i){
+    if(l.h){
+      html += '<div class="shopgrp">' + esc(l.t.replace(/:$/, "")) + '</div>';
+      firstRow = true;
+    } else {
+      var chk = !!st.shop[i];
+      html += '<button class="shoprow' + (firstRow ? ' first' : '') + (chk ? ' checked' : '') + '" data-shoprow="' + i + '">' +
+        '<span class="box">' + (chk ? "✓" : "") + '</span><span class="txt">' + esc(l.t) + '</span></button>';
+      firstRow = false;
+    }
+  });
+  html += '<div class="shopnote">Tap each ingredient as it goes in the basket. Your list stays saved on this device.</div></div>';
+  zone.innerHTML = html;
+  zone.querySelectorAll("[data-shoprow]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var i = b.getAttribute("data-shoprow");
+      st.shop[i] = !st.shop[i];
+      if(!st.shop[i]) delete st.shop[i];
+      saveStore();
+      renderRecipe(r.slug);
+    });
+  });
+}
+
+/* ---- cook mode: the full card ---- */
+function renderCookCard(r, st){
+  var zone = document.getElementById("cardzone");
+  var ncols = r.cells.reduce(function(m, c){ return Math.max(m, c.col + 1); }, 0);
+  var nlines = r.lines.length;
+  var firstSharedCol = null;
+  r.cells.forEach(function(c){ if(c.shared && (firstSharedCol === null || c.col < firstSharedCol)) firstSharedCol = c.col; });
+
+  var colTemplate = "minmax(150px,1.5fr)";
+  for(var k = 0; k < ncols; k++) colTemplate += " minmax(58px,.62fr)";
+
+  var html = '<div class="card-scroll"><div class="card" id="thecard">' +
+    '<div class="cardtitle"><span>' + esc(r.title) + '</span>' +
+      (r.serves ? '<span class="cs">' + esc(r.serves) + '</span>' : '') + '</div>' +
+    (r.setup ? '<div class="setup">' + esc(r.setup) + '</div>' : '') +
+    '<div class="cardgrid" style="grid-template-columns:' + colTemplate + ';grid-template-rows:repeat(' + nlines + ',minmax(48px,auto))">';
+
+  /* ingredient rows */
+  r.lines.forEach(function(l, i){
+    html += '<div class="ing' + (i === 0 ? ' first' : '') + (l.h ? ' grp' : '') +
+      (rowDone(r, i, st.done) ? ' rowdone' : '') + '" style="grid-column:1;grid-row:' + (i + 1) + '">' +
+      esc(l.t) + '</div>';
+  });
+
+  /* component dividers: stop at the first shared (merged) column */
+  var unlocked = mergeUnlocked(r, st.done);
+  if(r.tracks >= 2){
+    r.groups.forEach(function(g, gi){
+      if(gi === 0 || g.from === 0) return;
+      var endLine = (firstSharedCol === null) ? (ncols + 2) : (firstSharedCol + 2);
+      html += '<div class="divider' + (unlocked ? ' dissolved' : '') + '" style="grid-column:1/' + endLine +
+        ';grid-row:' + (g.from + 1) + '"></div>';
+    });
+  }
+
+  /* action cells */
+  r.cells.forEach(function(c, ci){
+    var done = !!st.done[ci];
+    var locked = !done && cellLocked(r, c, st.done);
+    var rowStyle = c.full ? ('1/' + (nlines + 1)) : ((c.span[0] + 1) + '/' + (c.span[1] + 2));
+    var cls = 'cell' + (c.full ? '' : ' notfull') + (done ? ' done' : '') +
+      (locked ? ' locked' : '') + (!done && !locked ? ' avail' : '');
+    html += '<button class="' + cls + '" data-cell="' + ci + '" style="grid-column:' + (c.col + 2) +
+      ';grid-row:' + rowStyle + '" ' + (locked ? 'aria-disabled="true"' : '') + '>' +
+      '<span class="lab">' + esc(c.label) + '</span>' +
+      (locked && c.merge ? '<span class="lockico">waiting for both parts</span>' : '') +
+      (c.timer ? '<span class="timerbadge" data-timer="' + ci + '">⏱ ' + c.timer + ' min</span>' : '') +
+      '</button>';
+  });
+
+  html += '</div></div></div>' +
+    '<p style="color:var(--muted);font-size:13.5px;margin:10px 2px">Tap a cell when that step is done. Tap again to undo. ' +
+    (r.tracks >= 2 ? 'Each part of the dish runs on its own track; the shared steps unlock when every part reaches them.' : '') +
+    '</p>';
+  zone.innerHTML = html;
+
+  /* merge unlock animation: if the merge just unlocked, pop the merge cell */
+  if(unlocked && prevMergeUnlocked === false){
+    var mi = mergeCell(r);
+    var mel = zone.querySelector('[data-cell="' + mi + '"]');
+    if(mel) mel.classList.add("justunlocked");
+  }
+  prevMergeUnlocked = unlocked;
+
+  zone.querySelectorAll("[data-cell]").forEach(function(b){
+    b.addEventListener("click", function(e){
+      var ci = +b.getAttribute("data-cell");
+      if(e.target.closest("[data-timer]")) return; /* badge handles itself */
+      var c = r.cells[ci];
+      if(!st.done[ci] && cellLocked(r, c, st.done)) return; /* locked: no-op */
+      st.done[ci] = !st.done[ci];
+      if(!st.done[ci]) delete st.done[ci];
+      saveStore();
+      renderRecipe(r.slug);
+    });
+  });
+  zone.querySelectorAll("[data-timer]").forEach(function(b){
+    b.addEventListener("click", function(e){
+      e.stopPropagation();
+      var ci = +b.getAttribute("data-timer");
+      toggleTimer(r, st, ci, b);
+    });
+  });
+  startTimerLoop(r, st);
+}
+
+/* ---- timers on cells ---- */
+function fmtLeft(ms){
+  var s = Math.max(0, Math.ceil(ms / 1000));
+  var m = Math.floor(s / 60), ss = s % 60;
+  return m + ":" + (ss < 10 ? "0" : "") + ss;
+}
+function toggleTimer(r, st, ci, badge){
+  if(st.timers[ci]){ delete st.timers[ci]; }
+  else { st.timers[ci] = Date.now() + r.cells[ci].timer * 60000; }
+  saveStore();
+  renderRecipe(r.slug);
+}
+function startTimerLoop(r, st){
+  stopTimers();
+  var any = Object.keys(st.timers).length > 0;
+  if(!any) return;
+  timerInterval = setInterval(function(){
+    var changed = false;
+    Object.keys(st.timers).forEach(function(k){
+      var left = st.timers[k] - Date.now();
+      var badge = document.querySelector('[data-timer="' + k + '"]');
+      if(badge){
+        badge.textContent = left > 0 ? "⏱ " + fmtLeft(left) : "⏱ done";
+        badge.classList.toggle("running", left > 0);
+      }
+      if(left <= 0){
+        var cell = document.querySelector('[data-cell="' + k + '"]');
+        if(cell && !cell.classList.contains("timerfired")){
+          cell.classList.add("timerfired");
+          if(navigator.vibrate) navigator.vibrate(200);
+        }
+        delete st.timers[k];
+        changed = true;
+      }
+    });
+    if(changed) saveStore();
+    if(!Object.keys(st.timers).length) stopTimers();
+  }, 500);
+  /* paint running state immediately */
+  Object.keys(st.timers).forEach(function(k){
+    var badge = document.querySelector('[data-timer="' + k + '"]');
+    if(badge){
+      badge.textContent = "⏱ " + fmtLeft(st.timers[k] - Date.now());
+      badge.classList.add("running");
+    }
+  });
+}
+</script>
+</body>
+</html>

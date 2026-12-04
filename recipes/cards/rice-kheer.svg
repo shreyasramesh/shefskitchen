@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="555" viewBox="0 0 920 555">
+<rect x="0" y="0" width="920" height="555" fill="white"/>
+<rect x="18" y="18" width="884" height="519" fill="none" stroke="#2e7d32" stroke-width="4"/>
+<line x1="18" y1="72" x2="902" y2="72" stroke="#2e7d32" stroke-width="3"/>
+<text x="32" y="55" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="27" font-weight="bold" fill="#2e7d32">Rice Kheer</text>
+<line x1="18" y1="123" x2="902" y2="123" stroke="#2e7d32" stroke-width="3"/>
+<text x="460.0" y="108" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" font-weight="bold" fill="black">Serves 4 · Prep 5 min · Cook 40 min</text>
+<line x1="448" y1="123" x2="448" y2="537" stroke="#2e7d32" stroke-width="3"/>
+<text x="30" y="156" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1 liter whole milk</text>
+<line x1="18" y1="170" x2="448" y2="170" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="203" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1/4 cup basmati rice, rinsed and</text>
+<text x="30" y="236" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">soaked 30 minutes, lightly crushed</text>
+<line x1="18" y1="250" x2="448" y2="250" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="283" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1/3–1/2 cup sugar, to taste</text>
+<line x1="18" y1="297" x2="448" y2="297" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="330" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">4 green cardamom pods, crushed</text>
+<text x="30" y="363" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">(or 1/2 tsp powder)</text>
+<line x1="18" y1="377" x2="448" y2="377" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="410" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">2 tbsp chopped nuts (almonds,</text>
+<text x="30" y="443" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">pistachios, cashews)</text>
+<line x1="18" y1="457" x2="448" y2="457" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="490" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">A few saffron strands soaked in</text>
+<text x="30" y="523" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">warm milk (optional)</text>
+<line x1="448.0" y1="250" x2="599.3333333333334" y2="250" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="523.6666666666666" y="195.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">bring</text>
+<line x1="599.3333333333334" y1="123" x2="599.3333333333334" y2="537" stroke="#2e7d32" stroke-width="3"/>
+<line x1="599.3333333333334" y1="537" x2="750.6666666666667" y2="537" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="675.0" y="338.5" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">add</text>
+<line x1="750.6666666666667" y1="123" x2="750.6666666666667" y2="537" stroke="#2e7d32" stroke-width="3"/>
+<text x="826.3333333333334" y="338.5" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">serve</text>
+</svg>

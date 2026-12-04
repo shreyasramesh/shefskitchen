@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="362" viewBox="0 0 920 362">
+<rect x="0" y="0" width="920" height="362" fill="white"/>
+<rect x="18" y="18" width="884" height="326" fill="none" stroke="#2e7d32" stroke-width="4"/>
+<line x1="18" y1="72" x2="902" y2="72" stroke="#2e7d32" stroke-width="3"/>
+<text x="32" y="55" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="27" font-weight="bold" fill="#2e7d32">Idli</text>
+<line x1="18" y1="156" x2="902" y2="156" stroke="#2e7d32" stroke-width="3"/>
+<text x="460.0" y="108" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" font-weight="bold" fill="black">Makes about 16 idlis · Prep 20 min + soaking and fermenting · Cook 12</text>
+<text x="460.0" y="141" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" font-weight="bold" fill="black">min per batch</text>
+<line x1="448" y1="156" x2="448" y2="344" stroke="#2e7d32" stroke-width="3"/>
+<text x="30" y="189" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">3 cups idli rice (or parboiled rice)</text>
+<line x1="18" y1="203" x2="448" y2="203" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="236" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1 cup whole urad dal</text>
+<line x1="18" y1="250" x2="448" y2="250" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="283" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1/2 tsp fenugreek seeds</text>
+<line x1="18" y1="297" x2="448" y2="297" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="330" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Salt, to taste</text>
+<line x1="448.0" y1="297" x2="599.3333333333334" y2="297" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="523.6666666666666" y="235.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">soak</text>
+<line x1="599.3333333333334" y1="156" x2="599.3333333333334" y2="344" stroke="#2e7d32" stroke-width="3"/>
+<line x1="599.3333333333334" y1="344" x2="750.6666666666667" y2="344" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="675.0" y="258.5" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">grind</text>
+<line x1="750.6666666666667" y1="156" x2="750.6666666666667" y2="344" stroke="#2e7d32" stroke-width="3"/>
+<text x="826.3333333333334" y="258.5" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">rest 5 min</text>
+</svg>

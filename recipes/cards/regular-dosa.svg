@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="419" viewBox="0 0 920 419">
+<rect x="0" y="0" width="920" height="419" fill="white"/>
+<rect x="18" y="18" width="884" height="383" fill="none" stroke="#2e7d32" stroke-width="4"/>
+<line x1="18" y1="72" x2="902" y2="72" stroke="#2e7d32" stroke-width="3"/>
+<text x="32" y="55" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="27" font-weight="bold" fill="#2e7d32">Regular Dosa</text>
+<line x1="448" y1="72" x2="448" y2="401" stroke="#2e7d32" stroke-width="3"/>
+<text x="30" y="105" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Sona Masoori rice - 1.5 cups</text>
+<line x1="18" y1="119" x2="448" y2="119" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="152" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Urad Dal - 0.5 cups</text>
+<line x1="18" y1="166" x2="448" y2="166" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="199" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Thin Aval - 0.25 Cups</text>
+<line x1="18" y1="213" x2="448" y2="213" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="246" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Chana Dal - 2 Tbsp</text>
+<line x1="18" y1="260" x2="448" y2="260" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="293" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Toor dal - 2 Tbsp</text>
+<line x1="18" y1="307" x2="448" y2="307" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="340" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Methi seeds - 0.25 Tsp</text>
+<line x1="18" y1="354" x2="448" y2="354" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="387" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Salt - 1 Tbsp</text>
+<line x1="448.0" y1="119" x2="599.3333333333334" y2="119" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="523.6666666666666" y="104.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">soak</text>
+<line x1="599.3333333333334" y1="72" x2="599.3333333333334" y2="401" stroke="#2e7d32" stroke-width="3"/>
+<line x1="599.3333333333334" y1="307" x2="750.6666666666667" y2="307" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="675.0" y="198.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">grind</text>
+<line x1="750.6666666666667" y1="72" x2="750.6666666666667" y2="401" stroke="#2e7d32" stroke-width="3"/>
+<text x="826.3333333333334" y="245.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">add</text>
+</svg>
