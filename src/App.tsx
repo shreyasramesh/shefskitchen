@@ -224,16 +224,19 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Live timer tick
+  // Live timer tick with steady 1-second warm mechanical tick-tock
+  const hasRunningTimer = useMemo(() => timers.some(t => t.running && t.remainingSec > 0), [timers]);
+  const tickParityRef = useRef(0);
   useEffect(() => {
-    const hasRunning = timers.some(t => t.running && t.remainingSec > 0);
-    if (!hasRunning) return;
+    if (!hasRunningTimer) return;
     const id = window.setInterval(() => {
+      let finishedAny = false;
       setTimers(prev =>
         prev.map(tm => {
           if (!tm.running || tm.remainingSec <= 0) return tm;
           const nextSec = tm.remainingSec - 1;
           if (nextSec === 0) {
+            finishedAny = true;
             sound.timerDone();
             showToast(`Timer done for "${tm.stepLabel}"`);
             return { ...tm, remainingSec: 0, running: false, finished: true };
@@ -241,9 +244,13 @@ export const App: React.FC = () => {
           return { ...tm, remainingSec: nextSec };
         })
       );
+      if (!finishedAny) {
+        tickParityRef.current += 1;
+        sound.timerTick(tickParityRef.current % 2 === 1);
+      }
     }, 1000);
     return () => window.clearInterval(id);
-  }, [timers, showToast]);
+  }, [hasRunningTimer, showToast]);
 
   const countsByCollection = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -410,14 +417,17 @@ export const App: React.FC = () => {
         return;
       }
       const totalSec = (c.timer || 5) * 60;
-      sound.playAction(classifyAction(c.label, recipeKind(r)), 1);
       setTimers(prev => {
         const idx = prev.findIndex(t => t.slug === r.slug && t.cellIndex === ci);
         if (idx === -1) {
+          sound.timerStart();
           showToast(`Timer started: ${c.timer || 5} min for "${c.label}"`);
           return [...prev, { slug: r.slug, cellIndex: ci, recipeTitle: r.title, stepLabel: c.label, totalSec, remainingSec: totalSec, running: true, finished: false }];
         }
-        return prev.map((t, i) => (i === idx ? { ...t, running: !t.running } : t));
+        const willRun = !prev[idx].running;
+        if (willRun) sound.timerStart();
+        else sound.undo();
+        return prev.map((t, i) => (i === idx ? { ...t, running: willRun } : t));
       });
     },
     [getProgress, showToast]

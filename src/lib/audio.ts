@@ -272,6 +272,27 @@ class CulinaryAudioEngine {
     [261.63, 329.63, 392.0, 523.25, 659.25].forEach((f, i) => this.warmPluck(f, 0.54, 0.08, i * 0.065));
   }
 
+  /** Subtle warm mechanical kitchen-timer escapement tick / tock */
+  timerTick(isTock = false) {
+    if (!this.enabled) return;
+    this.ensure();
+    if (!this.ctx || !this.bus) return;
+    const bodyHz = isTock ? 310 : 410;
+    const endHz = isTock ? 140 : 185;
+    const clickHz = isTock ? 860 : 1180;
+    this.woodyThump(bodyHz, endHz, 0.022, isTock ? 0.042 : 0.052, 0);
+    this.pinkBurst(0.018, 'bandpass', clickHz, clickHz * 0.75, 2.4, isTock ? 0.036 : 0.045, 0);
+  }
+
+  /** Crisp analog dial click + immediate tick-tock when starting a timer */
+  timerStart() {
+    if (!this.enabled) return;
+    this.ensure();
+    if (!this.ctx || !this.bus) return;
+    this.timerTick(false);
+    setTimeout(() => this.timerTick(true), 240);
+  }
+
   timerDone() {
     [523.25, 659.25, 523.25, 659.25].forEach((f, i) => this.warmPluck(f, 0.28, 0.085, i * 0.15));
   }
