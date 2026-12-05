@@ -85,10 +85,32 @@ const SYNONYMS: Array<[RegExp, string]> = [
   [/^kashmiri red chili powder$|^red chili powder$/, 'kashmiri red chilli powder'],
   [/^(puffed rice|murmura|kurmura|mamra)$/, 'puffed rice'],
   [/^(capsicum|bell peppers?|green bell pepper)$/, 'bell pepper'],
+  [/^parmesan cheese$/, 'parmesan'],
+  [/^mozzarella cheese$/, 'mozzarella'],
+  [/^(melted |white )?butter$/, 'butter'],
+  [/^refined flour$/, 'all-purpose flour'],
+  [/^(castor|caster|white) sugar$/, 'sugar'],
+  [/^icing sugar$/, 'powdered sugar'],
+  [/^thai basil leaves$/, 'thai basil'],
+  [/^dill fronds?$/, 'dill'],
+  [/^virgin olive oil$/, 'olive oil'],
+  [/^red tomato$/, 'tomato'],
+  [/^spring onion (bulb|white|green)s?$/, 'spring onion'],
+  [/^tahini paste$/, 'tahini'],
+  [/^(slivered )?pistachio( powder)?$/, 'pistachio'],
+  [/^white urad dal$/, 'urad dal'],
+  [/^sona masuri rice$/, 'sona masoori rice'],
+  [/^tukda basmati rice$/, 'basmati rice'],
+  [/^upma rawa$/, 'semolina (rava)'],
+  [/^vanilla$/, 'vanilla extract'],
+  [/^packed fresh coriander$/, 'coriander leaves'],
+  [/^packed fresh parsley$/, 'parsley'],
+  [/^each chopped fresh mint$/, 'mint leaves'],
+  [/^red chili pepper$/, 'dried red chilli'],
 ];
 
 const JUNK =
-  /^(water|ice|if required|optional|as needed|to taste|to .*|chopped|diced|cubed|crushed|grated|cooled.*|cold.*|drained|crumbled|halved.*|cut .*|in .*|added gradually|dry-roasted.*|flash-fried|soaked.*|seeds? (removed|scooped out)|separated|sieved.*|smashed|split.*|squeezed.*|strained.*|thawed.*|torn|unpeeled|wilted.*|rehydrated|slices?|pureed|small|large|black|white|green|red|yellow|fresh|or|palm|handful|pinch|each|per .*|masala|herbs?|whole spices?|beech|puy|seared|prepared.*|the .*|pan-fried.*|and|in|%.*|.*\bwater\b(?<!rose water).*|ice.*|slightly.*|rubbed|gravy|sauce|paste|spice|vegetable|th .*|cups? .*|liters? .*|litres? .*|g .*|kombu and|\d.*)$/;
+  /^(water|ice|if required|optional|as needed|to taste|to .*|chopped|diced|cubed|crushed|grated|cooled.*|cold.*|drained|crumbled|halved.*|cut .*|in .*|added gradually|dry-roasted.*|flash-fried|soaked.*|seeds? (removed|scooped out)|separated|sieved.*|smashed|split.*|squeezed.*|strained.*|thawed.*|torn|unpeeled|wilted.*|rehydrated|slices?|pureed|small|large|black|white|green|red|yellow|fresh|or|palm|handful|pinch|each|per .*|masala|herbs?|whole spices?|beech|puy|seared|prepared.*|the .*|pan-fried.*|and|in|%.*|.*\bwater\b(?<!rose water).*|ice.*|slightly.*|rubbed|gravy|sauce|paste|spice|vegetable|th .*|cups? .*|liters? .*|litres? .*|g .*|kombu and|\d.*|cleaned|between palm|thoroughly .*|trimming|white roughly|zest|live charcoal|silken|milk infused|puree of .*|reserved .*|coriander stem)$/;
 
 const LEAD_NOISE =
   /^(?:about |approx\.? |a |an |some |few |a few |big |large |small |generous |loose |heaped |lots? of |more |extra |half (?:a |an )?|one full bag of |package |thumb-sized piece of |lemon-sized (?:ball|piece) of |(?:juice|zest)(?: and (?:zest|juice))? of (?:[\d½¼¾⅓⅔⅛\/–-]+ )?)*(?:(?:big |large |small |generous )?(?:handfuls?|pinch(?:es)?|sprinkles?|dash(?:es)?|splash|knob|bunch(?:es)?|sprigs?|piece|sliver|swipe|squeeze|drizzle|cups?|tbsp|tsp|inch(?:es)?|g|kg|ml)(?: each)?(?: of)? )?/;
@@ -132,7 +154,7 @@ export function displayName(key: string): string {
 }
 
 const AISLE_RULES: Array<[RegExp, Aisle]> = [
-  [/\b(bell pepper|capsicum|chilli$|green chilli|jalape|serrano|bird' eye)\b/, 'Fruit & Veg'],
+  [/\b(bell pepper|capsicum|chilli$|green chilli|jalape|serrano|bird' eye|french beans|green beans|snow peas)\b/, 'Fruit & Veg'],
   [/\b(seeds?)\b/, 'Spices & Masalas'],
   [/\b(coriander leaves|mint|basil|parsley|dill|curry leaves|chives|thyme|rosemary|sage|oregano leaves|lemongrass|kaffir|thai basil|microgreens|herbs?)/, 'Herbs'],
   [/\b(paneer|milk|curd|yogurt|cream|cheese|butter(?!nut)|ghee|egg(?!plant)|feta|mozzarella|parmesan|ricotta|halloumi|khoya|condensed|mascarpone|cheddar|gouda|mayonnaise)/, 'Dairy & Eggs'],
@@ -200,6 +222,21 @@ export const DEFAULT_STOCKED = [
   'ghee', 'olive oil', 'butter', 'cooking oil', 'whole wheat flour (atta)', 'basmati rice', 'toor dal', 'urad dal',
   'turmeric', 'cumin seeds', 'coriander powder', 'garam masala', 'salt', 'black pepper', 'onion', 'garlic', 'ginger',
   'kashmiri red chilli powder', 'mustard seeds', 'hing', 'sugar',
+];
+
+/** Quick-stock preset: core Indian spice box & dal staples */
+export const INDIAN_PANTRY_STAPLES = [
+  'ghee', 'cooking oil', 'mustard oil', 'salt', 'turmeric', 'cumin seeds', 'cumin powder',
+  'coriander powder', 'kashmiri red chilli powder', 'garam masala', 'hing', 'mustard seeds',
+  'kasuri methi', 'amchur', 'chaat masala', 'cardamom', 'cinnamon', 'clove', 'bay leaf',
+  'dried red chilli', 'toor dal', 'chana dal', 'urad dal', 'masoor dal', 'moong dal',
+  'basmati rice', 'whole wheat flour (atta)', 'besan', 'semolina (rava)', 'poha', 'jaggery',
+];
+
+/** Quick-stock preset: everyday global cooking basics */
+export const EVERYDAY_BASICS = [
+  'olive oil', 'butter', 'salt', 'black pepper', 'sugar', 'all-purpose flour', 'cornflour',
+  'soy sauce', 'vinegar', 'honey', 'baking soda', 'onion', 'garlic', 'ginger', 'lemon', 'egg', 'milk',
 ];
 
 export interface CartGroceryItem {

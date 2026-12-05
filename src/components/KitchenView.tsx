@@ -1,6 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeftRight, Check, Plus, Search, X } from 'lucide-react';
-import { AISLES, type Aisle, type CatalogItem } from '../lib/ingredients';
+import { ArrowLeftRight, Check, ChevronDown, ChevronUp, Plus, Search, Sparkles, X } from 'lucide-react';
+import {
+  AISLES,
+  EVERYDAY_BASICS,
+  INDIAN_PANTRY_STAPLES,
+  type Aisle,
+  type CatalogItem,
+} from '../lib/ingredients';
 import { IngredientStudioIcon } from './IngredientStudioIcon';
 import { Button, Chip, PageFrame, PageHeader, SelectPill } from './ui';
 
@@ -14,6 +20,8 @@ interface KitchenViewProps {
   onOpenSubstitutions?: (ingredient: string) => void;
 }
 
+const DEFAULT_VISIBLE_PER_AISLE = 18;
+
 export const KitchenView: React.FC<KitchenViewProps> = ({
   catalog,
   inStock,
@@ -25,21 +33,51 @@ export const KitchenView: React.FC<KitchenViewProps> = ({
 }) => {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'stocked' | 'missing'>('all');
+  const [selectedAisle, setSelectedAisle] = useState<Aisle | 'All'>('All');
+  const [expandedAisles, setExpandedAisles] = useState<Record<string, boolean>>({});
+  const [addOpen, setAddOpen] = useState(false);
   const [name, setName] = useState('');
   const [aisle, setAisle] = useState<Aisle>('Fruit & Veg');
 
+  const catalogKeys = useMemo(() => new Set(catalog.map(c => c.key)), [catalog]);
   const stockedCount = catalog.filter(c => inStock(c.key)).length;
+  const pct = catalog.length ? Math.round((stockedCount / catalog.length) * 100) : 0;
+
+  const indianKeys = useMemo(() => INDIAN_PANTRY_STAPLES.filter(k => catalogKeys.has(k)), [catalogKeys]);
+  const basicKeys = useMemo(() => EVERYDAY_BASICS.filter(k => catalogKeys.has(k)), [catalogKeys]);
+  const indianStocked = indianKeys.filter(k => inStock(k)).length;
+  const basicsStocked = basicKeys.filter(k => inStock(k)).length;
+
+  const aisleStats = useMemo(() => {
+    const stats = new Map<Aisle, { total: number; have: number }>();
+    for (const c of catalog) {
+      const cur = stats.get(c.aisle) || { total: 0, have: 0 };
+      cur.total += 1;
+      if (inStock(c.key)) cur.have += 1;
+      stats.set(c.aisle, cur);
+    }
+    return AISLES.filter(a => stats.has(a)).map(a => ({ aisle: a, ...stats.get(a)! }));
+  }, [catalog, inStock]);
+
   const q = query.trim().toLowerCase();
-  const visible = catalog.filter(
-    c =>
-      (!q || c.name.toLowerCase().includes(q)) &&
-      (filter === 'all' || (filter === 'stocked' ? inStock(c.key) : !inStock(c.key)))
+  const visible = useMemo(
+    () =>
+      catalog.filter(
+        c =>
+          (selectedAisle === 'All' || c.aisle === selectedAisle) &&
+          (!q || c.name.toLowerCase().includes(q)) &&
+          (filter === 'all' || (filter === 'stocked' ? inStock(c.key) : !inStock(c.key)))
+      ),
+    [catalog, selectedAisle, q, filter, inStock]
   );
+
   const groups = useMemo(() => {
     const m = new Map<Aisle, CatalogItem[]>();
     for (const c of visible) m.set(c.aisle, [...(m.get(c.aisle) || []), c]);
-    // Most-used ingredients first inside each aisle
-    return AISLES.filter(a => m.has(a)).map(a => ({ aisle: a, items: m.get(a)!.sort((x, y) => y.uses - x.uses || x.name.localeCompare(y.name)) }));
+    return AISLES.filter(a => m.has(a)).map(a => ({
+      aisle: a,
+      items: m.get(a)!.sort((x, y) => y.uses - x.uses || x.name.localeCompare(y.name)),
+    }));
   }, [visible]);
 
   const handleAdd = (e: React.FormEvent) => {
@@ -47,15 +85,99 @@ export const KitchenView: React.FC<KitchenViewProps> = ({
     if (!name.trim()) return;
     onAddItem(name.trim(), aisle);
     setName('');
+    setAddOpen(false);
   };
 
   return (
     <PageFrame>
       <PageHeader
         title="Kitchen"
-        subtitle={`${stockedCount} of ${catalog.length} ingredients on hand · every ingredient used across your recipes. Tap to mark what you have — it's hidden from Groceries.`}
+        subtitle={`${stockedCount} of ${catalog.length} ingredients on hand · tap what you have to hide it from Groceries.`}
+        actions={
+          <Button variant={addOpen ? 'secondary' : 'primary'} onClick={() => setAddOpen(o => !o)}>
+            <Plus className="h-4 w-4" />
+            Add item
+          </Button>
+        }
       />
 
+      {/* Quick-Stock & Pantry Progress Bar */}
+      <div
+        className="space-y-3 rounded-2xl border p-4"
+        style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-[13px] font-semibold" style={{ color: 'var(--ink)' }}>
+            <span>Pantry stocked</span>
+            <span className="font-mono-num text-[12.5px]" style={{ color: 'var(--herb-deep)' }}>
+              {stockedCount}/{catalog.length} ({pct}%)
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => onSetMany(indianKeys, indianStocked < indianKeys.length)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-semibold transition-transform active:scale-95"
+              style={{
+                background: indianStocked === indianKeys.length ? 'var(--herb-soft)' : 'var(--surface-raised)',
+                borderColor: indianStocked === indianKeys.length ? 'var(--herb-border)' : 'var(--hairline-strong)',
+                color: indianStocked === indianKeys.length ? 'var(--herb-deep)' : 'var(--ink-2)',
+              }}
+            >
+              <Sparkles className="h-3 w-3" />
+              Indian staples ({indianStocked}/{indianKeys.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => onSetMany(basicKeys, basicsStocked < basicKeys.length)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-semibold transition-transform active:scale-95"
+              style={{
+                background: basicsStocked === basicKeys.length ? 'var(--herb-soft)' : 'var(--surface-raised)',
+                borderColor: basicsStocked === basicKeys.length ? 'var(--herb-border)' : 'var(--hairline-strong)',
+                color: basicsStocked === basicKeys.length ? 'var(--herb-deep)' : 'var(--ink-2)',
+              }}
+            >
+              <Sparkles className="h-3 w-3" />
+              Everyday basics ({basicsStocked}/{basicKeys.length})
+            </button>
+          </div>
+        </div>
+
+        <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ background: 'var(--surface-muted)' }}>
+          <div
+            className="h-full rounded-full transition-[width] duration-300"
+            style={{ width: `${pct}%`, background: 'var(--herb-solid)' }}
+          />
+        </div>
+      </div>
+
+      {/* Collapsible Add Custom Ingredient Form */}
+      {addOpen && (
+        <form
+          onSubmit={handleAdd}
+          className="flex flex-wrap items-center gap-2 rounded-2xl border p-2.5 pl-4"
+          style={{ background: 'var(--surface)', borderColor: 'var(--hairline-strong)' }}
+        >
+          <input
+            type="text"
+            autoFocus
+            value={name}
+            onChange={e => setName(e.target.value)}
+            placeholder="Add an ingredient (e.g. Matcha powder, Paneer)…"
+            aria-label="New ingredient"
+            className="min-w-0 flex-1 basis-full border-0 bg-transparent py-1.5 text-[15px] outline-none sm:basis-auto"
+            style={{ color: 'var(--ink)' }}
+          />
+          <SelectPill label="Aisle" value={aisle} onChange={setAisle} options={AISLES.map(a => ({ value: a, label: a }))} className="ml-auto" />
+          <Button type="submit" variant="primary" disabled={!name.trim()}>
+            <Plus className="h-4 w-4" />
+            Save
+          </Button>
+        </form>
+      )}
+
+      {/* Search + Stock Filter */}
       <div className="flex flex-wrap items-center gap-2">
         <div
           className="relative flex min-h-[40px] min-w-[220px] flex-1 items-center rounded-full border px-3.5"
@@ -66,8 +188,8 @@ export const KitchenView: React.FC<KitchenViewProps> = ({
             type="search"
             value={query}
             onChange={e => setQuery(e.target.value)}
-            placeholder="Find an ingredient…"
-            aria-label="Find an ingredient"
+            placeholder="Search ingredients…"
+            aria-label="Search ingredients"
             className="w-full border-0 bg-transparent px-2.5 py-1.5 text-[14.5px] outline-none"
             style={{ color: 'var(--ink)' }}
           />
@@ -75,7 +197,7 @@ export const KitchenView: React.FC<KitchenViewProps> = ({
             <button
               type="button"
               onClick={() => setQuery('')}
-              aria-label="Clear"
+              aria-label="Clear search"
               className="grid h-7 w-7 cursor-pointer place-items-center rounded-full border-0 bg-transparent"
               style={{ color: 'var(--ink-3)' }}
             >
@@ -90,37 +212,69 @@ export const KitchenView: React.FC<KitchenViewProps> = ({
         ))}
       </div>
 
-      <form
-        onSubmit={handleAdd}
-        className="flex flex-wrap items-center gap-2 rounded-2xl border p-2 pl-4"
-        style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}
-      >
-        <input
-          type="text"
-          value={name}
-          onChange={e => setName(e.target.value)}
-          placeholder="Add something that isn't listed…"
-          aria-label="New ingredient"
-          className="min-w-0 flex-1 basis-full border-0 bg-transparent py-1.5 text-[15px] outline-none sm:basis-auto"
-          style={{ color: 'var(--ink)' }}
-        />
-        <SelectPill label="Aisle" value={aisle} onChange={setAisle} options={AISLES.map(a => ({ value: a, label: a }))} className="ml-auto" />
-        <Button type="submit" variant="primary" disabled={!name.trim()}>
-          <Plus className="h-4 w-4" />
-          Add
-        </Button>
-      </form>
+      {/* Horizontal Aisle Jump / Filter Pills */}
+      <div className="no-scrollbar -mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Filter by aisle">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={selectedAisle === 'All'}
+          onClick={() => setSelectedAisle('All')}
+          className="shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 text-[12.5px] font-semibold transition-colors"
+          style={{
+            background: selectedAisle === 'All' ? 'var(--ink)' : 'var(--surface-raised)',
+            borderColor: selectedAisle === 'All' ? 'var(--ink)' : 'var(--hairline-strong)',
+            color: selectedAisle === 'All' ? 'var(--bg)' : 'var(--ink-2)',
+          }}
+        >
+          All aisles
+        </button>
+        {aisleStats.map(st => {
+          const active = selectedAisle === st.aisle;
+          return (
+            <button
+              key={st.aisle}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setSelectedAisle(active ? 'All' : st.aisle)}
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12.5px] font-semibold transition-colors"
+              style={{
+                background: active ? 'var(--ink)' : 'var(--surface-raised)',
+                borderColor: active ? 'var(--ink)' : 'var(--hairline-strong)',
+                color: active ? 'var(--bg)' : 'var(--ink-2)',
+              }}
+            >
+              <span>{st.aisle}</span>
+              <span
+                className="font-mono-num text-[11px]"
+                style={{ opacity: active ? 0.78 : 0.6 }}
+              >
+                {st.have}/{st.total}
+              </span>
+            </button>
+          );
+        })}
+      </div>
 
-      <div className="space-y-5">
+      {/* Aisle Cards */}
+      <div className="space-y-4">
         {groups.map(g => {
           const have = g.items.filter(i => inStock(i.key)).length;
           const allHave = have === g.items.length;
+          const showAll = Boolean(q) || selectedAisle !== 'All' || Boolean(expandedAisles[g.aisle]);
+          const shownItems = showAll ? g.items : g.items.slice(0, DEFAULT_VISIBLE_PER_AISLE);
+          const hiddenCount = g.items.length - shownItems.length;
+
           return (
-            <section key={g.aisle} className="rounded-2xl border p-5" style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}>
+            <section
+              key={g.aisle}
+              className="rounded-2xl border p-4 sm:p-5"
+              style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}
+            >
               <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="m-0 flex items-baseline gap-2 text-[15px] font-semibold" style={{ color: 'var(--ink)' }}>
+                <h2 className="m-0 flex items-baseline gap-2 text-[15.5px] font-bold" style={{ color: 'var(--ink)' }}>
                   {g.aisle}
-                  <span className="text-[12.5px] font-medium tabular-nums" style={{ color: 'var(--ink-3)' }}>
+                  <span className="font-mono-num text-[12.5px] font-medium" style={{ color: 'var(--ink-3)' }}>
                     {have}/{g.items.length}
                   </span>
                 </h2>
@@ -133,18 +287,19 @@ export const KitchenView: React.FC<KitchenViewProps> = ({
                   {allHave ? 'Mark all as out' : 'Mark all on hand'}
                 </button>
               </div>
+
               <div className="flex flex-wrap gap-2">
-                {g.items.map(item => {
+                {shownItems.map(item => {
                   const on = inStock(item.key);
                   const activeSub = substitutions?.[item.key];
                   return (
                     <div
                       key={item.key}
-                      className="inline-flex min-h-[38px] items-center rounded-full border transition-transform"
+                      className="inline-flex min-h-[38px] items-center rounded-full border transition-colors"
                       style={{
-                        background: on ? 'var(--herb-soft)' : 'transparent',
+                        background: on ? 'var(--herb-soft)' : 'var(--surface-raised)',
                         borderColor: on ? 'var(--herb-border)' : 'var(--hairline-strong)',
-                        color: on ? 'var(--herb-deep)' : 'var(--ink-2)',
+                        color: on ? 'var(--herb-deep)' : 'var(--ink)',
                       }}
                     >
                       <button
@@ -155,9 +310,17 @@ export const KitchenView: React.FC<KitchenViewProps> = ({
                         className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 border-0 bg-transparent py-1.5 pr-2 pl-3 text-[13px] font-semibold active:scale-95"
                         style={{ color: 'inherit' }}
                       >
-                        <IngredientStudioIcon ingredient={item.name} size={20} className={on ? '' : 'opacity-50'} />
+                        <IngredientStudioIcon ingredient={item.name} size={20} className={on ? '' : 'opacity-65'} />
                         <span>{item.name}</span>
-                        {on && <Check className="h-3.5 w-3.5" />}
+                        {on ? (
+                          <Check className="h-3.5 w-3.5 shrink-0" />
+                        ) : (
+                          item.uses >= 3 && (
+                            <span className="font-mono-num text-[11px] font-medium" style={{ color: 'var(--ink-3)' }}>
+                              {item.uses}
+                            </span>
+                          )
+                        )}
                       </button>
                       {onOpenSubstitutions && (
                         <button
@@ -178,11 +341,38 @@ export const KitchenView: React.FC<KitchenViewProps> = ({
                   );
                 })}
               </div>
+
+              {(hiddenCount > 0 || (expandedAisles[g.aisle] && g.items.length > DEFAULT_VISIBLE_PER_AISLE && !q && selectedAisle === 'All')) && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExpandedAisles(prev => ({ ...prev, [g.aisle]: !prev[g.aisle] }))
+                  }
+                  className="mt-3 inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[12px] font-semibold"
+                  style={{
+                    background: 'var(--surface-muted)',
+                    borderColor: 'var(--hairline)',
+                    color: 'var(--ink-2)',
+                  }}
+                >
+                  {hiddenCount > 0 ? (
+                    <>
+                      <ChevronDown className="h-3.5 w-3.5" />
+                      Show {hiddenCount} more in {g.aisle}
+                    </>
+                  ) : (
+                    <>
+                      <ChevronUp className="h-3.5 w-3.5" />
+                      Show fewer
+                    </>
+                  )}
+                </button>
+              )}
             </section>
           );
         })}
         {groups.length === 0 && (
-          <p className="text-center text-[14px]" style={{ color: 'var(--ink-3)' }}>
+          <p className="py-8 text-center text-[14px]" style={{ color: 'var(--ink-3)' }}>
             No ingredients match.
           </p>
         )}
