@@ -217,19 +217,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
             const freezeHint = getRecipeFreezeHint(r);
 
             return (
-              <div
-                key={`${item.day}-${r.slug}`}
-                role="link"
-                tabIndex={0}
-                onClick={() => onOpenRecipe(r.slug)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onOpenRecipe(r.slug);
-                  }
-                }}
-                className="group -mx-2 flex cursor-pointer items-center gap-4 rounded-2xl px-2 py-5 transition-colors first:pt-2 hover:bg-black/[0.025]"
-              >
+              <div key={`${item.day}-${r.slug}`} className="py-1 first:pt-0" style={{ borderColor: 'var(--hairline)' }}>
+                <div
+                  role="link"
+                  tabIndex={0}
+                  onClick={() => onOpenRecipe(r.slug)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onOpenRecipe(r.slug);
+                    }
+                  }}
+                  className="group -mx-2 flex cursor-pointer items-center gap-4 rounded-2xl px-2 py-4 transition-colors hover:bg-black/[0.025] dark:hover:bg-white/[0.03]"
+                >
                 {/* Square Rounded-2xl Dish Photo */}
                 <div
                   className="relative h-[96px] w-[96px] shrink-0 overflow-hidden rounded-[20px] shadow-sm transition-transform group-hover:scale-[1.03] sm:h-[112px] sm:w-[112px]"
@@ -346,6 +346,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       </button>
                     </div>
                   </div>
+                </div>
                 </div>
               </div>
             );
