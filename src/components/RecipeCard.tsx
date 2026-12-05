@@ -214,7 +214,24 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
       transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
     >
       {/* Top Action Bar */}
-      <div className="mb-3 flex flex-wrap items-center justify-end gap-1.5 sm:mb-4 sm:gap-2">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 sm:mb-4">
+        <button
+          type="button"
+          onClick={onBackToLibrary}
+          aria-label={backLabel}
+          className="group inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full border pr-3 pl-2.5 text-[12.5px] font-semibold transition-all hover:opacity-90 active:scale-[0.97] sm:min-h-[36px] sm:pr-3.5 sm:pl-3 sm:text-[13px]"
+          style={{
+            background: 'var(--surface-raised)',
+            borderColor: 'var(--hairline-strong)',
+            color: 'var(--ink)',
+          }}
+        >
+          <ArrowLeft className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:-translate-x-0.5 sm:h-4 sm:w-4" />
+          <span className="sm:hidden">Back</span>
+          <span className="hidden sm:inline">{backLabel}</span>
+        </button>
+
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => setCardImageOpen(true)}
@@ -254,32 +271,18 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
               {inCart ? 'In cart' : 'Add to cart'}
             </button>
           )}
-          <button
-            type="button"
-            onClick={onBackToLibrary}
-            aria-label={backLabel}
-            className="group inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full border pr-3 pl-2.5 text-[12.5px] font-semibold transition-all hover:opacity-90 active:scale-[0.97] sm:min-h-[36px] sm:pr-3.5 sm:pl-3 sm:text-[13px]"
-            style={{
-              background: 'var(--surface-raised)',
-              borderColor: 'var(--hairline-strong)',
-              color: 'var(--ink)',
-            }}
-          >
-            <ArrowLeft className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:-translate-x-0.5 sm:h-4 sm:w-4" />
-            <span className="sm:hidden">Back</span>
-            <span className="hidden sm:inline">{backLabel}</span>
-          </button>
-        {onDelete && (
-          <button
-            type="button"
-            onClick={onDelete}
-            className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-semibold"
-            style={{ background: 'transparent', borderColor: 'var(--hairline-strong)', color: 'var(--ink-2)' }}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            Delete recipe
-          </button>
-        )}
+          {onDelete && (
+            <button
+              type="button"
+              onClick={onDelete}
+              className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-semibold"
+              style={{ background: 'transparent', borderColor: 'var(--hairline-strong)', color: 'var(--ink-2)' }}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Delete recipe
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Hero Interactive Recipe Card */}
