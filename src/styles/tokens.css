@@ -176,6 +176,12 @@ a:focus-visible, select:focus-visible, [role="link"]:focus-visible {
 /* Borderless inputs sit inside a styled field: ring the field, not the bare text box */
 input.border-0:focus-visible { outline: none; }
 
+/* Interactive recipe flowchart cells already highlight via green fill + chef avatar */
+button[data-cell-idx]:focus,
+button[data-cell-idx]:focus-visible {
+  outline: none;
+}
+
 /* Bordered text fields: draw the focus ring on the field's own edge (inset), so it never
    spills onto the text above or below */
 input:not([type]):not(.border-0):focus-visible,
