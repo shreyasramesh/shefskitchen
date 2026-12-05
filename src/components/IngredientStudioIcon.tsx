@@ -18,6 +18,7 @@ export function detectCute3DKey(text: string): string {
   if (/potato|aloo/.test(t)) return 'potato';
   if (/cucumber/.test(t)) return 'cucumber';
   if (/zucchini|courgette/.test(t)) return 'zucchini';
+  if (/okra|bhindi/.test(t)) return 'okra';
   if (/cauliflower|gobi|broccoli/.test(t)) return 'cauliflower';
   if (/eggplant|brinjal|baingan|aubergine/.test(t)) return 'eggplant';
   if (/tomato|marinara|passata/.test(t)) return 'tomato';
@@ -27,7 +28,9 @@ export function detectCute3DKey(text: string): string {
   if (/lemon/.test(t)) return 'lemon';
   if (/lime/.test(t)) return 'lime';
   if (/bell pepper|capsicum/.test(t)) return 'bell-pepper';
-  if (/green chill|red chill|chill|jalape|serrano|paprika|cayenne/.test(t)) return 'chilli';
+  if (/pepper flakes|chilli flakes|chili flakes/.test(t)) return 'chilli-flakes';
+  if (/green chill|jalape|serrano/.test(t)) return 'green-chilli';
+  if (/red chill|chill|paprika|cayenne/.test(t)) return 'chilli';
   if (/mushroom|shiitake|portobello/.test(t)) return 'mushroom';
   if (/carrot|gajar/.test(t)) return 'carrot';
   if (/avocado/.test(t)) return 'avocado';
@@ -36,13 +39,17 @@ export function detectCute3DKey(text: string): string {
   if (/olive\b/.test(t) && !/oil/.test(t)) return 'olive';
 
   // Herbs & greens
+  if (/curry leave|kadi patta/.test(t)) return 'curry-leaves';
   if (/spinach|palak|methi|fenugreek|kale|arugula|rocket|lettuce|cabbage|bok choy|celery/.test(t)) return 'spinach';
-  if (/basil|coriander|cilantro|mint|curry leave|parsley|dill|herb|sage|thyme|rosemary|oregano|chive|tarragon|bay leaf|bay leave|pesto|chutney|zhoug/.test(t)) return 'herbs';
+  if (/basil|coriander|cilantro|mint|parsley|dill|herb|sage|thyme|rosemary|oregano|chive|tarragon|bay leaf|bay leave|pesto|chutney|zhoug/.test(t)) return 'herbs';
 
   // Dairy, proteins, fats
-  if (/paneer|halloumi|tofu|ricotta|parmesan|feta|gouda|goat cheese|mozzarella|cheddar|cotija|cheese/.test(t)) return 'cheese';
+  if (/paneer/.test(t)) return 'paneer';
+  if (/tofu|tempeh/.test(t)) return 'tofu';
+  if (/halloumi|ricotta|parmesan|feta|gouda|goat cheese|mozzarella|cheddar|cotija|queso|cheese/.test(t)) return 'cheese';
   if (/\bbutter\b/.test(t) && !/butter\s*bean|peanut\s*butter|almond\s*butter|cashew\s*butter|butternut|buttermilk/.test(t)) return 'butter';
-  if (/ghee|honey|maple|agave|syrup/.test(t)) return 'honey';
+  if (/ghee/.test(t)) return 'ghee';
+  if (/honey|maple|agave|syrup/.test(t)) return 'honey';
   if (/oil/.test(t)) return 'oil';
   if (/curd|dahi|yogurt|cream|milk|buttermilk|khoya/.test(t)) return 'curd';
   if (/egg/.test(t)) return 'egg';
@@ -54,7 +61,10 @@ export function detectCute3DKey(text: string): string {
   if (/noodle|soba|ramen|udon|chow mein|hakka/.test(t)) return 'noodles';
   if (/pasta|spaghetti|penne|gnocchi|tortellini|lasagna/.test(t)) return 'pasta';
   if (/rice|poha|quinoa|oats|semolina|rava|upma|sabudana|millet|khichdi|biryani|pulao/.test(t)) return 'rice';
-  if (/dal|lentil|moong|toor|urad|chana|masoor|chickpea|chole|hummus|bean|rajma|edamame/.test(t)) return 'beans';
+  if (/chickpea|chole|garbanzo/.test(t)) return 'chickpeas';
+  if (/dal|lentil|moong|toor|tur|urad|chana|masoor/.test(t)) return 'dal';
+  if (/hummus|tahini/.test(t)) return 'tahini';
+  if (/bean|rajma|edamame/.test(t)) return 'beans';
 
   // Fruits, nuts, sweets
   if (/coconut/.test(t)) return 'coconut';
@@ -66,9 +76,15 @@ export function detectCute3DKey(text: string): string {
   if (/sugar|jaggery/.test(t)) return 'sugar';
 
   // Spices, salt, seasonings
+  if (/black pepper|peppercorn/.test(t)) return 'black-pepper';
   if (/salt|namak|baking/.test(t)) return 'salt';
-  if (/cumin|jeera|mustard|fennel|cardamom|clove|cinnamon|ajwain|sesame|peppercorn|black pepper|\bpepper\b|nigella|seed/.test(t)) return 'seeds';
-  if (/turmeric|haldi|garam masala|chaat masala|sambar|masala|amchur|hing|asafoetida|tamarind|sauce|vinegar|soy|miso|gochujang|tahini|spice|powder|paste/.test(t)) return 'spice-jar';
+  if (/turmeric|haldi/.test(t)) return 'turmeric';
+  if (/cumin|jeera/.test(t)) return 'cumin';
+  if (/garam masala|chaat masala|sambar|curry powder|masala/.test(t)) return 'garam-masala';
+  if (/tamarind|imli|amchur|amchoor/.test(t)) return 'tamarind';
+  if (/soy sauce|tamari|coconut aminos/.test(t)) return 'soy-sauce';
+  if (/mustard|fennel|cardamom|clove|cinnamon|ajwain|sesame|\bpepper\b|nigella|seed/.test(t)) return 'seeds';
+  if (/hing|asafoetida|sauce|vinegar|miso|gochujang|spice|powder|paste/.test(t)) return 'spice-jar';
 
   return 'spice-jar';
 }

@@ -113,7 +113,7 @@ export const SubstitutionModal: React.FC<SubstitutionModalProps> = ({
               >
                 {/* Radio indicator */}
                 <span
-                  className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 transition-colors"
+                  className="mt-2.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 transition-colors"
                   style={{
                     borderColor: isSelected ? 'var(--herb-solid)' : 'var(--hairline-strong)',
                     background: isSelected ? 'var(--herb-solid)' : 'transparent',
@@ -122,6 +122,17 @@ export const SubstitutionModal: React.FC<SubstitutionModalProps> = ({
                 >
                   {isSelected && <Check className="h-3 w-3" />}
                 </span>
+
+                {/* 3D Replacement Icon Tile */}
+                <div
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border"
+                  style={{
+                    background: isSelected ? 'var(--surface)' : 'var(--surface-muted)',
+                    borderColor: isSelected ? 'var(--herb-border)' : 'var(--hairline)',
+                  }}
+                >
+                  <IngredientStudioIcon ingredient={opt.name} size={30} />
+                </div>
 
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
