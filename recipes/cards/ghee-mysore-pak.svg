@@ -1,45 +1,55 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="749" height="678" viewBox="0 0 749 678">
-<rect x="0" y="0" width="749" height="678" fill="white"/>
-<rect x="18" y="18" width="713" height="642" fill="none" stroke="#2e7d32" stroke-width="4"/>
-<line x1="18" y1="72" x2="731" y2="72" stroke="#2e7d32" stroke-width="3"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1116" height="705" viewBox="0 0 1116 705">
+<rect x="0" y="0" width="1116" height="705" fill="white"/>
+<rect x="18" y="18" width="1080" height="669" fill="none" stroke="#2e7d32" stroke-width="4"/>
+<line x1="18" y1="72" x2="1098" y2="72" stroke="#2e7d32" stroke-width="3"/>
 <text x="32" y="55" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="27" font-weight="bold" fill="#2e7d32">Ghee Mysore Pak</text>
-<line x1="438" y1="72" x2="438" y2="660" stroke="#2e7d32" stroke-width="3"/>
-<line x1="517" y1="72" x2="517" y2="660" stroke="#2e7d32" stroke-width="3"/>
-<line x1="596" y1="72" x2="596" y2="660" stroke="#2e7d32" stroke-width="3"/>
-<line x1="665" y1="72" x2="665" y2="660" stroke="#2e7d32" stroke-width="3"/>
-<text x="30" y="105" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" font-weight="bold" fill="#2e7d32">Besan batter</text>
-<line x1="18" y1="119" x2="438" y2="119" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="152" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">300 g besan, sieved</text>
-<line x1="18" y1="166" x2="438" y2="166" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="199" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">50 g milk powder, sieved with the</text>
-<text x="30" y="232" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">besan</text>
-<line x1="18" y1="246" x2="438" y2="246" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="279" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">250 ml sunflower oil</text>
-<text x="30" y="312" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">(neutral-tasting), whisked in</text>
-<text x="30" y="345" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">gradually</text>
-<text x="30" y="392" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" font-weight="bold" fill="#2e7d32">Everything else</text>
-<line x1="18" y1="406" x2="438" y2="406" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="439" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">500 g ghee, melted and kept warm</text>
-<line x1="18" y1="453" x2="438" y2="453" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="486" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Sugar syrup: 500 g sugar + 250 ml</text>
-<text x="30" y="519" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">water</text>
-<line x1="18" y1="533" x2="438" y2="533" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="566" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1/4 tsp cardamom powder</text>
-<line x1="18" y1="580" x2="438" y2="580" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="613" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">2–3 drops yellow food colour</text>
-<text x="30" y="646" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">(optional)</text>
-<line x1="438" y1="359" x2="517" y2="359" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="477.5" y="224.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">whisk</text>
-<text x="477.5" y="502.5" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">make</text>
-<text x="477.5" y="533.5" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">syrup</text>
-<text x="556.5" y="409" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">add</text>
-<text x="556.5" y="440" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">batter</text>
-<text x="630.5" y="409" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">add</text>
-<text x="630.5" y="440" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">ghee</text>
-<text x="630.5" y="471" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">&amp;</text>
-<text x="630.5" y="502" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">stir</text>
-<text x="698.0" y="409" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">pour</text>
-<text x="698.0" y="440" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">&amp;</text>
-<text x="698.0" y="471" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">set</text>
-<line x1="18" y1="359" x2="517" y2="359" stroke="#2e7d32" stroke-width="6"/>
+<line x1="18" y1="123" x2="1098" y2="123" stroke="#2e7d32" stroke-width="3"/>
+<text x="558" y="108" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" font-weight="bold" fill="black">Yields 1.5 kg (16–20 pieces) · Prep 10 min · Cook 45 min</text>
+<line x1="448" y1="123" x2="448" y2="687" stroke="#2e7d32" stroke-width="3"/>
+<rect x="20" y="123" width="426" height="40" fill="#f1f8e9"/>
+<text x="30" y="150" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="21" font-weight="bold" fill="#2e7d32">Besan Batter</text>
+<line x1="18" y1="163" x2="448" y2="163" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="194" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">300 g besan (gram flour)</text>
+<line x1="18" y1="211" x2="448" y2="211" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="242" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">50 g milk powder</text>
+<line x1="18" y1="259" x2="448" y2="259" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="290" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">250 ml sunflower oil (or any</text>
+<text x="30" y="320" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">neutral refined oil)</text>
+<line x1="18" y1="337" x2="448" y2="337" stroke="#2e7d32" stroke-width="1.6"/>
+<rect x="20" y="337" width="426" height="40" fill="#f1f8e9"/>
+<text x="30" y="364" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="21" font-weight="bold" fill="#2e7d32">Syrup &amp; Ghee</text>
+<line x1="18" y1="377" x2="448" y2="377" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="408" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">500 g ghee</text>
+<line x1="18" y1="425" x2="448" y2="425" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="456" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">500 g sugar</text>
+<line x1="18" y1="473" x2="448" y2="473" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="504" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">250 ml water</text>
+<line x1="18" y1="521" x2="448" y2="521" stroke="#2e7d32" stroke-width="1.6"/>
+<rect x="20" y="521" width="426" height="40" fill="#f1f8e9"/>
+<text x="30" y="548" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="21" font-weight="bold" fill="#2e7d32">Finish</text>
+<line x1="18" y1="561" x2="448" y2="561" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="592" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1/4 tsp green cardamom powder</text>
+<line x1="18" y1="609" x2="448" y2="609" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="640" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">2–3 drops organic yellow food</text>
+<text x="30" y="670" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">colour (optional)</text>
+<rect x="448" y="163" width="130" height="262" fill="white" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="513" y="275" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">prep</text>
+<text x="513" y="301" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">batter &amp;</text>
+<text x="513" y="327" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">ghee</text>
+<rect x="578" y="377" width="130" height="144" fill="white" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="643" y="430" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">make sugar</text>
+<text x="643" y="456" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">syrup (7</text>
+<text x="643" y="482" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">min)</text>
+<rect x="708" y="163" width="130" height="174" fill="white" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="773" y="231" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">stir in</text>
+<text x="773" y="257" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">besan (4</text>
+<text x="773" y="283" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">min)</text>
+<rect x="838" y="377" width="130" height="48" fill="white" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="903" y="382" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">gradually</text>
+<text x="903" y="408" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">add ghee</text>
+<text x="903" y="434" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">(30 min)</text>
+<rect x="968" y="123" width="130" height="564" fill="white" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="1033" y="386" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">flavor,</text>
+<text x="1033" y="412" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">set &amp;</text>
+<text x="1033" y="438" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">slice</text>
 </svg>

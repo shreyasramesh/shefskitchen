@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Check, Plus, ShoppingBasket, Trash2, X } from 'lucide-react';
+import { ArrowLeftRight, Check, Plus, ShoppingBasket, Trash2, X } from 'lucide-react';
 import type { Recipe } from '../types/recipe';
 import { AISLES, type CartGroceryItem } from '../lib/ingredients';
 import { IngredientStudioIcon } from './IngredientStudioIcon';
@@ -19,6 +19,8 @@ interface GroceryViewProps {
   onClearCart: () => void;
   onAddWeekToCart: () => void;
   weekDinnerCount: number;
+  substitutions?: Record<string, string>;
+  onOpenSubstitutions?: (ingredient: string) => void;
 }
 
 export const GroceryView: React.FC<GroceryViewProps> = ({
@@ -34,6 +36,8 @@ export const GroceryView: React.FC<GroceryViewProps> = ({
   onClearCart,
   onAddWeekToCart,
   weekDinnerCount,
+  substitutions,
+  onOpenSubstitutions,
 }) => {
   const [newName, setNewName] = useState('');
   const [hideKitchen, setHideKitchen] = useState(true);
@@ -205,8 +209,9 @@ export const GroceryView: React.FC<GroceryViewProps> = ({
                     {group.items.map(item => {
                       const isChecked = checked.has(item.key);
                       const stocked = inKitchen(item.key);
+                      const activeSub = substitutions?.[item.key];
                       return (
-                        <div key={item.key} className="flex min-h-[56px] items-center gap-3 px-5 py-2.5" style={{ borderColor: 'var(--hairline)' }}>
+                        <div key={item.key} className="flex min-h-[56px] items-center gap-2.5 px-4 py-2.5 sm:gap-3 sm:px-5" style={{ borderColor: 'var(--hairline)' }}>
                           <button
                             type="button"
                             onClick={() => onToggleCheck(item.key)}
@@ -236,6 +241,11 @@ export const GroceryView: React.FC<GroceryViewProps> = ({
                                   </span>
                                 )}
                               </div>
+                              {activeSub && (
+                                <div className="text-[12px] font-semibold" style={{ color: 'var(--herb-deep)' }}>
+                                  → Replace with {activeSub}
+                                </div>
+                              )}
                               {item.uses.length > 0 && (
                                 <div className="truncate text-[12.5px]" style={{ color: 'var(--ink-3)' }}>
                                   {item.uses.map(u => (u.amount ? `${u.amount} · ${u.recipe}` : u.recipe)).join('  ·  ')}
@@ -248,6 +258,22 @@ export const GroceryView: React.FC<GroceryViewProps> = ({
                               )}
                             </div>
                           </button>
+                          {onOpenSubstitutions && (
+                            <button
+                              type="button"
+                              onClick={() => onOpenSubstitutions(item.name)}
+                              title={`See 3 replacement options for ${item.name}`}
+                              className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-[11.5px] font-semibold transition-transform active:scale-95"
+                              style={{
+                                background: activeSub ? 'var(--herb-soft)' : 'var(--surface-raised)',
+                                borderColor: activeSub ? 'var(--herb-border)' : 'var(--hairline-strong)',
+                                color: activeSub ? 'var(--herb-deep)' : 'var(--ink-2)',
+                              }}
+                            >
+                              <ArrowLeftRight className="h-3 w-3" />
+                              <span>{activeSub ? 'Swapped' : 'Sub'}</span>
+                            </button>
+                          )}
                           {item.manual && (
                             <button
                               type="button"

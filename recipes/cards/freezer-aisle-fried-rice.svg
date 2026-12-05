@@ -1,24 +1,79 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="920" height="423" viewBox="0 0 920 423">
-<rect x="0" y="0" width="920" height="423" fill="white"/>
-<rect x="18" y="18" width="884" height="387" fill="none" stroke="#2e7d32" stroke-width="4"/>
-<line x1="18" y1="72" x2="902" y2="72" stroke="#2e7d32" stroke-width="3"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="986" height="1421" viewBox="0 0 986 1421">
+<rect x="0" y="0" width="986" height="1421" fill="white"/>
+<rect x="18" y="18" width="950" height="1385" fill="none" stroke="#2e7d32" stroke-width="4"/>
+<line x1="18" y1="72" x2="968" y2="72" stroke="#2e7d32" stroke-width="3"/>
 <text x="32" y="55" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="27" font-weight="bold" fill="#2e7d32">Freezer-Aisle Fried Rice</text>
-<line x1="18" y1="123" x2="902" y2="123" stroke="#2e7d32" stroke-width="3"/>
-<text x="460.0" y="108" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" font-weight="bold" fill="black">Serves: 2–3 · Time: 10 minutes</text>
-<line x1="448" y1="123" x2="448" y2="405" stroke="#2e7d32" stroke-width="3"/>
-<text x="30" y="156" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1 bag frozen vegetable fried rice</text>
-<line x1="18" y1="170" x2="448" y2="170" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="203" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">2 eggs, beaten</text>
-<line x1="18" y1="217" x2="448" y2="217" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="250" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1 cup frozen edamame or peas</text>
-<line x1="18" y1="264" x2="448" y2="264" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="297" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">2 spring onions, sliced</text>
-<line x1="18" y1="311" x2="448" y2="311" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="344" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1 tbsp soy sauce, 1 tsp sesame oil</text>
-<line x1="18" y1="358" x2="448" y2="358" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="391" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Sriracha or chilli crisp, to serve</text>
-<line x1="448.0" y1="170" x2="675.0" y2="170" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="561.5" y="155.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">fry</text>
-<line x1="675.0" y1="123" x2="675.0" y2="405" stroke="#2e7d32" stroke-width="3"/>
-<text x="788.5" y="272.5" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">fold</text>
+<line x1="18" y1="123" x2="968" y2="123" stroke="#2e7d32" stroke-width="3"/>
+<text x="493" y="108" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" font-weight="bold" fill="black">Serves 6 · Prep 1 hr · Cook 20 min</text>
+<line x1="448" y1="123" x2="448" y2="1403" stroke="#2e7d32" stroke-width="3"/>
+<rect x="20" y="123" width="426" height="40" fill="#f1f8e9"/>
+<text x="30" y="150" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="21" font-weight="bold" fill="#2e7d32">For Boiling Rice</text>
+<line x1="18" y1="163" x2="448" y2="163" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="194" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">500 g rice, washed and soaked for</text>
+<text x="30" y="224" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">15 minutes</text>
+<line x1="18" y1="241" x2="448" y2="241" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="272" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">Water for boiling (about 3x volume</text>
+<text x="30" y="302" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">of rice)</text>
+<line x1="18" y1="319" x2="448" y2="319" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="350" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">Salt to taste</text>
+<line x1="18" y1="367" x2="448" y2="367" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="398" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 tbsp oil</text>
+<line x1="18" y1="415" x2="448" y2="415" stroke="#2e7d32" stroke-width="1.6"/>
+<rect x="20" y="415" width="426" height="40" fill="#f1f8e9"/>
+<text x="30" y="442" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="21" font-weight="bold" fill="#2e7d32">For Fried Rice</text>
+<line x1="18" y1="455" x2="448" y2="455" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="486" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">3 tbsp oil</text>
+<line x1="18" y1="503" x2="448" y2="503" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="534" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1/4 cup spring onion bulbs,</text>
+<text x="30" y="564" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">chopped</text>
+<line x1="18" y1="581" x2="448" y2="581" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="612" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 tbsp ginger-garlic paste</text>
+<line x1="18" y1="629" x2="448" y2="629" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="660" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1/4 cup spring onion greens,</text>
+<text x="30" y="690" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">chopped</text>
+<line x1="18" y1="707" x2="448" y2="707" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="738" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 tbsp green chilli paste</text>
+<line x1="18" y1="755" x2="448" y2="755" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="786" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1/3 cup carrots, finely chopped</text>
+<line x1="18" y1="803" x2="448" y2="803" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="834" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 cup cabbage, finely chopped</text>
+<line x1="18" y1="851" x2="448" y2="851" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="882" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1/3 cup capsicum (bell pepper),</text>
+<text x="30" y="912" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">finely chopped</text>
+<line x1="18" y1="929" x2="448" y2="929" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="960" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1/4 cup French beans, finely</text>
+<text x="30" y="990" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">chopped</text>
+<line x1="18" y1="1007" x2="448" y2="1007" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="1038" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 tsp sugar</text>
+<line x1="18" y1="1055" x2="448" y2="1055" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="1086" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">150 g paneer, cut into small dice</text>
+<line x1="18" y1="1103" x2="448" y2="1103" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="1134" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 tbsp soy sauce</text>
+<line x1="18" y1="1151" x2="448" y2="1151" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="1182" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 tbsp red chilli sauce</text>
+<line x1="18" y1="1199" x2="448" y2="1199" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="1230" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">Salt and freshly ground black</text>
+<text x="30" y="1260" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">pepper to taste</text>
+<line x1="18" y1="1277" x2="448" y2="1277" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="1308" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 tsp vinegar</text>
+<line x1="18" y1="1325" x2="448" y2="1325" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="1356" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">2 tbsp spring onion greens,</text>
+<text x="30" y="1386" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">chopped (for garnish)</text>
+<rect x="448" y="163" width="130" height="252" fill="white" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="513" y="270" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">boil &amp;</text>
+<text x="513" y="296" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">drain rice</text>
+<text x="513" y="322" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">(10 min)</text>
+<rect x="578" y="367" width="130" height="688" fill="white" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="643" y="679" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">sauté</text>
+<text x="643" y="705" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">aromatics</text>
+<text x="643" y="731" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">&amp; veggies</text>
+<text x="643" y="757" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">(3 min)</text>
+<rect x="708" y="1007" width="130" height="270" fill="white" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="773" y="1123" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">add paneer</text>
+<text x="773" y="1149" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">&amp; sauces</text>
+<text x="773" y="1175" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">(2 min)</text>
+<rect x="838" y="123" width="130" height="1280" fill="white" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="903" y="744" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">toss rice</text>
+<text x="903" y="770" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">&amp; finish</text>
+<text x="903" y="796" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">(2 min)</text>
 </svg>

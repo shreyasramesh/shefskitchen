@@ -1,27 +1,43 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="920" height="442" viewBox="0 0 920 442">
-<rect x="0" y="0" width="920" height="442" fill="white"/>
-<rect x="18" y="18" width="884" height="406" fill="none" stroke="#2e7d32" stroke-width="4"/>
-<line x1="18" y1="72" x2="902" y2="72" stroke="#2e7d32" stroke-width="3"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1116" height="509" viewBox="0 0 1116 509">
+<rect x="0" y="0" width="1116" height="509" fill="white"/>
+<rect x="18" y="18" width="1080" height="473" fill="none" stroke="#2e7d32" stroke-width="4"/>
+<line x1="18" y1="72" x2="1098" y2="72" stroke="#2e7d32" stroke-width="3"/>
 <text x="32" y="55" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="27" font-weight="bold" fill="#2e7d32">Shrikhand</text>
-<line x1="18" y1="123" x2="902" y2="123" stroke="#2e7d32" stroke-width="3"/>
-<text x="460.0" y="108" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" font-weight="bold" fill="black">Serves 4 · Prep 10 min + at least 4 hours hanging the curd</text>
-<line x1="448" y1="123" x2="448" y2="424" stroke="#2e7d32" stroke-width="3"/>
-<text x="30" y="156" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">2 cups plain curd (yogurt) — full-fat,</text>
-<text x="30" y="189" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">not sour</text>
-<line x1="18" y1="203" x2="448" y2="203" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="236" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1/3 cup powdered sugar, to taste</text>
-<line x1="18" y1="250" x2="448" y2="250" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="283" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1/2 tsp cardamom powder</text>
-<line x1="18" y1="297" x2="448" y2="297" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="330" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">A few saffron strands soaked in 1</text>
-<text x="30" y="363" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">tbsp warm milk (for kesar shrikhand)</text>
-<line x1="18" y1="377" x2="448" y2="377" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="410" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Chopped pistachios, to garnish</text>
-<line x1="448.0" y1="203" x2="599.3333333333334" y2="203" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="523.6666666666666" y="171.5" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">hang the</text>
-<line x1="599.3333333333334" y1="123" x2="599.3333333333334" y2="424" stroke="#2e7d32" stroke-width="3"/>
-<line x1="599.3333333333334" y1="377" x2="750.6666666666667" y2="377" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="675.0" y="258.5" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">whisk</text>
-<line x1="750.6666666666667" y1="123" x2="750.6666666666667" y2="424" stroke="#2e7d32" stroke-width="3"/>
-<text x="826.3333333333334" y="282.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">chill</text>
+<line x1="18" y1="123" x2="1098" y2="123" stroke="#2e7d32" stroke-width="3"/>
+<text x="558" y="108" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" font-weight="bold" fill="black">Serves 5–6 · Prep 10 min · Cook 20 min (+12 hr chilling)</text>
+<line x1="448" y1="123" x2="448" y2="491" stroke="#2e7d32" stroke-width="3"/>
+<rect x="20" y="123" width="426" height="40" fill="#f1f8e9"/>
+<text x="30" y="150" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="21" font-weight="bold" fill="#2e7d32">Amrakhand Base</text>
+<line x1="18" y1="163" x2="448" y2="163" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="194" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 kg fresh curd (dahi)</text>
+<line x1="18" y1="211" x2="448" y2="211" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="242" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">4 ripe mangoes (approx. 1 kg)</text>
+<line x1="18" y1="259" x2="448" y2="259" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="290" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">6 tbsp sugar</text>
+<line x1="18" y1="307" x2="448" y2="307" stroke="#2e7d32" stroke-width="1.6"/>
+<rect x="20" y="307" width="426" height="40" fill="#f1f8e9"/>
+<text x="30" y="334" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="21" font-weight="bold" fill="#2e7d32">Garnish</text>
+<line x1="18" y1="347" x2="448" y2="347" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="378" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">Fresh mango cubes</text>
+<line x1="18" y1="395" x2="448" y2="395" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="426" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">Sliced pistachios</text>
+<line x1="18" y1="443" x2="448" y2="443" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="474" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">Dried rose petals</text>
+<rect x="448" y="163" width="130" height="48" fill="white" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="513" y="181" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">strain</text>
+<text x="513" y="207" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">curd</text>
+<rect x="578" y="163" width="130" height="96" fill="white" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="643" y="205" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">puree</text>
+<text x="643" y="231" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">mangoes</text>
+<rect x="708" y="211" width="130" height="96" fill="white" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="773" y="240" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">cook mango</text>
+<text x="773" y="266" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">concentrate</text>
+<text x="773" y="292" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">(20 min)</text>
+<rect x="838" y="163" width="130" height="48" fill="white" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="903" y="168" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">sieve &amp;</text>
+<text x="903" y="194" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">whisk curd</text>
+<text x="903" y="220" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">(4 min)</text>
+<rect x="968" y="123" width="130" height="368" fill="white" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="1033" y="301" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">fold &amp;</text>
+<text x="1033" y="327" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">chill</text>
 </svg>

@@ -29,6 +29,7 @@ import { PlanView } from './components/PlanView';
 import { TimerDock } from './components/TimerDock';
 import { CommandPalette } from './components/CommandPalette';
 import { AddRecipeModal } from './components/AddRecipeModal';
+import { SubstitutionModal } from './components/SubstitutionModal';
 import { deleteRecipeFromCloud, fetchCloudRecipes, getPasscode, PasscodeError, saveRecipeToCloud, setPasscode, syncFromNotion } from './lib/videoImport';
 
 const LS_KEY = 'yesschef-full-v1';
@@ -118,6 +119,11 @@ export const App: React.FC = () => {
   const [kitchenExtras, setKitchenExtras] = useState<Array<{ key: string; name: string; aisle: Aisle }>>([]);
   const [manualGroceries, setManualGroceries] = useState<Array<{ id: string; name: string }>>([]);
   const [checkedGroceryIds, setCheckedGroceryIds] = useState<string[]>([]);
+  const [substitutions, setSubstitutions] = useState<Record<string, string>>(() => {
+    const saved = PERSISTED_STATE?.substitutions;
+    return saved && typeof saved === 'object' ? saved : {};
+  });
+  const [subTarget, setSubTarget] = useState<string | null>(null);
   const [timers, setTimers] = useState<ActiveTimer[]>([]);
   const [theme, setTheme] = useState<ThemeId>('atelier');
   const [soundOn, setSoundOn] = useState<boolean>(true);
@@ -158,6 +164,7 @@ export const App: React.FC = () => {
               .map((m: { id: string; name: string }) => ({ id: m.id, name: m.name }))
           );
         if (Array.isArray(raw.checkedGroceryIds)) setCheckedGroceryIds(raw.checkedGroceryIds);
+        if (raw.substitutions && typeof raw.substitutions === 'object') setSubstitutions(raw.substitutions);
         if (Array.isArray(raw.customRecipes)) setCustomRecipes(raw.customRecipes);
       }
     } catch {
@@ -185,13 +192,14 @@ export const App: React.FC = () => {
           kitchenExtras,
           manualGroceries,
           checkedGroceryIds,
+          substitutions,
           customRecipes,
         })
       );
     } catch {
       // ignore
     }
-  }, [activeSlug, theme, progressMap, settings, weekPlans, cart, kitchenStock, kitchenExtras, manualGroceries, checkedGroceryIds, customRecipes]);
+  }, [activeSlug, theme, progressMap, settings, weekPlans, cart, kitchenStock, kitchenExtras, manualGroceries, checkedGroceryIds, substitutions, customRecipes]);
 
   // Load all 134 Notion recipes
   useEffect(() => {
@@ -921,6 +929,8 @@ export const App: React.FC = () => {
                 inCart={cartSet.has(activeRecipe.slug)}
                 onToggleCart={() => toggleCart(activeRecipe.slug)}
                 onGoToCart={() => setView('grocery')}
+                substitutions={substitutions}
+                onOpenSubstitutions={ing => setSubTarget(ing)}
                 onReset={() => {
                   updateProgress(activeRecipe, p => ({ ...p, done: [], shop: [], streak: 0, pts: 0, prevUnlocked: false }));
                   setTimers(prev => prev.filter(t => t.slug !== activeRecipe.slug));
@@ -963,6 +973,8 @@ export const App: React.FC = () => {
                   setCart(prev => [...new Set([...prev, ...weekDinnerSlugs])]);
                   showToast(`Added ${weekDinnerSlugs.length} dinners to cart`);
                 }}
+                substitutions={substitutions}
+                onOpenSubstitutions={ing => setSubTarget(ing)}
               />
             )}
 
@@ -979,6 +991,8 @@ export const App: React.FC = () => {
                   setKitchenStock(prev => ({ ...prev, [key]: true }));
                   showToast(`Added "${name}" to Kitchen`);
                 }}
+                substitutions={substitutions}
+                onOpenSubstitutions={ing => setSubTarget(ing)}
               />
             )}
 
@@ -1009,6 +1023,24 @@ export const App: React.FC = () => {
           openRecipe(newRecipe.slug);
           showToast(`Saved "${newRecipe.title}" to ${newRecipe.collections[0] || 'your library'}`);
         }}
+      />
+
+      <SubstitutionModal
+        ingredient={subTarget}
+        selectedReplacement={subTarget ? substitutions[canonicalName(subTarget) || subTarget.toLowerCase().trim()] : null}
+        inKitchen={inKitchen}
+        onSelect={replacement => {
+          if (!subTarget) return;
+          const key = canonicalName(subTarget) || subTarget.toLowerCase().trim();
+          setSubstitutions(prev => {
+            const next = { ...prev };
+            if (replacement) next[key] = replacement;
+            else delete next[key];
+            return next;
+          });
+          showToast(replacement ? `Replaced with ${replacement}` : 'Reset to original ingredient');
+        }}
+        onClose={() => setSubTarget(null)}
       />
 
       <TimerDock

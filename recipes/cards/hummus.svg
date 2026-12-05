@@ -1,35 +1,51 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="920" height="597" viewBox="0 0 920 597">
-<rect x="0" y="0" width="920" height="597" fill="white"/>
-<rect x="18" y="18" width="884" height="561" fill="none" stroke="#2e7d32" stroke-width="4"/>
-<line x1="18" y1="72" x2="902" y2="72" stroke="#2e7d32" stroke-width="3"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="986" height="749" viewBox="0 0 986 749">
+<rect x="0" y="0" width="986" height="749" fill="white"/>
+<rect x="18" y="18" width="950" height="713" fill="none" stroke="#2e7d32" stroke-width="4"/>
+<line x1="18" y1="72" x2="968" y2="72" stroke="#2e7d32" stroke-width="3"/>
 <text x="32" y="55" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="27" font-weight="bold" fill="#2e7d32">Hummus</text>
-<line x1="18" y1="123" x2="902" y2="123" stroke="#2e7d32" stroke-width="3"/>
-<text x="460.0" y="108" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" font-weight="bold" fill="black">Makes about 1 1/2 cups · Prep 10 min</text>
-<line x1="448" y1="123" x2="448" y2="579" stroke="#2e7d32" stroke-width="3"/>
-<text x="30" y="156" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1 can (400 g) chickpeas, drained (or</text>
-<text x="30" y="189" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1 1/2 cups cooked)</text>
-<line x1="18" y1="203" x2="448" y2="203" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="236" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1/3 cup good tahini</text>
-<line x1="18" y1="250" x2="448" y2="250" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="283" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Juice of 1 lemon</text>
-<line x1="18" y1="297" x2="448" y2="297" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="330" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1 small garlic clove</text>
-<line x1="18" y1="344" x2="448" y2="344" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="377" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">2–3 tbsp ice water</text>
-<line x1="18" y1="391" x2="448" y2="391" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="424" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1/2 tsp cumin (optional)</text>
-<line x1="18" y1="438" x2="448" y2="438" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="471" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">3 tbsp olive oil, plus more to serve</text>
-<line x1="18" y1="485" x2="448" y2="485" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="518" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Paprika or sumac, to finish</text>
-<line x1="18" y1="532" x2="448" y2="532" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="565" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Salt</text>
-<line x1="448.0" y1="203" x2="599.3333333333334" y2="203" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="523.6666666666666" y="171.5" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">add</text>
-<line x1="599.3333333333334" y1="123" x2="599.3333333333334" y2="579" stroke="#2e7d32" stroke-width="3"/>
-<line x1="599.3333333333334" y1="579" x2="750.6666666666667" y2="579" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="675.0" y="344.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">adjust</text>
-<text x="675.0" y="375.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">lemon</text>
-<line x1="750.6666666666667" y1="123" x2="750.6666666666667" y2="579" stroke="#2e7d32" stroke-width="3"/>
-<text x="826.3333333333334" y="359.5" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">serve with</text>
+<line x1="18" y1="123" x2="968" y2="123" stroke="#2e7d32" stroke-width="3"/>
+<text x="493" y="108" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" font-weight="bold" fill="black">Serves 3–4 · Prep 10 min · Total 15 min</text>
+<line x1="448" y1="123" x2="448" y2="731" stroke="#2e7d32" stroke-width="3"/>
+<rect x="20" y="123" width="426" height="40" fill="#f1f8e9"/>
+<text x="30" y="150" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="21" font-weight="bold" fill="#2e7d32">Hummus Base</text>
+<line x1="18" y1="163" x2="448" y2="163" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="194" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 cup chickpeas (soaked &amp; boiled)</text>
+<line x1="18" y1="211" x2="448" y2="211" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="242" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">3-4 garlic cloves</text>
+<line x1="18" y1="259" x2="448" y2="259" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="290" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 tbsp lemon juice</text>
+<line x1="18" y1="307" x2="448" y2="307" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="338" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">2 tbsp tahini paste</text>
+<line x1="18" y1="355" x2="448" y2="355" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="386" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">Salt to taste</text>
+<line x1="18" y1="403" x2="448" y2="403" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="434" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">3 tbsp olive oil</text>
+<line x1="18" y1="451" x2="448" y2="451" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="482" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 tbsp water (chilled)</text>
+<line x1="18" y1="499" x2="448" y2="499" stroke="#2e7d32" stroke-width="1.6"/>
+<rect x="20" y="499" width="426" height="40" fill="#f1f8e9"/>
+<text x="30" y="526" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="21" font-weight="bold" fill="#2e7d32">Garnish</text>
+<line x1="18" y1="539" x2="448" y2="539" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="570" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1-2 tbsp olive oil (for drizzling)</text>
+<line x1="18" y1="587" x2="448" y2="587" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="618" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">Pinch of paprika</text>
+<line x1="18" y1="635" x2="448" y2="635" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="666" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">Sliced olives</text>
+<line x1="18" y1="683" x2="448" y2="683" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="714" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">Fresh parsley, chopped</text>
+<rect x="448" y="163" width="130" height="288" fill="white" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="513" y="288" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">combine</text>
+<text x="513" y="314" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">base</text>
+<text x="513" y="340" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">ingredients</text>
+<rect x="578" y="403" width="130" height="96" fill="white" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="643" y="432" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">blend</text>
+<text x="643" y="458" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">until</text>
+<text x="643" y="484" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">smooth</text>
+<rect x="708" y="451" width="130" height="48" fill="white" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="773" y="456" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">plate &amp;</text>
+<text x="773" y="482" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">create</text>
+<text x="773" y="508" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">well</text>
+<rect x="838" y="123" width="130" height="608" fill="white" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="903" y="421" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">garnish &amp;</text>
+<text x="903" y="447" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">serve</text>
 </svg>

@@ -1,44 +1,74 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="737" height="739" viewBox="0 0 737 739">
-<rect x="0" y="0" width="737" height="739" fill="white"/>
-<rect x="18" y="18" width="701" height="703" fill="none" stroke="#2e7d32" stroke-width="4"/>
-<line x1="18" y1="72" x2="719" y2="72" stroke="#2e7d32" stroke-width="3"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="986" height="1361" viewBox="0 0 986 1361">
+<rect x="0" y="0" width="986" height="1361" fill="white"/>
+<rect x="18" y="18" width="950" height="1325" fill="none" stroke="#2e7d32" stroke-width="4"/>
+<line x1="18" y1="72" x2="968" y2="72" stroke="#2e7d32" stroke-width="3"/>
 <text x="32" y="55" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="27" font-weight="bold" fill="#2e7d32">Aloo Paratha</text>
-<line x1="438" y1="72" x2="438" y2="721" stroke="#2e7d32" stroke-width="3"/>
-<line x1="519" y1="72" x2="519" y2="721" stroke="#2e7d32" stroke-width="3"/>
-<line x1="575" y1="72" x2="575" y2="721" stroke="#2e7d32" stroke-width="3"/>
-<line x1="644" y1="72" x2="644" y2="721" stroke="#2e7d32" stroke-width="3"/>
-<text x="30" y="105" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" font-weight="bold" fill="#2e7d32">Dough</text>
-<line x1="18" y1="119" x2="438" y2="119" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="152" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">2 cups whole wheat flour (atta)</text>
-<line x1="18" y1="166" x2="438" y2="166" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="199" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Water, to knead a soft dough</text>
-<line x1="18" y1="213" x2="438" y2="213" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="246" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1 tsp oil and a pinch of salt</text>
-<text x="30" y="293" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" font-weight="bold" fill="#2e7d32">Filling</text>
-<line x1="18" y1="307" x2="438" y2="307" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="340" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">3 medium potatoes, boiled and</text>
-<text x="30" y="373" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">mashed smooth</text>
-<line x1="18" y1="387" x2="438" y2="387" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="420" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1 green chilli and 1 tsp ginger, finely</text>
-<text x="30" y="453" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">chopped</text>
-<line x1="18" y1="467" x2="438" y2="467" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="500" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1 tsp amchur, 1/2 tsp garam</text>
-<text x="30" y="533" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">masala, 1/2 tsp ajwain, 1 tsp</text>
-<text x="30" y="566" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">coriander powder</text>
-<line x1="18" y1="580" x2="438" y2="580" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="613" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">2 tbsp coriander leaves</text>
-<line x1="18" y1="627" x2="438" y2="627" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="660" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Salt, to taste</text>
-<line x1="18" y1="674" x2="438" y2="674" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="707" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Ghee or oil, for roasting</text>
-<line x1="438" y1="260" x2="519" y2="260" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="478.5" y="159.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" font-weight="bold" fill="#2e7d32">knead</text>
-<text x="478.5" y="189.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" font-weight="bold" fill="#2e7d32">&amp; rest</text>
-<text x="478.5" y="499.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">mix</text>
-<text x="547.0" y="374.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">roll</text>
-<text x="547.0" y="405.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">&amp;</text>
-<text x="547.0" y="436.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">fill</text>
-<text x="609.5" y="405.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">cook</text>
-<text x="681.5" y="405.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">serve</text>
-<line x1="18" y1="260" x2="519" y2="260" stroke="#2e7d32" stroke-width="6"/>
+<line x1="18" y1="123" x2="968" y2="123" stroke="#2e7d32" stroke-width="3"/>
+<text x="493" y="108" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" font-weight="bold" fill="black">Serves 4–5 · Prep 20 min · Cook 25 min</text>
+<line x1="448" y1="123" x2="448" y2="1343" stroke="#2e7d32" stroke-width="3"/>
+<rect x="20" y="123" width="426" height="40" fill="#f1f8e9"/>
+<text x="30" y="150" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="21" font-weight="bold" fill="#2e7d32">Paratha Dough</text>
+<line x1="18" y1="163" x2="448" y2="163" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="194" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">2 cups wheat flour (atta)</text>
+<line x1="18" y1="211" x2="448" y2="211" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="242" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1/2 tsp salt</text>
+<line x1="18" y1="259" x2="448" y2="259" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="290" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">Water, as required</text>
+<line x1="18" y1="307" x2="448" y2="307" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="338" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 tbsp oil</text>
+<line x1="18" y1="355" x2="448" y2="355" stroke="#2e7d32" stroke-width="1.6"/>
+<rect x="20" y="355" width="426" height="40" fill="#f1f8e9"/>
+<text x="30" y="382" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="21" font-weight="bold" fill="#2e7d32">Aloo Filling &amp; Roasting</text>
+<line x1="18" y1="395" x2="448" y2="395" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="426" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">4-5 medium potatoes, boiled and</text>
+<text x="30" y="456" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">mashed completely</text>
+<line x1="18" y1="473" x2="448" y2="473" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="504" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 inch ginger, coarsely crushed</text>
+<line x1="18" y1="521" x2="448" y2="521" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="552" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">2-3 green chillies, coarsely</text>
+<text x="30" y="582" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">crushed</text>
+<line x1="18" y1="599" x2="448" y2="599" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="630" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1/4 tsp ajwain (carom seeds)</text>
+<line x1="18" y1="647" x2="448" y2="647" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="678" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">2 tbsp coriander seeds, coarsely</text>
+<text x="30" y="708" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">crushed</text>
+<line x1="18" y1="725" x2="448" y2="725" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="756" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 tsp cumin powder</text>
+<line x1="18" y1="773" x2="448" y2="773" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="804" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 tsp red chilli powder</text>
+<line x1="18" y1="821" x2="448" y2="821" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="852" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 tbsp amchur (dry mango powder)</text>
+<line x1="18" y1="869" x2="448" y2="869" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="900" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 tsp anardana powder</text>
+<line x1="18" y1="917" x2="448" y2="917" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="948" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 tsp kasuri methi</text>
+<line x1="18" y1="965" x2="448" y2="965" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="996" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 tbsp fresh mint leaves, finely</text>
+<text x="30" y="1026" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">chopped</text>
+<line x1="18" y1="1043" x2="448" y2="1043" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="1074" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 tbsp fresh coriander leaves,</text>
+<text x="30" y="1104" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">finely chopped</text>
+<line x1="18" y1="1121" x2="448" y2="1121" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="1152" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 medium onion, finely chopped</text>
+<text x="30" y="1182" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">(optional)</text>
+<line x1="18" y1="1199" x2="448" y2="1199" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="1230" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">Salt, to taste</text>
+<line x1="18" y1="1247" x2="448" y2="1247" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="1278" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">Dry wheat flour, for dusting</text>
+<line x1="18" y1="1295" x2="448" y2="1295" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="1326" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">Ghee, butter, or oil, for roasting</text>
+<rect x="448" y="163" width="130" height="192" fill="white" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="513" y="240" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">knead &amp;</text>
+<text x="513" y="266" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">rest dough</text>
+<text x="513" y="292" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">(30 min)</text>
+<rect x="578" y="307" width="130" height="940" fill="white" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="643" y="771" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">mix potato</text>
+<text x="643" y="797" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">filling</text>
+<rect x="708" y="1199" width="130" height="96" fill="white" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="773" y="1241" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">stuff &amp;</text>
+<text x="773" y="1267" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">roll</text>
+<rect x="838" y="123" width="130" height="1220" fill="white" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="903" y="714" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">roast on</text>
+<text x="903" y="740" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">tawa (3</text>
+<text x="903" y="766" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">min)</text>
 </svg>

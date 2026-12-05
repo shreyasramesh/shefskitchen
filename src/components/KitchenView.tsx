@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Check, Plus, Search, X } from 'lucide-react';
+import { ArrowLeftRight, Check, Plus, Search, X } from 'lucide-react';
 import { AISLES, type Aisle, type CatalogItem } from '../lib/ingredients';
 import { IngredientStudioIcon } from './IngredientStudioIcon';
 import { Button, Chip, PageFrame, PageHeader, SelectPill } from './ui';
@@ -10,9 +10,19 @@ interface KitchenViewProps {
   onToggleStock: (key: string) => void;
   onSetMany: (keys: string[], stocked: boolean) => void;
   onAddItem: (name: string, aisle: Aisle) => void;
+  substitutions?: Record<string, string>;
+  onOpenSubstitutions?: (ingredient: string) => void;
 }
 
-export const KitchenView: React.FC<KitchenViewProps> = ({ catalog, inStock, onToggleStock, onSetMany, onAddItem }) => {
+export const KitchenView: React.FC<KitchenViewProps> = ({
+  catalog,
+  inStock,
+  onToggleStock,
+  onSetMany,
+  onAddItem,
+  substitutions,
+  onOpenSubstitutions,
+}) => {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'stocked' | 'missing'>('all');
   const [name, setName] = useState('');
@@ -126,24 +136,45 @@ export const KitchenView: React.FC<KitchenViewProps> = ({ catalog, inStock, onTo
               <div className="flex flex-wrap gap-2">
                 {g.items.map(item => {
                   const on = inStock(item.key);
+                  const activeSub = substitutions?.[item.key];
                   return (
-                    <button
+                    <div
                       key={item.key}
-                      type="button"
-                      onClick={() => onToggleStock(item.key)}
-                      aria-pressed={on}
-                      title={`Used in ${item.uses} ${item.uses === 1 ? 'recipe' : 'recipes'}`}
-                      className="inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-transform active:scale-95"
+                      className="inline-flex min-h-[38px] items-center rounded-full border transition-transform"
                       style={{
                         background: on ? 'var(--herb-soft)' : 'transparent',
                         borderColor: on ? 'var(--herb-border)' : 'var(--hairline-strong)',
                         color: on ? 'var(--herb-deep)' : 'var(--ink-2)',
                       }}
                     >
-                      <IngredientStudioIcon ingredient={item.name} size={20} className={on ? '' : 'opacity-50'} />
-                      {item.name}
-                      {on && <Check className="h-3.5 w-3.5" />}
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => onToggleStock(item.key)}
+                        aria-pressed={on}
+                        title={`Used in ${item.uses} ${item.uses === 1 ? 'recipe' : 'recipes'}`}
+                        className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 border-0 bg-transparent py-1.5 pr-2 pl-3 text-[13px] font-semibold active:scale-95"
+                        style={{ color: 'inherit' }}
+                      >
+                        <IngredientStudioIcon ingredient={item.name} size={20} className={on ? '' : 'opacity-50'} />
+                        <span>{item.name}</span>
+                        {on && <Check className="h-3.5 w-3.5" />}
+                      </button>
+                      {onOpenSubstitutions && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenSubstitutions(item.name)}
+                          aria-label={`Substitutions for ${item.name}`}
+                          title={activeSub ? `Replaced with ${activeSub}` : `See 3 substitutions for ${item.name}`}
+                          className="mr-1 grid h-7 w-7 cursor-pointer place-items-center rounded-full border-0 transition-colors hover:bg-black/5 active:scale-90"
+                          style={{
+                            background: activeSub ? 'var(--herb-solid)' : 'transparent',
+                            color: activeSub ? 'var(--on-herb)' : 'var(--ink-3)',
+                          }}
+                        >
+                          <ArrowLeftRight className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
                   );
                 })}
               </div>

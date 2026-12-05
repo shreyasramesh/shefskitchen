@@ -1,42 +1,72 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="920" height="691" viewBox="0 0 920 691">
-<rect x="0" y="0" width="920" height="691" fill="white"/>
-<rect x="18" y="18" width="884" height="655" fill="none" stroke="#2e7d32" stroke-width="4"/>
-<line x1="18" y1="72" x2="902" y2="72" stroke="#2e7d32" stroke-width="3"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1116" height="1127" viewBox="0 0 1116 1127">
+<rect x="0" y="0" width="1116" height="1127" fill="white"/>
+<rect x="18" y="18" width="1080" height="1091" fill="none" stroke="#2e7d32" stroke-width="4"/>
+<line x1="18" y1="72" x2="1098" y2="72" stroke="#2e7d32" stroke-width="3"/>
 <text x="32" y="55" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="27" font-weight="bold" fill="#2e7d32">Bhindi Masala</text>
-<line x1="18" y1="123" x2="902" y2="123" stroke="#2e7d32" stroke-width="3"/>
-<text x="460.0" y="108" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" font-weight="bold" fill="black">Serves 3 · Prep 15 min · Cook 25 min</text>
-<line x1="448" y1="123" x2="448" y2="673" stroke="#2e7d32" stroke-width="3"/>
-<text x="30" y="156" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">500 g okra (bhindi), washed, dried</text>
-<text x="30" y="189" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">well, cut into 1-inch pieces</text>
-<line x1="18" y1="203" x2="448" y2="203" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="236" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1 large onion, sliced</text>
-<line x1="18" y1="250" x2="448" y2="250" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="283" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1 large tomato, chopped</text>
-<line x1="18" y1="297" x2="448" y2="297" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="330" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1 tsp ginger, grated</text>
-<line x1="18" y1="344" x2="448" y2="344" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="377" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1 tsp cumin seeds</text>
-<line x1="18" y1="391" x2="448" y2="391" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="424" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1 tsp coriander powder</text>
-<line x1="18" y1="438" x2="448" y2="438" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="471" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1/2 tsp turmeric</text>
-<line x1="18" y1="485" x2="448" y2="485" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="518" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1/2 tsp Kashmiri red chilli powder</text>
-<line x1="18" y1="532" x2="448" y2="532" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="565" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">1/2 tsp amchur</text>
-<line x1="18" y1="579" x2="448" y2="579" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="612" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">3 tbsp oil</text>
-<line x1="18" y1="626" x2="448" y2="626" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="30" y="659" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="25" fill="black">Salt, to taste</text>
-<line x1="448.0" y1="203" x2="561.5" y2="203" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="504.75" y="171.5" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">heat</text>
-<line x1="561.5" y1="123" x2="561.5" y2="673" stroke="#2e7d32" stroke-width="3"/>
-<line x1="561.5" y1="250" x2="675.0" y2="250" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="618.25" y="195.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">heat</text>
-<line x1="675.0" y1="123" x2="675.0" y2="673" stroke="#2e7d32" stroke-width="3"/>
-<line x1="675.0" y1="673" x2="788.5" y2="673" stroke="#2e7d32" stroke-width="1.6"/>
-<text x="731.75" y="406.5" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">add</text>
-<line x1="788.5" y1="123" x2="788.5" y2="673" stroke="#2e7d32" stroke-width="3"/>
-<text x="845.25" y="391.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">finish</text>
-<text x="845.25" y="422.0" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d32">with</text>
+<line x1="18" y1="123" x2="1098" y2="123" stroke="#2e7d32" stroke-width="3"/>
+<text x="558" y="108" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" font-weight="bold" fill="black">Serves 6 · Prep 15 min · Cook 30 min</text>
+<line x1="448" y1="123" x2="448" y2="1109" stroke="#2e7d32" stroke-width="3"/>
+<rect x="20" y="123" width="426" height="40" fill="#f1f8e9"/>
+<text x="30" y="150" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="21" font-weight="bold" fill="#2e7d32">For Half-Cooked Bhindi</text>
+<line x1="18" y1="163" x2="448" y2="163" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="194" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">250 g bhindi (ladyfinger), washed,</text>
+<text x="30" y="224" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">thoroughly dried, heads trimmed,</text>
+<text x="30" y="254" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">and slit lengthwise</text>
+<line x1="18" y1="271" x2="448" y2="271" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="302" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">2 tbsp oil (for shallow frying)</text>
+<line x1="18" y1="319" x2="448" y2="319" stroke="#2e7d32" stroke-width="1.6"/>
+<rect x="20" y="319" width="426" height="40" fill="#f1f8e9"/>
+<text x="30" y="346" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="21" font-weight="bold" fill="#2e7d32">Masala Gravy</text>
+<line x1="18" y1="359" x2="448" y2="359" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="390" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 tbsp oil</text>
+<line x1="18" y1="407" x2="448" y2="407" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="438" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 tsp cumin seeds (jeera)</text>
+<line x1="18" y1="455" x2="448" y2="455" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="486" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">3 medium onions, finely chopped</text>
+<line x1="18" y1="503" x2="448" y2="503" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="534" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 tbsp ginger-garlic paste</text>
+<line x1="18" y1="551" x2="448" y2="551" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="582" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">½ tsp turmeric powder</text>
+<line x1="18" y1="599" x2="448" y2="599" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="630" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 tbsp coriander powder</text>
+<line x1="18" y1="647" x2="448" y2="647" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="678" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 tbsp red chilli powder</text>
+<line x1="18" y1="695" x2="448" y2="695" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="726" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 tsp dry mango powder (aamchur)</text>
+<line x1="18" y1="743" x2="448" y2="743" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="774" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">3 medium tomatoes, finely chopped</text>
+<line x1="18" y1="791" x2="448" y2="791" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="822" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">Salt to taste</text>
+<line x1="18" y1="839" x2="448" y2="839" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="870" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">2 tbsp curd (dahi), whisked</text>
+<line x1="18" y1="887" x2="448" y2="887" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="918" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">300 ml water</text>
+<line x1="18" y1="935" x2="448" y2="935" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="966" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 tsp kasuri methi</text>
+<line x1="18" y1="983" x2="448" y2="983" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="1014" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">1 tsp garam masala</text>
+<line x1="18" y1="1031" x2="448" y2="1031" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="30" y="1062" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">2 tbsp fresh coriander leaves,</text>
+<text x="30" y="1092" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="23" fill="black">finely chopped</text>
+<rect x="448" y="163" width="130" height="156" fill="white" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="513" y="235" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">shallow</text>
+<text x="513" y="261" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">fry bhindi</text>
+<rect x="578" y="271" width="130" height="280" fill="white" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="643" y="379" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">temper &amp;</text>
+<text x="643" y="405" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">brown</text>
+<text x="643" y="431" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">onions (2</text>
+<text x="643" y="457" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">min)</text>
+<rect x="708" y="503" width="130" height="336" fill="white" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="773" y="652" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">cook spice</text>
+<text x="773" y="678" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">masala (5</text>
+<text x="773" y="704" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">min)</text>
+<rect x="838" y="791" width="130" height="144" fill="white" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="903" y="844" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">add curd &amp;</text>
+<text x="903" y="870" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">simmer (3</text>
+<text x="903" y="896" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">min)</text>
+<rect x="968" y="123" width="130" height="986" fill="white" stroke="#2e7d32" stroke-width="1.6"/>
+<text x="1033" y="584" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">simmer</text>
+<text x="1033" y="610" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">bhindi &amp;</text>
+<text x="1033" y="636" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">garnish (4</text>
+<text x="1033" y="662" text-anchor="middle" font-family="Liberation Sans, Noto Sans Devanagari, Arial, sans-serif" font-size="20" fill="black">min)</text>
 </svg>

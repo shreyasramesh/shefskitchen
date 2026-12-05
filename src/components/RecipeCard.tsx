@@ -20,8 +20,9 @@ import { IngredientStudioIcon } from './IngredientStudioIcon';
 import { RecipeVideoPanel } from './RecipeVideoPanel';
 import { fmtTimestamp } from '../lib/videoImport';
 import { enrichRecipe } from '../lib/planner';
-import { CheckCircle2, Image as ImageIcon, RotateCcw, ShoppingBasket, Trash2 } from 'lucide-react';
+import { ArrowLeftRight, CheckCircle2, Image as ImageIcon, RotateCcw, ShoppingBasket, Trash2 } from 'lucide-react';
 import { OriginalCardModal } from './OriginalCardModal';
+import { canonicalName } from '../lib/ingredients';
 
 interface RecipeCardProps {
   recipe: Recipe;
@@ -39,6 +40,8 @@ interface RecipeCardProps {
   inCart?: boolean;
   onToggleCart?: () => void;
   onGoToCart?: () => void;
+  substitutions?: Record<string, string>;
+  onOpenSubstitutions?: (ingredient: string) => void;
   onNextRecipe: () => void;
 }
 
@@ -51,6 +54,8 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
   inCart,
   onToggleCart,
   onGoToCart,
+  substitutions,
+  onOpenSubstitutions,
   onModeChange,
   onServingsChange,
   onTapCell,
@@ -905,48 +910,82 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                   }
                   const checked = shopSet.has(i);
                   const parts = scaleIngredientParts(line.t, ratio);
+                  const subKey = canonicalName(line.t) || line.t.toLowerCase().trim();
+                  const activeSub = substitutions?.[subKey];
                   return (
-                    <button
+                    <div
                       key={`shop-${i}`}
-                      onClick={e => onTapShopRow(i, e.clientX, e.clientY)}
-                      className="flex min-h-[52px] w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-4 py-3 text-left text-[14px]"
+                      className="flex min-h-[52px] w-full items-center gap-2 pr-3"
                       style={{
                         borderTop: i === 0 ? 'none' : '1px solid var(--hairline)',
                         color: 'var(--ink)',
                       }}
                     >
-                      <span
-                        className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-md border-[1.8px] text-[12px] font-bold transition-colors"
-                        style={{
-                          background: checked ? 'var(--herb-solid)' : 'transparent',
-                          borderColor: checked ? 'var(--herb-solid)' : 'var(--hairline-strong)',
-                          color: 'var(--on-herb)',
-                        }}
+                      <button
+                        type="button"
+                        onClick={e => onTapShopRow(i, e.clientX, e.clientY)}
+                        className="flex min-h-[52px] min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent px-4 py-3 text-left text-[14px]"
+                        style={{ color: 'var(--ink)' }}
                       >
-                        {checked ? '✓' : ''}
-                      </span>
-                      <IngredientStudioIcon
-                        ingredient={line.t}
-                        size={30}
-                        className={checked ? 'opacity-45' : ''}
-                      />
-                      <span
-                        style={{
-                          textDecoration: checked ? 'line-through' : 'none',
-                          opacity: checked ? 0.45 : 1,
-                        }}
-                      >
-                        {parts.map((p, pi) =>
-                          p.isQty ? (
-                            <span key={pi} className="font-bold">
-                              {p.text}
+                        <span
+                          className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-md border-[1.8px] text-[12px] font-bold transition-colors"
+                          style={{
+                            background: checked ? 'var(--herb-solid)' : 'transparent',
+                            borderColor: checked ? 'var(--herb-solid)' : 'var(--hairline-strong)',
+                            color: 'var(--on-herb)',
+                          }}
+                        >
+                          {checked ? '✓' : ''}
+                        </span>
+                        <IngredientStudioIcon
+                          ingredient={line.t}
+                          size={30}
+                          className={checked ? 'opacity-45' : ''}
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span
+                            style={{
+                              textDecoration: checked ? 'line-through' : 'none',
+                              opacity: checked ? 0.45 : 1,
+                            }}
+                          >
+                            {parts.map((p, pi) =>
+                              p.isQty ? (
+                                <span key={pi} className="font-bold">
+                                  {p.text}
+                                </span>
+                              ) : (
+                                <React.Fragment key={pi}>{p.text}</React.Fragment>
+                              )
+                            )}
+                          </span>
+                          {activeSub && (
+                            <span
+                              className="mt-0.5 block text-[11.5px] font-semibold"
+                              style={{ color: 'var(--herb-deep)' }}
+                            >
+                              → Using {activeSub}
                             </span>
-                          ) : (
-                            <React.Fragment key={pi}>{p.text}</React.Fragment>
-                          )
-                        )}
-                      </span>
-                    </button>
+                          )}
+                        </span>
+                      </button>
+                      {onOpenSubstitutions && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenSubstitutions(line.t)}
+                          title="See 3 substitution options"
+                          className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-[11.5px] font-semibold transition-transform active:scale-95"
+                          style={{
+                            background: activeSub ? 'var(--herb-soft)' : 'var(--surface-raised)',
+                            borderColor: activeSub ? 'var(--herb-border)' : 'var(--hairline-strong)',
+                            color: activeSub ? 'var(--herb-deep)' : 'var(--ink-2)',
+                          }}
+                        >
+                          <ArrowLeftRight className="h-3 w-3" />
+                          <span>{activeSub ? 'Swapped' : 'Sub'}</span>
+                        </button>
+                      )}
+                    </div>
                   );
                 })}
               </div>
@@ -1095,38 +1134,69 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                       </div>
                     )}
                     <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 2xl:grid-cols-3">
-                      {section.items.map((item, i) => (
-                        <div
-                          key={`ing-row-${sIdx}-${i}`}
-                          className="flex min-h-[68px] items-center gap-3.5 rounded-2xl border px-3.5 py-2.5"
-                          style={{ borderColor: 'var(--hairline)' }}
-                        >
+                      {section.items.map((item, i) => {
+                        const subKey = canonicalName(item.name) || item.name.toLowerCase().trim();
+                        const activeSub = substitutions?.[subKey];
+                        return (
                           <div
-                            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl"
-                            style={{ background: 'color-mix(in srgb, var(--ink) 5%, transparent)' }}
+                            key={`ing-row-${sIdx}-${i}`}
+                            className="flex min-h-[68px] items-center gap-3 rounded-2xl border px-3.5 py-2.5"
+                            style={{
+                              borderColor: activeSub ? 'var(--herb-border)' : 'var(--hairline)',
+                              background: activeSub ? 'color-mix(in srgb, var(--herb-soft) 45%, transparent)' : 'transparent',
+                            }}
                           >
-                            <IngredientStudioIcon ingredient={item.iconHint} size={34} />
-                          </div>
-                          <div className="min-w-0 flex-1 leading-snug">
-                            <div className="text-[16px] font-semibold" style={{ color: 'var(--ink)' }}>
-                              {item.name}
+                            <div
+                              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl"
+                              style={{ background: 'color-mix(in srgb, var(--ink) 5%, transparent)' }}
+                            >
+                              <IngredientStudioIcon ingredient={item.iconHint} size={34} />
                             </div>
-                            {item.note && (
-                              <div className="mt-0.5 line-clamp-2 text-[13.5px]" style={{ color: 'var(--ink-3)' }}>
-                                {item.note}
+                            <div className="min-w-0 flex-1 leading-snug">
+                              <div className="text-[15.5px] font-semibold" style={{ color: 'var(--ink)' }}>
+                                {item.name}
                               </div>
-                            )}
+                              {activeSub ? (
+                                <div className="mt-0.5 text-[12.5px] font-semibold" style={{ color: 'var(--herb-deep)' }}>
+                                  → Using {activeSub}
+                                </div>
+                              ) : (
+                                item.note && (
+                                  <div className="mt-0.5 line-clamp-2 text-[13px]" style={{ color: 'var(--ink-3)' }}>
+                                    {item.note}
+                                  </div>
+                                )
+                              )}
+                            </div>
+                            <div className="flex shrink-0 flex-col items-end gap-1">
+                              <span
+                                className={`text-right whitespace-nowrap tabular-nums ${
+                                  item.isQualitative ? 'text-[12.5px] font-medium italic' : 'text-[15.5px] font-bold'
+                                }`}
+                                style={{ color: item.isQualitative ? 'var(--ink-3)' : 'var(--ink)' }}
+                              >
+                                {item.amount === '—' ? '' : item.isQualitative ? item.amount : item.amount.replace(/(\d) ([¼½¾⅓⅔⅛])/g, '$1$2')}
+                              </span>
+                              {onOpenSubstitutions && (
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenSubstitutions(item.name)}
+                                  title={`See 3 substitution options for ${item.name}`}
+                                  className="inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition-transform active:scale-95"
+                                  style={{
+                                    background: activeSub ? 'var(--herb-soft)' : 'var(--surface-raised)',
+                                    borderColor: activeSub ? 'var(--herb-border)' : 'var(--hairline-strong)',
+                                    color: activeSub ? 'var(--herb-deep)' : 'var(--ink-2)',
+                                  }}
+                                >
+                                  <ArrowLeftRight className="h-2.5 w-2.5" />
+                                  {activeSub ? 'Swapped' : 'Sub'}
+                                </button>
+                              )}
+                            </div>
                           </div>
-                          <span
-                            className={`shrink-0 text-right whitespace-nowrap tabular-nums ${
-                              item.isQualitative ? 'text-[13px] font-medium italic' : 'text-[16px] font-bold'
-                            }`}
-                            style={{ color: item.isQualitative ? 'var(--ink-3)' : 'var(--ink)' }}
-                          >
-                            {item.amount === '—' ? '' : item.isQualitative ? item.amount : item.amount.replace(/(\d) ([¼½¾⅓⅔⅛])/g, '$1$2')}
-                          </span>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 ))}
