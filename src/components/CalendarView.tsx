@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import { ChevronLeft, ChevronRight, Flame, Plus, Search, Trash2, Trophy, X } from 'lucide-react';
 import type { CookedLog, Recipe } from '../types/recipe';
@@ -36,6 +37,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   const [selectedDate, setSelectedDate] = useState<string>(todayKey);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerQuery, setPickerQuery] = useState('');
+  const [hoverPreview, setHoverPreview] = useState<{
+    recipe: Recipe;
+    title: string;
+    isCooked: boolean;
+    timeMinutes: number;
+    costPerServing: number;
+    x: number;
+    y: number;
+  } | null>(null);
 
   const stats = useMemo(() => computeStreakStats(cookedLog), [cookedLog]);
 
@@ -285,7 +295,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         </div>
 
         {/* Day Cells */}
-        <div className="grid grid-cols-7 gap-px rounded-b-[24px]" style={{ background: 'var(--hairline)' }}>
+        <div
+          className="grid grid-cols-7 gap-px overflow-hidden rounded-b-[24px]"
+          style={{ background: 'var(--hairline)' }}
+          onMouseLeave={() => setHoverPreview(null)}
+        >
           {calendarDays.map((cell, cellIdx) => {
             const entries = cookedLog[cell.key] || [];
             const isCooked = entries.length > 0;
@@ -297,16 +311,34 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             const isToday = cell.key === todayKey;
             const isSelected = cell.key === selectedDate;
             const inStreak = stats.currentStreakDates.has(cell.key);
-            const colIdx = cellIdx % 7;
-            const rowIdx = Math.floor(cellIdx / 7);
             const isBottomLeft = cellIdx === calendarDays.length - 7;
             const isBottomRight = cellIdx === calendarDays.length - 1;
 
+            const updateHover = (e: React.MouseEvent) => {
+              if (!displayRecipe || !enriched) {
+                setHoverPreview(null);
+                return;
+              }
+              setHoverPreview({
+                recipe: displayRecipe,
+                title: primaryEntry?.title || displayRecipe.title,
+                isCooked,
+                timeMinutes: enriched.timeMinutes,
+                costPerServing: enriched.costPerServing,
+                x: e.clientX,
+                y: e.clientY,
+              });
+            };
+
             return (
-              <div key={cell.key} className="group relative">
+              <div key={cell.key} className="relative">
                 <button
                   type="button"
+                  onMouseEnter={updateHover}
+                  onMouseMove={updateHover}
+                  onMouseLeave={() => setHoverPreview(null)}
                   onClick={() => {
+                    setHoverPreview(null);
                     setSelectedDate(cell.key);
                     setPickerOpen(false);
                     if (displayRecipe) {
@@ -425,57 +457,62 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     </div>
                   ) : null}
                 </button>
-
-                {/* Hover Preview Card (desktop hover: dish image + basic info) */}
-                {displayRecipe && enriched && (
-                  <div
-                    className={`pointer-events-none absolute z-30 hidden w-[228px] overflow-hidden rounded-2xl border opacity-0 shadow-xl transition-all duration-150 group-hover:opacity-100 sm:block ${
-                      rowIdx === 0 ? 'top-full mt-2' : 'bottom-full mb-2'
-                    } ${
-                      colIdx === 0
-                        ? 'left-0'
-                        : colIdx === 6
-                          ? 'right-0'
-                          : 'left-1/2 -translate-x-1/2'
-                    }`}
-                    style={{
-                      background: 'var(--surface)',
-                      borderColor: 'var(--hairline-strong)',
-                    }}
-                  >
-                    <div className="relative h-[120px] w-full overflow-hidden">
-                      <DishImage recipe={displayRecipe} />
-                      <span
-                        className="absolute top-2 right-2 rounded-full px-2 py-0.5 text-[10.5px] font-bold"
-                        style={{
-                          background: isCooked ? 'var(--herb-solid)' : 'rgba(0,0,0,0.62)',
-                          color: '#FFFFFF',
-                        }}
-                      >
-                        {isCooked ? 'Cooked ✓' : 'Planned'}
-                      </span>
-                    </div>
-                    <div className="space-y-1 p-3">
-                      <div className="line-clamp-2 text-[14px] leading-snug font-bold" style={{ color: 'var(--ink)' }}>
-                        {primaryEntry?.title || displayRecipe.title}
-                      </div>
-                      <div className="flex items-center gap-1.5 text-[12px]" style={{ color: 'var(--ink-2)' }}>
-                        <span className="truncate">{displayRecipe.collections[0] || 'Meal'}</span>
-                        <span>·</span>
-                        <span className="font-mono-num shrink-0">{enriched.timeMinutes}m</span>
-                        <span>·</span>
-                        <span className="font-mono-num shrink-0">${enriched.costPerServing.toFixed(2)}</span>
-                      </div>
-                      <div className="text-[11px] font-medium" style={{ color: 'var(--ink-3)' }}>
-                        Click to open recipe →
-                      </div>
-                    </div>
-                  </div>
-                )}
               </div>
             );
           })}
         </div>
+
+        {/* Cursor-following Hover Preview Card (positioned right above cursor) */}
+        {hoverPreview && typeof document !== 'undefined' && (() => {
+          const CARD_W = 228;
+          const MARGIN = 12;
+          const vw = window.innerWidth;
+          const left = Math.min(Math.max(hoverPreview.x - CARD_W / 2, MARGIN), vw - CARD_W - MARGIN);
+          const flipBelow = hoverPreview.y < 245;
+          const top = flipBelow ? hoverPreview.y + 18 : hoverPreview.y - 16;
+
+          return createPortal(
+            <div
+              className="pointer-events-none fixed z-50 hidden w-[228px] overflow-hidden rounded-2xl border shadow-xl sm:block"
+              style={{
+                left,
+                top,
+                transform: flipBelow ? 'translateY(0)' : 'translateY(-100%)',
+                background: 'var(--surface)',
+                borderColor: 'var(--hairline-strong)',
+              }}
+            >
+              <div className="relative h-[120px] w-full overflow-hidden">
+                <DishImage recipe={hoverPreview.recipe} />
+                <span
+                  className="absolute top-2 right-2 rounded-full px-2 py-0.5 text-[10.5px] font-bold"
+                  style={{
+                    background: hoverPreview.isCooked ? 'var(--herb-solid)' : 'rgba(0,0,0,0.62)',
+                    color: '#FFFFFF',
+                  }}
+                >
+                  {hoverPreview.isCooked ? 'Cooked ✓' : 'Planned'}
+                </span>
+              </div>
+              <div className="space-y-1 p-3">
+                <div className="line-clamp-2 text-[14px] leading-snug font-bold" style={{ color: 'var(--ink)' }}>
+                  {hoverPreview.title}
+                </div>
+                <div className="flex items-center gap-1.5 text-[12px]" style={{ color: 'var(--ink-2)' }}>
+                  <span className="truncate">{hoverPreview.recipe.collections[0] || 'Meal'}</span>
+                  <span>·</span>
+                  <span className="font-mono-num shrink-0">{hoverPreview.timeMinutes}m</span>
+                  <span>·</span>
+                  <span className="font-mono-num shrink-0">${hoverPreview.costPerServing.toFixed(2)}</span>
+                </div>
+                <div className="text-[11px] font-medium" style={{ color: 'var(--ink-3)' }}>
+                  Click to open recipe →
+                </div>
+              </div>
+            </div>,
+            document.body,
+          );
+        })()}
       </section>
 
       {/* Selected Day Detail & Quick Log Panel */}
