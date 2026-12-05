@@ -52,6 +52,9 @@ const ICON_PATHS: Record<string, string> = {
   muddler: `<path d="M16.5 4.5 9 15.5M6.5 18.5c1.5 1 3.8.5 4.8-1l-3.5-2.4c-1 1.5-.8 2.4-1.3 3.4Z" fill="#C08552" fill-opacity=".35" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 19.5h15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>`,
   tadka: `<path d="M5 13a4.5 4.5 0 0 0 9 0H5Z" fill="#EAB308" fill-opacity=".34" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><path d="M14 13l5.5-6.5M9.5 6v2M7 7.5l1 1.5M12 7.5l-1 1.5" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/>`,
   rest: `<path d="M5 12.5h14v3.5a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5v-3.5Z" fill="#52B788" fill-opacity=".20" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><path d="M4 10.5h16M10 10.5V8.5h4v2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+  pressure: `<path d="M5 10.5h14v5a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5v-5Z" fill="#94A3B8" fill-opacity=".28" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><path d="M3.5 10.5h17M10 10.5V8h4v2.5M12 8V5.5M9.5 4.5l1.5 1.5M14.5 4.5 13 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+  knead: `<path d="M4.5 15c0-4 3.4-7 7.5-7s7.5 3 7.5 7c0 2.2-1.8 3.5-4.2 3.5H8.7C6.3 18.5 4.5 17.2 4.5 15Z" fill="#E6B980" fill-opacity=".38" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><path d="M9 12.5c1.5 1.2 4.5 1.2 6 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>`,
+  smoke: `<path d="M4.5 16.5h15M6.5 16.5l1.5 3M17.5 16.5l-1.5 3M8.5 13.5c0-2 2-2.5 2-4.5s-1.5-2.5-1.5-4M13.5 13.5c0-2 2-2.5 2-4.5s-1.5-2.5-1.5-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`,
   lock: `<rect x="6" y="11" width="12" height="9" rx="2.5" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="1.65"/><path d="M9 11V8a3 3 0 0 1 6 0v3" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>`,
   bookmark: `<path d="M6.5 4.5h11v16l-5.5-3.8-5.5 3.8v-16Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" fill="none"/>`,
   bookmarkFill: `<path d="M6.5 4.5h11v16l-5.5-3.8-5.5 3.8v-16Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" fill="currentColor"/>`
@@ -137,16 +140,20 @@ export function classifyAction(label: string, kind: 'food' | 'dessert' | 'drink'
   }
 
   // 3. SAVORY FOOD / DINNERS — strictly savory kitchen icons only (never cocktail or dessert)
-  if (/strain|drain|sieve|rinse/.test(l)) return 'strainer';
+  if (/pressure/.test(l)) return 'pressure';
+  if (/smoke|dhungar|char|grill/.test(l)) return 'smoke';
+  if (/strain|drain|sieve|rinse|wash/.test(l)) return 'strainer';
   if (/tadka|temper|crackle|splutter|bloom/.test(l)) return 'tadka';
-  if (/blend|grind|blitz|puree|mash|crush/.test(l)) return 'blend';
-  if (/cut|slice|chop|dice|peel|grate|slit|trim|mince/.test(l)) return 'knife';
-  if (/bake|oven|preheat|broil|roast|air fry/.test(l)) return 'bake';
-  if (/soak|rest|cool|marinate|chill/.test(l)) return 'rest';
-  if (/simmer|boil|pressure|steam|poach/.test(l)) return 'simmer';
+  if (/blend|grind|blitz|puree|mash|crush|pound/.test(l)) return 'blend';
+  if (/cut|slice|chop|dice|peel|grate|slit|trim|mince|prep/.test(l)) return 'knife';
+  if (/knead|dough|roll|shape|stuff|fill/.test(l)) return 'knead';
+  if (/whisk|whip|beat/.test(l)) return 'whisk';
+  if (/bake|oven|preheat|broil|roast|air fry|toast/.test(l)) return 'bake';
+  if (/soak|rest|cool|marinate|chill|next day/.test(l)) return 'rest';
+  if (/simmer|boil|steam|poach|blanch|stew|reduce/.test(l)) return 'simmer';
   if (/pour|drizzle|water|deglaze/.test(l)) return 'pour';
   if (/serve|plate|garnish|finish|assemble|fold & serve/.test(l)) return 'serve';
-  if (/mix|whisk|fold|toss|knead|coat|stuff|fill|roll|shape|spread|layer|dip|stir|combine/.test(l)) return 'mix';
+  if (/mix|fold|toss|coat|spread|layer|dip|stir|combine/.test(l)) return 'mix';
   return 'flame';
 }
 

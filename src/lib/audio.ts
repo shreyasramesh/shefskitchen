@@ -88,18 +88,18 @@ class CulinaryAudioEngine {
 
       const highRoll = this.ctx.createBiquadFilter();
       highRoll.type = 'lowpass';
-      highRoll.frequency.value = this.phone ? 7000 : 3200;
+      highRoll.frequency.value = this.phone ? 9000 : 7500;
       highRoll.Q.value = 0.6;
 
       const comp = this.ctx.createDynamicsCompressor();
-      comp.threshold.value = -16;
-      comp.knee.value = 18;
-      comp.ratio.value = 3.5;
-      comp.attack.value = 0.008;
+      comp.threshold.value = -14;
+      comp.knee.value = 16;
+      comp.ratio.value = 3.2;
+      comp.attack.value = 0.006;
       comp.release.value = 0.14;
 
       const masterGain = this.ctx.createGain();
-      masterGain.gain.value = this.phone ? 1.9 : 0.88;
+      masterGain.gain.value = this.phone ? 2.1 : 1.05;
 
       lowShelf.connect(highRoll);
       highRoll.connect(comp);
@@ -238,92 +238,289 @@ class CulinaryAudioEngine {
     if (!this.ctx || !this.bus) return;
     const t0 = this.ctx.currentTime;
 
-    if (actionKey === 'shaker' || actionKey === 'muddler') {
-      // Soft rhythmic damped shaker / wooden muddle (warm mid-band pink noise)
-      [0, 0.115, 0.23].forEach((d, idx) => {
-        this.pinkBurst(0.085, 'bandpass', idx % 2 ? 1550 : 2100, 1250, 1.6, 0.14, d);
-        this.woodyThump(260 + idx * 18, 130, 0.045, 0.06, d);
-      });
-    } else if (actionKey === 'cocktail' || actionKey === 'ice' || actionKey === 'jigger') {
-      // Delicate warm crystal chime (an octave warmer than piercing glass)
-      this.warmPluck(1046.5, 0.28, 0.055, 0);
-      this.warmPluck(1318.5, 0.32, 0.045, 0.065);
-    } else if (actionKey === 'bake') {
-      // Cozy muffled oven-door thud + warm air bloom
-      this.woodyThump(140, 68, 0.09, 0.16, 0);
-      this.pinkBurst(0.32, 'lowpass', 900, 420, 0.8, 0.09, 0.04);
-    } else if (actionKey === 'flame' || actionKey === 'tadka') {
-      // Warm cast-iron pan sizzle (rounded pink noise, zero harsh hiss)
-      this.woodyThump(150, 78, 0.06, 0.08, 0);
-      this.pinkBurst(0.42, 'bandpass', 1200, 2100, 1.1, 0.15, 0.01);
-      [0.06, 0.15, 0.25].forEach(d =>
-        this.pinkBurst(0.035, 'bandpass', 1800 + Math.random() * 600, 1100, 2.2, 0.09, d)
-      );
-    } else if (actionKey === 'knife' || actionKey === 'pastryPrep') {
-      // Warm end-grain wooden cutting-board double chop
-      [0, 0.11].forEach((d, idx) => {
-        this.woodyThump(210 + idx * 14, 92, 0.058, 0.18, d);
-        this.pinkBurst(0.032, 'bandpass', 1100, 750, 1.5, 0.07, d);
-      });
-    } else if (actionKey === 'mix' || actionKey === 'whisk' || actionKey === 'sifter') {
-      // Smooth ceramic bowl whisking swoosh
-      [0, 0.14].forEach(d => this.pinkBurst(0.14, 'bandpass', 480, 1150, 1.8, 0.13, d));
-      this.warmPluck(587.33, 0.12, 0.035, 0.12);
-    } else if (actionKey === 'blend') {
-      // Smooth warm low-passed motor purr (no harsh sawtooth buzz)
-      const osc = this.ctx.createOscillator();
-      const flt = this.ctx.createBiquadFilter();
-      const g = this.ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(110, t0);
-      osc.frequency.exponentialRampToValueAtTime(195, t0 + 0.18);
-      osc.frequency.exponentialRampToValueAtTime(145, t0 + 0.42);
-      flt.type = 'lowpass';
-      flt.frequency.value = 460;
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.linearRampToValueAtTime(0.11, t0 + 0.06);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.44);
-      osc.connect(flt);
-      flt.connect(g);
-      g.connect(this.bus);
-      osc.start(t0);
-      osc.stop(t0 + 0.46);
-      this.pinkBurst(0.36, 'lowpass', 720, 480, 1.0, 0.08, 0.02);
-    } else if (actionKey === 'simmer' || actionKey === 'rest' || actionKey === 'chill') {
-      // Cozy heavy-pot gentle bubbles
-      this.pinkBurst(0.34, 'lowpass', 820, 520, 0.9, 0.06, 0);
-      [0.03, 0.14, 0.25].forEach((d, i) => {
-        if (!this.ctx || !this.bus) return;
+    switch (actionKey) {
+      case 'tadka': {
+        // Rapid crackling mustard seeds & curry leaves popping in hot ghee
+        this.haptic([10, 22, 10, 22, 14]);
+        this.pinkBurst(0.42, 'bandpass', 2200, 3800, 1.2, 0.20, 0);
+        [0.02, 0.07, 0.11, 0.17, 0.21, 0.28, 0.34].forEach((d, idx) => {
+          const f = 2600 + ((idx * 537) % 2400);
+          this.pinkBurst(0.024, 'bandpass', f, f * 0.6, 3.2, 0.22, d);
+        });
+        break;
+      }
+
+      case 'flame': {
+        // Deep cast-iron pan sear & rich oil sizzle
+        this.haptic(24);
+        this.woodyThump(135, 65, 0.08, 0.15, 0);
+        this.pinkBurst(0.50, 'bandpass', 1400, 3200, 0.9, 0.26, 0.015);
+        this.pinkBurst(0.28, 'highpass', 3600, 2800, 0.7, 0.12, 0.04);
+        break;
+      }
+
+      case 'pressure': {
+        // Classic Indian pressure cooker rising steam whistle!
+        this.haptic([18, 25, 36]);
+        this.pinkBurst(0.55, 'highpass', 2800, 4800, 1.0, 0.22, 0);
         const osc = this.ctx.createOscillator();
         const g = this.ctx.createGain();
-        const f = 190 + i * 55;
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(f, t0 + d);
-        osc.frequency.exponentialRampToValueAtTime(f * 1.55, t0 + d + 0.065);
-        g.gain.setValueAtTime(0.0001, t0 + d);
-        g.gain.linearRampToValueAtTime(0.085, t0 + d + 0.015);
-        g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.075);
+        osc.frequency.setValueAtTime(1480, t0 + 0.03);
+        osc.frequency.exponentialRampToValueAtTime(2240, t0 + 0.22);
+        osc.frequency.exponentialRampToValueAtTime(1820, t0 + 0.50);
+        g.gain.setValueAtTime(0.0001, t0 + 0.03);
+        g.gain.linearRampToValueAtTime(0.10, t0 + 0.12);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.54);
         osc.connect(g);
         g.connect(this.bus);
-        osc.start(t0 + d);
-        osc.stop(t0 + d + 0.085);
-      });
-    } else if (actionKey === 'pour' || actionKey === 'strainer' || actionKey === 'glaze') {
-      // Warm liquid pour + gentle soft droplets
-      this.pinkBurst(0.36, 'bandpass', 420, 1080, 2.0, 0.13, 0);
-      this.warmPluck(440, 0.12, 0.04, 0.10);
-      this.warmPluck(523.25, 0.14, 0.04, 0.22);
-    } else if (actionKey === 'serve' || actionKey === 'cake') {
-      // Warm welcoming marimba chord
-      this.warmPluck(392.0, 0.38, 0.07, 0);
-      this.warmPluck(523.25, 0.42, 0.075, 0.06);
-      this.warmPluck(659.25, 0.46, 0.065, 0.12);
+        osc.start(t0 + 0.03);
+        osc.stop(t0 + 0.56);
+        break;
+      }
+
+      case 'simmer': {
+        // Heavy pot bubbling bloop-bloop-bloop
+        this.haptic([12, 32, 12]);
+        this.pinkBurst(0.45, 'lowpass', 900, 560, 0.9, 0.10, 0);
+        [0.02, 0.11, 0.21, 0.30, 0.38].forEach((d, i) => {
+          if (!this.ctx || !this.bus) return;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          const f = 220 + (i % 3) * 75 + i * 22;
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, t0 + d);
+          osc.frequency.exponentialRampToValueAtTime(f * 1.9, t0 + d + 0.065);
+          g.gain.setValueAtTime(0.0001, t0 + d);
+          g.gain.linearRampToValueAtTime(0.14, t0 + d + 0.014);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.075);
+          osc.connect(g);
+          g.connect(this.bus);
+          osc.start(t0 + d);
+          osc.stop(t0 + d + 0.085);
+        });
+        break;
+      }
+
+      case 'blend': {
+        // Mixer-grinder / blender harmonic motor rev with blade pulse
+        this.haptic(42);
+        const osc = this.ctx.createOscillator();
+        const osc2 = this.ctx.createOscillator();
+        const flt = this.ctx.createBiquadFilter();
+        const g = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc2.type = 'triangle';
+        osc.frequency.setValueAtTime(125, t0);
+        osc.frequency.exponentialRampToValueAtTime(290, t0 + 0.16);
+        osc.frequency.exponentialRampToValueAtTime(175, t0 + 0.46);
+        osc2.frequency.setValueAtTime(250, t0);
+        osc2.frequency.exponentialRampToValueAtTime(580, t0 + 0.16);
+        osc2.frequency.exponentialRampToValueAtTime(350, t0 + 0.46);
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(650, t0);
+        flt.frequency.exponentialRampToValueAtTime(1400, t0 + 0.18);
+        flt.frequency.exponentialRampToValueAtTime(600, t0 + 0.46);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(0.14, t0 + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.48);
+        osc.connect(flt);
+        osc2.connect(flt);
+        flt.connect(g);
+        g.connect(this.bus);
+        osc.start(t0);
+        osc2.start(t0);
+        osc.stop(t0 + 0.50);
+        osc2.stop(t0 + 0.50);
+        this.pinkBurst(0.42, 'bandpass', 1100, 750, 1.2, 0.13, 0.02);
+        break;
+      }
+
+      case 'knife': {
+        // Crisp triple chef-knife wooden cutting-board chop-chop-chop
+        this.haptic([12, 42, 12, 42, 14]);
+        [0, 0.095, 0.19].forEach((d, idx) => {
+          this.woodyThump(240 + idx * 18, 95, 0.05, 0.24, d);
+          this.pinkBurst(0.028, 'bandpass', 2200 + idx * 200, 1100, 1.8, 0.18, d);
+        });
+        break;
+      }
+
+      case 'bake': {
+        // Warm oven door thud + dry convection crackle + soft oven ding
+        this.haptic([24, 50, 14]);
+        this.woodyThump(128, 56, 0.10, 0.24, 0);
+        this.pinkBurst(0.28, 'bandpass', 1400, 700, 1.0, 0.14, 0.04);
+        this.warmPluck(1567.98, 0.34, 0.075, 0.14); // soft G6 oven ding
+        break;
+      }
+
+      case 'smoke': {
+        // Deep charcoal dhungar ember snap + smoky whoosh
+        this.haptic([22, 35, 16]);
+        this.pinkBurst(0.48, 'lowpass', 720, 260, 0.8, 0.22, 0);
+        [0.05, 0.14, 0.27].forEach((d, idx) => {
+          this.pinkBurst(0.02, 'highpass', 3200 + idx * 400, 1800, 2.5, 0.20, d);
+        });
+        break;
+      }
+
+      case 'mix': {
+        // Ceramic bowl wooden-spoon stir swoosh + soft rim clink
+        this.haptic([14, 30, 10]);
+        this.pinkBurst(0.16, 'bandpass', 520, 1250, 1.8, 0.18, 0);
+        this.pinkBurst(0.16, 'bandpass', 1250, 560, 1.8, 0.16, 0.15);
+        this.warmPluck(987.77, 0.10, 0.06, 0.24);
+        break;
+      }
+
+      case 'whisk': {
+        // Fast metallic wire-whisk aeration arcs
+        this.haptic([8, 22, 8, 22, 8, 22, 10]);
+        [0, 0.07, 0.14, 0.21].forEach((d, idx) => {
+          this.pinkBurst(0.065, 'bandpass', idx % 2 ? 1500 : 2800, idx % 2 ? 2900 : 1400, 2.4, 0.18, d);
+        });
+        break;
+      }
+
+      case 'knead': {
+        // Soft weighted dough palm thump-pat-pat on flour board
+        this.haptic([24, 55, 18]);
+        this.woodyThump(118, 48, 0.09, 0.28, 0);
+        this.woodyThump(132, 54, 0.08, 0.22, 0.14);
+        this.pinkBurst(0.05, 'lowpass', 650, 320, 0.9, 0.12, 0.01);
+        break;
+      }
+
+      case 'pour': {
+        // Rising liquid glug-glug pour
+        this.haptic([12, 28, 12]);
+        this.pinkBurst(0.38, 'bandpass', 480, 1550, 2.2, 0.22, 0);
+        [0.04, 0.13, 0.22].forEach((d, i) => {
+          this.warmPluck(380 + i * 115, 0.10, 0.075, d);
+        });
+        break;
+      }
+
+      case 'strainer': {
+        // Bright colander water rinse splash & cascade
+        this.haptic(16);
+        this.pinkBurst(0.44, 'highpass', 1800, 3600, 0.8, 0.22, 0);
+        this.pinkBurst(0.30, 'bandpass', 3200, 1200, 1.4, 0.16, 0.08);
+        break;
+      }
+
+      case 'rest': {
+        // Calm warm resonant singing-bowl fifth (soak / marinate / rest)
+        this.haptic(12);
+        this.warmPluck(392.0, 0.52, 0.095, 0);
+        this.warmPluck(587.33, 0.56, 0.08, 0.07);
+        break;
+      }
+
+      case 'chill': {
+        // Crisp frosty crystal bell sparkle (chill / freeze / set)
+        this.haptic([10, 28, 10]);
+        this.warmPluck(1318.5, 0.24, 0.075, 0);
+        this.warmPluck(1760.0, 0.26, 0.07, 0.065);
+        this.warmPluck(2093.0, 0.32, 0.065, 0.13);
+        break;
+      }
+
+      case 'sifter': {
+        // Feather-light fine flour sifter triple shake
+        this.haptic([8, 28, 8]);
+        [0, 0.09, 0.18].forEach(d => {
+          this.pinkBurst(0.06, 'highpass', 3400, 5200, 1.5, 0.15, d);
+        });
+        break;
+      }
+
+      case 'glaze': {
+        // Silky warm caramel/syrup drizzle swirl
+        this.haptic(16);
+        this.pinkBurst(0.32, 'bandpass', 620, 1180, 2.2, 0.16, 0);
+        this.warmPluck(659.25, 0.26, 0.07, 0.08);
+        this.warmPluck(783.99, 0.30, 0.065, 0.16);
+        break;
+      }
+
+      case 'pastryPrep': {
+        // Wooden rolling pin roll + neat tap
+        this.haptic([14, 36, 12]);
+        this.pinkBurst(0.22, 'lowpass', 580, 420, 1.1, 0.16, 0);
+        this.woodyThump(195, 88, 0.06, 0.20, 0.16);
+        break;
+      }
+
+      case 'shaker': {
+        // Crisp ice-in-tin cocktail shaker chika-chika-chika
+        this.haptic([10, 24, 10, 24, 14]);
+        [0, 0.10, 0.20, 0.30].forEach((d, idx) => {
+          this.pinkBurst(0.075, 'bandpass', idx % 2 ? 2200 : 3400, 1600, 1.9, 0.24, d);
+          this.woodyThump(300 + idx * 20, 150, 0.035, 0.08, d);
+        });
+        break;
+      }
+
+      case 'muddler': {
+        // Wooden muddler herb crush thud
+        this.haptic([20, 45, 20]);
+        [0, 0.13].forEach((d, idx) => {
+          this.woodyThump(180 + idx * 14, 72, 0.075, 0.26, d);
+          this.pinkBurst(0.05, 'bandpass', 1400, 800, 1.5, 0.15, d + 0.01);
+        });
+        break;
+      }
+
+      case 'ice': {
+        // Two ice cubes clinking into a glass
+        this.haptic([10, 35, 10]);
+        this.warmPluck(1568.0, 0.22, 0.085, 0);
+        this.warmPluck(1975.5, 0.26, 0.08, 0.085);
+        this.pinkBurst(0.03, 'highpass', 3800, 2400, 2.0, 0.12, 0.01);
+        break;
+      }
+
+      case 'jigger': {
+        // Crisp stainless jigger precision measure pour
+        this.haptic(12);
+        this.warmPluck(1174.66, 0.16, 0.07, 0);
+        this.pinkBurst(0.20, 'bandpass', 1100, 2100, 2.2, 0.16, 0.05);
+        break;
+      }
+
+      case 'cocktail': {
+        // Bright crystal coupe glass clink
+        this.haptic([12, 24, 16]);
+        this.warmPluck(1046.5, 0.38, 0.085, 0);
+        this.warmPluck(1567.98, 0.42, 0.075, 0.05);
+        break;
+      }
+
+      case 'cake': {
+        // Sweet patisserie celesta Major-7th sparkle
+        this.haptic([14, 24, 20]);
+        [523.25, 659.25, 783.99, 987.77].forEach((f, i) => this.warmPluck(f, 0.36, 0.07, i * 0.05));
+        break;
+      }
+
+      case 'serve':
+      default: {
+        // Warm ceramic plate set-down + joyful marimba triad
+        this.haptic([14, 24, 22]);
+        this.woodyThump(260, 140, 0.045, 0.10, 0);
+        this.warmPluck(392.0, 0.36, 0.085, 0.02);
+        this.warmPluck(523.25, 0.40, 0.09, 0.08);
+        this.warmPluck(659.25, 0.44, 0.08, 0.14);
+        break;
+      }
     }
 
-    // Warm rosewood pentatonic confirmation note (C4–C5 range, never piercing)
-    const scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
+    // Subtle rising streak confirmation note after the action foley so each action's sound leads clearly
+    const scale = [329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
     const note = scale[Math.min(Math.max(0, streak - 1), scale.length - 1)];
-    this.warmPluck(note, 0.24, 0.075, 0.08);
+    this.warmPluck(note, 0.20, 0.045, 0.24);
   }
 
   stepDone(streak: number) {
