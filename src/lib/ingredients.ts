@@ -63,7 +63,7 @@ const WHOLE_FOODS_RE =
   /\b(halloumi|mascarpone|gruyere|pecorino|fontina|comte|creme fraiche|miso|mirin|sake|kombu|dashi|nori|doubanjiang|gochujang|hoisin|shaoxing|black vinegar|chinkiang|za'atar|sumac|harissa|pomegranate molasses|preserved lemon|truffle|capers|worcestershire|liquid smoke|tamari|coconut aminos|arrowroot|tapioca|vital wheat gluten|carnaroli|farro|freekeh|polenta|phyllo|filo|puff pastry|lavash|lemongrass|kaffir|galangal|thai basil|shiso|tarragon|chervil|marjoram|fennel bulb|leek|king oyster|shiitake|maitake|chanterelle|enoki|broccolini|kohlrabi|celeriac|parsnip|watercress|endive|radicchio|microgreens)\b/;
 
 const SPROUTS_RE =
-  /\b(flax|hemp|buckwheat|amaranth|teff|spelt|kamut|barley|millet|bulgur|wheat berries|sprouts?|alfalfa|pea shoots|daikon|jicama|tomatillo|poblano|anaheim|serrano|habanero|plantain|yuca|taro|dragon fruit|passion fruit|persimmon|starfruit|kumquat|guava|goji|mulberry|cacao nibs|carob|monk fruit|stevia|erythritol|coconut nectar|molasses)\b/;
+  /\b(avocado oil|flax|hemp|buckwheat|amaranth|teff|spelt|kamut|barley|millet|bulgur|wheat berries|sprouts?|alfalfa|pea shoots|daikon|jicama|tomatillo|poblano|anaheim|serrano|habanero|plantain|yuca|taro|dragon fruit|passion fruit|persimmon|starfruit|kumquat|guava|goji|mulberry|cacao nibs|carob|monk fruit|stevia|erythritol|coconut nectar|molasses)\b/;
 
 /** Default store assignment following TJ's → Indian Store → Whole Foods → Sprouts priority. */
 export function defaultStoreFor(key: string): GroceryStore {

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeftRight, Check, ChevronDown, ChevronUp, Plus, Search, Sparkles, X } from 'lucide-react';
+import { ArrowLeftRight, BookOpen, Check, ChevronDown, ChevronUp, Flame, Plus, Search, ShieldCheck, Sparkles, X } from 'lucide-react';
 import {
   AISLES,
   EVERYDAY_BASICS,
@@ -9,6 +9,49 @@ import {
 } from '../lib/ingredients';
 import { IngredientStudioIcon } from './IngredientStudioIcon';
 import { Button, Chip, PageFrame, PageHeader, SelectPill } from './ui';
+
+const CLEAN_FATS = [
+  {
+    key: 'butter',
+    name: 'Butter',
+    icon: 'butter',
+    temp: '~150 °C',
+    uses: 'Baking, pastry, finishing',
+    where: "Trader Joe's or Target",
+  },
+  {
+    key: 'ghee',
+    name: 'Ghee',
+    icon: 'ghee',
+    temp: '~250 °C',
+    uses: 'Tadka, sauté, eggs, high-heat Indian cooking',
+    where: 'Instacart, Jai Ho Indian Grocery',
+  },
+  {
+    key: 'olive oil',
+    name: 'Olive oil',
+    icon: 'olive oil',
+    temp: '~190 °C',
+    uses: 'Focaccia, roasting, Italian & Mediterranean dishes',
+    where: "Trader Joe's or Target",
+  },
+  {
+    key: 'avocado oil',
+    name: 'Refined avocado oil',
+    icon: 'cooking oil',
+    temp: 'High heat',
+    uses: 'Deep frying, pakoras, pooris (replaces beef tallow)',
+    where: 'Instacart, Sprouts or Safeway',
+  },
+] as const;
+
+const CLEAN_FAT_RULES = [
+  { title: 'No seed oils', detail: 'No canola, sunflower, soybean, or generic vegetable oil' },
+  { title: 'No margarine or palm oil', detail: 'Nothing hydrogenated' },
+  { title: 'Each recipe names its fat', detail: 'Every recipe carries its intended fat' },
+  { title: 'Pick the fat by cooking method', detail: 'Frying → avocado oil · tadka → ghee · roasting → olive oil · baking → butter' },
+  { title: 'Keep all four stocked', detail: 'Treat the four fats as staples on every grocery list' },
+] as const;
 
 interface KitchenViewProps {
   catalog: CatalogItem[];
@@ -35,6 +78,7 @@ export const KitchenView: React.FC<KitchenViewProps> = ({
   const [filter, setFilter] = useState<'all' | 'stocked' | 'missing'>('all');
   const [selectedAisle, setSelectedAisle] = useState<Aisle | 'All'>('All');
   const [expandedAisles, setExpandedAisles] = useState<Record<string, boolean>>({});
+  const [standardsOpen, setStandardsOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [name, setName] = useState('');
   const [aisle, setAisle] = useState<Aisle>('Fruit & Veg');
@@ -151,6 +195,151 @@ export const KitchenView: React.FC<KitchenViewProps> = ({
           />
         </div>
       </div>
+
+      {/* Kitchen Standards — Clean Fat System Reference Card */}
+      {(() => {
+        const fatsStocked = CLEAN_FATS.filter(f => inStock(f.key)).length;
+        return (
+          <section
+            className="overflow-hidden rounded-2xl border"
+            style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}
+          >
+            <button
+              type="button"
+              onClick={() => setStandardsOpen(o => !o)}
+              aria-expanded={standardsOpen}
+              className="flex w-full cursor-pointer items-center justify-between gap-3 border-0 bg-transparent px-4 py-3.5 text-left sm:px-5"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <span
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border"
+                  style={{ background: 'var(--herb-soft)', borderColor: 'var(--herb-border)', color: 'var(--herb-deep)' }}
+                >
+                  <ShieldCheck className="h-4.5 w-4.5" />
+                </span>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span className="text-[14.5px] font-bold" style={{ color: 'var(--ink)' }}>
+                      Kitchen Standards — Clean Fat System
+                    </span>
+                    <span
+                      className="font-mono-num rounded-full px-2 py-0.5 text-[11px] font-bold"
+                      style={{
+                        background: fatsStocked === CLEAN_FATS.length ? 'var(--herb-soft)' : 'var(--surface-muted)',
+                        color: fatsStocked === CLEAN_FATS.length ? 'var(--herb-deep)' : 'var(--ink-2)',
+                      }}
+                    >
+                      {fatsStocked}/{CLEAN_FATS.length} fats stocked
+                    </span>
+                  </div>
+                  <div className="truncate text-[12.5px]" style={{ color: 'var(--ink-3)' }}>
+                    Butter · Ghee · Olive oil · Refined avocado oil — zero seed oils
+                  </div>
+                </div>
+              </div>
+              <span
+                className="inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[12px] font-semibold"
+                style={{ borderColor: 'var(--hairline-strong)', color: 'var(--ink-2)' }}
+              >
+                <BookOpen className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{standardsOpen ? 'Hide guide' : 'Reference'}</span>
+                {standardsOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+              </span>
+            </button>
+
+            {standardsOpen && (
+              <div className="space-y-4 border-t px-4 py-4 sm:px-5" style={{ borderColor: 'var(--hairline)' }}>
+                {/* The Four Fats */}
+                <div>
+                  <div className="mb-2.5 text-[11px] font-bold tracking-[0.06em] uppercase" style={{ color: 'var(--accent)' }}>
+                    The four fats
+                  </div>
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {CLEAN_FATS.map(fat => {
+                      const have = inStock(fat.key);
+                      return (
+                        <div
+                          key={fat.key}
+                          className="flex items-start gap-3 rounded-xl border p-3"
+                          style={{
+                            background: have ? 'var(--herb-soft)' : 'var(--surface-raised)',
+                            borderColor: have ? 'var(--herb-border)' : 'var(--hairline)',
+                          }}
+                        >
+                          <div
+                            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border"
+                            style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}
+                          >
+                            <IngredientStudioIcon ingredient={fat.icon} size={28} />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[13.5px] font-bold" style={{ color: 'var(--ink)' }}>
+                                {fat.name}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => onToggleStock(fat.key)}
+                                aria-pressed={have}
+                                className="inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2 text-[11px] font-semibold transition-transform active:scale-95"
+                                style={{
+                                  background: have ? 'var(--herb-solid)' : 'var(--surface)',
+                                  borderColor: have ? 'var(--herb-solid)' : 'var(--hairline-strong)',
+                                  color: have ? 'var(--on-herb)' : 'var(--ink-2)',
+                                }}
+                              >
+                                {have && <Check className="h-3 w-3" />}
+                                {have ? 'Stocked' : 'Out'}
+                              </button>
+                            </div>
+                            <div className="mt-0.5 text-[12px] leading-snug" style={{ color: 'var(--ink-2)' }}>
+                              {fat.uses}
+                            </div>
+                            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px]" style={{ color: 'var(--ink-3)' }}>
+                              <span className="font-mono-num inline-flex items-center gap-0.5 font-semibold">
+                                <Flame className="h-3 w-3" />
+                                {fat.temp}
+                              </span>
+                              <span>·</span>
+                              <span>{fat.where}</span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Rules */}
+                <div>
+                  <div className="mb-2 text-[11px] font-bold tracking-[0.06em] uppercase" style={{ color: 'var(--accent)' }}>
+                    Rules
+                  </div>
+                  <ul className="m-0 grid list-none grid-cols-1 gap-1.5 p-0 sm:grid-cols-2">
+                    {CLEAN_FAT_RULES.map(rule => (
+                      <li
+                        key={rule.title}
+                        className="rounded-xl px-3 py-2 text-[12.5px] leading-snug"
+                        style={{ background: 'var(--surface-muted)', color: 'var(--ink-2)' }}
+                      >
+                        <span className="font-semibold" style={{ color: 'var(--ink)' }}>
+                          {rule.title}:
+                        </span>{' '}
+                        {rule.detail}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Source */}
+                <p className="m-0 text-[11.5px] leading-relaxed" style={{ color: 'var(--ink-3)' }}>
+                  Adapted from the Bree&apos;osh bakery kitchen standard, Santa Barbara (Nov 27, 2026) — vegetarian kitchen: beef tallow replaced with refined avocado oil.
+                </p>
+              </div>
+            )}
+          </section>
+        );
+      })()}
 
       {/* Collapsible Add Custom Ingredient Form */}
       {addOpen && (
