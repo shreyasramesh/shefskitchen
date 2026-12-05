@@ -126,18 +126,6 @@ export const PlanView: React.FC<PlanViewProps> = ({ settings, onUpdateSettings, 
           </div>
         </Panel>
       </div>
-
-      <Panel title="How weeks are built">
-        <ul className="m-0 grid gap-2 p-0 text-[13.5px] leading-relaxed sm:grid-cols-2" style={{ color: 'var(--ink-2)', listStyle: 'none' }}>
-          <li>
-            <b style={{ color: 'var(--ink)' }}>Clean fats only</b> — ghee, olive oil, butter and refined avocado oil. No seed oils.
-          </li>
-          <li>
-            <b style={{ color: 'var(--ink)' }}>Where groceries come from</b> — Trader Joe's / Target in person, Jai Ho &amp; Sprouts via
-            Instacart, Whole Foods as a last resort.
-          </li>
-        </ul>
-      </Panel>
     </PageFrame>
   );
 };
