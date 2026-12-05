@@ -45,7 +45,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: -6 }}
             transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-            className="w-full max-w-[540px] overflow-hidden rounded-2xl"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Search recipes"
+            className="w-full max-w-[560px] overflow-hidden rounded-2xl"
             style={{
               background: 'var(--surface-raised)',
               color: 'var(--ink)',
@@ -61,7 +64,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                 <Command.Input
                   autoFocus
                   placeholder="Search dishes, desserts, cocktails…"
-                  className="w-full border-0 bg-transparent text-[16px] outline-none"
+                  className="w-full border-0 bg-transparent text-[16px] outline-none focus-visible:outline-none"
                   style={{ color: 'var(--ink)' }}
                 />
                 <button
@@ -73,7 +76,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                 </button>
               </div>
 
-              <Command.List className="max-h-[360px] overflow-y-auto p-2">
+              <Command.List className="max-h-[min(420px,60vh)] scroll-py-2 overflow-y-auto p-2">
                 <Command.Empty className="p-6 text-center text-[13.5px]" style={{ color: 'var(--ink-3)' }}>
                   No matching recipes.
                 </Command.Empty>
@@ -101,6 +104,16 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   );
                 })}
               </Command.List>
+              <div
+                className="flex items-center justify-between gap-3 border-t px-4 py-2.5 text-[12px]"
+                style={{ borderColor: 'var(--hairline)', color: 'var(--ink-3)' }}
+              >
+                <span>{recipes.length} recipes</span>
+                <span className="flex items-center gap-3">
+                  <span><kbd className="font-sans">↑↓</kbd> to move</span>
+                  <span><kbd className="font-sans">↵</kbd> to open</span>
+                </span>
+              </div>
             </Command>
           </motion.div>
         </motion.div>

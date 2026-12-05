@@ -193,6 +193,25 @@ export function getWeekDateLabel(offset: number): string {
   return `${fmt(mon)} – ${fmt(sun)}`;
 }
 
+/** ISO date (YYYY-MM-DD) of the Monday for a week offset relative to today */
+export function getWeekMonday(offset: number): string {
+  const now = new Date();
+  const day = now.getDay();
+  const mon = new Date(now);
+  mon.setDate(now.getDate() + (day === 0 ? -6 : 1 - day) + offset * 7);
+  return `${mon.getFullYear()}-${String(mon.getMonth() + 1).padStart(2, '0')}-${String(mon.getDate()).padStart(2, '0')}`;
+}
+
+/** Deterministic string hash -> [0, 1) */
+function hashUnit(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0) / 4294967296;
+}
+
 export function generateWeekPlan(
   recipes: Recipe[],
   settings: PlanSettings,
@@ -216,12 +235,12 @@ export function generateWeekPlan(
     if (settings.cheapestMode) {
       copy.sort((a, b) => enrichRecipe(a).costPerServing - enrichRecipe(b).costPerServing);
     } else {
-      // Shuffle with rating boost
-      copy.sort((a, b) => {
-        const ra = ratings[a.slug] === 'up' ? -0.35 : 0;
-        const rb = ratings[b.slug] === 'up' ? -0.35 : 0;
-        return (Math.random() + ra) - (Math.random() + rb);
-      });
+      // Stable per-week shuffle with rating boost. A fresh plan for the same week is always identical
+      // (so reloads don't reshuffle); an explicit rebuild (existing passed) gets a new random seed.
+      const seed = existing ? `${Math.random()}` : `${getWeekMonday(weekOffset)}`;
+      const key = (slug: string) => hashUnit(`${seed}:${slug}`) + (ratings[slug] === 'up' ? -0.35 : 0);
+      const keys = new Map(copy.map(r => [r.slug, key(r.slug)]));
+      copy.sort((a, b) => keys.get(a.slug)! - keys.get(b.slug)!);
     }
     return copy;
   };
@@ -340,32 +359,52 @@ export function buildWeeklyGroceries(
         if (l.h) return;
         // Clean ingredient core name for deduplication
         const cleaned = l.t
-          .replace(/^(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)(?:\s*[–-]\s*\d+(?:\.\d+)?)?\s*(?:(?:tbsp|tsp|cups?|kg|ml|oz|cloves?|slices?|pieces?|pinch(?:es)?|handfuls?|sprigs?|cans?|bags?|stalks?|bunch(?:es)?|inch(?:es)?|g|l)\b\s*)?(?:\(\d+\s*g\)\s*)?(?:(?:medium|large|small|fresh|ripe)\b\s*)?/i, '')
-          .split(',')[0]
+          .replace(/[^\u0000-\u024F\u2010-\u2027\u00BC-\u00BE\u2150-\u215E]+/g, ' ') // drop non-Latin script (e.g. Hindi glosses)
+          .replace(/\([^)]*\)?/g, ' ') // parentheticals, including unclosed ones
+          .replace(/^\s*(?:juice of|zest of)\s+/i, 'lemon-juice-marker ')
+          .replace(/^(\d+\s+\d+\/\d+|\d+\/\d+|[\u00BC-\u00BE\u2150-\u215E]|\d+(?:\.\d+)?\s*[\u00BC-\u00BE\u2150-\u215E]?)(?:\s*[–-]\s*\d+(?:\.\d+)?)?\s*(?:(?:tbsp|tsp|cups?|kg|ml|oz|cloves?|slices?|pieces?|pinch(?:es)?|handfuls?|sprigs?|cans?|bags?|stalks?|bunch(?:es)?|inch(?:es)?|gms?|grams?|g|l)\b\s*)?(?:(?:of)\b\s*)?(?:(?:medium|large|small|fresh|ripe)\b\s*)?/i, '')
+          .replace(/^(?:a few|a couple of|a little|an|a|one|some|few|big|large|small|generous)\s+(?:(?:big|large|small|generous)\s+)?(?:handfuls?|pinch(?:es)?|piece|pieces|sprinkles?|dash(?:es)?|splash|knob|bunch|sprigs?)?\s*(?:of\s+)?/i, '')
+          .split(/,| and | or | \+ | — |:| & /)[0]
+          .replace(/^(?:about|approx\.?|more|extra|slit|squeeze of|a squeeze of|each of|each)\s+/i, '')
+          .replace(/^[×x]\s*\d+\s*(?:g|ml)\s*(?:cans?\s+)?/i, '')
+          .replace(/^(\d+\/\d+|\d+)\s*(?:cups?|tbsp|tsp)\s+/i, '')
+          .replace(/\s+/g, ' ')
           .trim();
         if (!cleaned || cleaned.length < 2) return;
+        if (/^lemon-juice-marker/.test(cleaned)) {
+          // "Juice of 1/2 lemon" / "Juice of 1–2 lemons" -> Lemons
+          addItem('Lemons', 'lemons', l.t);
+          return;
+        }
         const norm = cleaned.toLowerCase();
-        if (/^water\b|^salt\b|to taste|as required/.test(norm)) return;
+        if (/^(?:hot |cold |warm |boiling )?water\b|^ice\b|^salt\b|^optional\b|to taste|as required|see the .* page/.test(norm)) return;
+        if (/\bwater$/.test(norm) && norm.split(' ').length <= 4) return;
+        const display = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+        // Merge simple plurals ("green chillies" + "green chilli", "lemons" + "lemon")
+        const key = norm.replace(/(?:ies|es|s)$/, m => (m === 'ies' ? 'i' : ''));
+        addItem(display, key, l.t);
+      });
 
-        const id = `auto-${norm.replace(/[^a-z0-9]+/g, '-')}`;
+      function addItem(display: string, key: string, sourceLine: string) {
+        const norm = display.toLowerCase();
+        const id = `auto-${key.replace(/[^a-z0-9]+/g, '-')}`;
         const inPantry = pantryStocked.some(p => norm.includes(p) || p.includes(norm));
-
         const existing = map.get(id);
         if (existing) {
           existing.count += 1;
-          if (!existing.recipes.includes(r.title)) existing.recipes.push(r.title);
+          if (!existing.recipes.includes(r!.title)) existing.recipes.push(r!.title);
         } else {
           map.set(id, {
             id,
-            name: cleaned.charAt(0).toUpperCase() + cleaned.slice(1),
+            name: display,
             count: 1,
-            recipes: [r.title],
-            channel: channelOverrides[id] || routeIngredientChannel(l.t),
+            recipes: [r!.title],
+            channel: channelOverrides[id] || routeIngredientChannel(sourceLine),
             checked: checkedIds.has(id),
             inPantry,
           });
         }
-      });
+      }
     });
   });
 

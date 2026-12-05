@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
-import { Search, X } from 'lucide-react';
+import { RefreshCw, Search, X } from 'lucide-react';
+import { PageFrame, PageHeader } from './ui';
 import type { Recipe, RecipeProgress } from '../types/recipe';
 import { AirbnbCategoryBar, collectionToIcon3D } from './AirbnbIcons3D';
 import { AirbnbRecipeCard, AirbnbRecipeShelf } from './AirbnbRecipeShelf';
@@ -10,11 +11,17 @@ interface LibraryViewProps {
   collections: string[];
   selectedCollection: string;
   onSelectCollection: (col: string) => void;
+  /** Controlled search query (synced to ?q= in the URL) */
+  query?: string;
+  onQueryChange?: (q: string) => void;
+  onSyncNotion?: () => void;
+  cartSlugs?: Set<string>;
+  onToggleCart?: (slug: string) => void;
+  /** Recipes you added (app, video, Notion) — newest first, shown as the first shelf */
+  recentlyAdded?: Recipe[];
+  notionSyncing?: boolean;
   progressMap: Record<string, RecipeProgress>;
-  todayList: string[];
-  ratings?: Record<string, 'up' | 'down'>;
   onOpenRecipe: (slug: string) => void;
-  onToggleToday: (slug: string) => void;
 }
 
 export const LibraryView: React.FC<LibraryViewProps> = ({
@@ -22,13 +29,18 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   collections,
   selectedCollection,
   onSelectCollection,
-  todayList,
-  ratings = {},
+  query: controlledQuery,
+  onQueryChange,
+  onSyncNotion,
+  cartSlugs,
+  onToggleCart,
+  recentlyAdded = [],
+  notionSyncing,
   onOpenRecipe,
-  onToggleToday,
 }) => {
-  const [query, setQuery] = useState('');
-  const savedSet = useMemo(() => new Set(todayList), [todayList]);
+  const [localQuery, setLocalQuery] = useState('');
+  const query = controlledQuery ?? localQuery;
+  const setQuery = (q: string) => (onQueryChange ? onQueryChange(q) : setLocalQuery(q));
 
   const categoryItems = useMemo(
     () => [
@@ -73,53 +85,60 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   const showCarousels = selectedCollection === 'All' && !query.trim();
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-      className="mx-auto max-w-[1220px] space-y-6"
-    >
-      {/* Header + Search */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1
-            className="font-display m-0 text-[32px] leading-[1.06] font-semibold tracking-[-0.028em] sm:text-[36px]"
-            style={{ color: 'var(--ink)' }}
-          >
-            {selectedCollection === 'All' ? 'Shrey the Cook' : selectedCollection}
-          </h1>
-          <p className="mt-1.5 mb-0 text-[14px]" style={{ color: 'var(--ink-2)' }}>
-            {filtered.length} {filtered.length === 1 ? 'recipe' : 'recipes'} across {collections.length} Notion collections
-          </p>
-        </div>
-
-        <div
-          className="relative flex w-full items-center border-b pb-1.5 sm:w-[290px]"
-          style={{ borderColor: 'var(--hairline-strong)' }}
-        >
-          <Search className="h-4 w-4 shrink-0" style={{ color: 'var(--ink-3)' }} />
-          <input
-            type="text"
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            placeholder="Filter by dish or ingredient…"
-            aria-label="Filter recipes"
-            className="w-full border-0 bg-transparent px-2.5 py-1 text-[14.5px] outline-none"
-            style={{ color: 'var(--ink)' }}
-          />
-          {query && (
+    <PageFrame>
+      <PageHeader
+        title={selectedCollection === 'All' ? 'Library' : selectedCollection}
+        subtitle={
+          query.trim()
+            ? `${filtered.length} ${filtered.length === 1 ? 'recipe matches' : 'recipes match'} “${query.trim()}”`
+            : selectedCollection === 'All'
+            ? `${filtered.length} recipes across ${collections.length} collections`
+            : `${filtered.length} ${filtered.length === 1 ? 'recipe' : 'recipes'}`
+        }
+        actions={
+          <>
+          {onSyncNotion && (
             <button
-              onClick={() => setQuery('')}
-              aria-label="Clear filter"
-              className="grid h-6 w-6 cursor-pointer place-items-center rounded-full border-0 bg-transparent"
-              style={{ color: 'var(--ink-3)' }}
+              type="button"
+              onClick={onSyncNotion}
+              disabled={notionSyncing}
+              title="Pull new and edited recipes from your Notion cookbook"
+              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold disabled:cursor-wait disabled:opacity-70"
+              style={{ borderColor: 'var(--hairline-strong)', background: 'var(--surface-raised)', color: 'var(--ink)' }}
             >
-              <X className="h-3.5 w-3.5" />
+              <RefreshCw className={`h-4 w-4 ${notionSyncing ? 'animate-spin' : ''}`} />
+              {notionSyncing ? 'Syncing…' : 'Sync Notion'}
             </button>
           )}
-        </div>
-      </div>
+          <div
+            className="relative flex min-h-[40px] w-full items-center rounded-full border px-3.5 sm:w-[300px]"
+            style={{ borderColor: 'var(--hairline-strong)', background: 'var(--surface-raised)' }}
+          >
+            <Search className="h-4 w-4 shrink-0" style={{ color: 'var(--ink-3)' }} />
+            <input
+              type="search"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              placeholder="Search recipes…"
+              aria-label="Search recipes"
+              className="w-full border-0 bg-transparent px-2.5 py-1.5 text-[14.5px] outline-none"
+              style={{ color: 'var(--ink)' }}
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                aria-label="Clear search"
+                className="grid h-7 w-7 cursor-pointer place-items-center rounded-full border-0 bg-transparent"
+                style={{ color: 'var(--ink-3)' }}
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+          </>
+        }
+      />
 
       {/* Airbnb 2025 3D Animated Category Icon Strip */}
       <AirbnbCategoryBar
@@ -130,48 +149,65 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
       />
 
       {/* Shelves (All) or Grid (Filtered / Single Collection) */}
-      {grouped.length === 0 ? (
+      {filtered.length === 0 ? (
         <div
           className="rounded-2xl border p-12 text-center"
           style={{ borderColor: 'var(--hairline)', background: 'var(--surface-raised)' }}
         >
           <p className="m-0 text-[15px] font-medium" style={{ color: 'var(--ink-2)' }}>
-            No recipes match &ldquo;{query}&rdquo;.
+            {query.trim() ? <>No recipes match &ldquo;{query}&rdquo;.</> : 'No recipes in this collection yet.'}
           </p>
+          {(query || selectedCollection !== 'All') && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('');
+                onSelectCollection('All');
+              }}
+              className="mt-4 cursor-pointer rounded-full border px-4 py-2 text-[13px] font-semibold"
+              style={{ borderColor: 'var(--hairline-strong)', background: 'transparent', color: 'var(--ink)' }}
+            >
+              Show all recipes
+            </button>
+          )}
         </div>
       ) : showCarousels ? (
         <div className="space-y-9">
+          {recentlyAdded.length > 0 && (
+            <AirbnbRecipeShelf
+              title="Recently added"
+              items={recentlyAdded.map(r => ({ key: `recent-${r.slug}`, recipe: r, badge: r.origin === 'notion' ? 'From Notion' : 'New' }))}
+              onOpenRecipe={onOpenRecipe}
+              cartSlugs={cartSlugs}
+              onToggleCart={onToggleCart}
+            />
+          )}
           {grouped.map(group => (
             <AirbnbRecipeShelf
               key={group.name}
               title={group.name}
               items={group.items.map(r => ({ key: `${group.name}-${r.slug}`, recipe: r }))}
-              savedSlugs={savedSet}
-              ratings={ratings}
               onOpenRecipe={onOpenRecipe}
-              onToggleSave={onToggleToday}
               onSeeAll={() => onSelectCollection(group.name)}
+              cartSlugs={cartSlugs}
+              onToggleCart={onToggleCart}
             />
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
           {filtered.map(r => (
             <AirbnbRecipeCard
               key={r.slug}
               recipe={r}
-              saved={savedSet.has(r.slug)}
-              rating={ratings[r.slug]}
               compactWidth={false}
               onOpen={() => onOpenRecipe(r.slug)}
-              onToggleSave={e => {
-                e.stopPropagation();
-                onToggleToday(r.slug);
-              }}
+              inCart={cartSlugs?.has(r.slug)}
+              onToggleCart={onToggleCart ? () => onToggleCart(r.slug) : undefined}
             />
           ))}
         </div>
       )}
-    </motion.div>
+    </PageFrame>
   );
 };

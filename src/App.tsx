@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react';
 import type { ActiveTimer, AppView, CardMode, Recipe, RecipeProgress, ThemeId } from './types/recipe';
 import { CRAFT_COCKTAILS } from './data/cocktails';
-import { sound } from './lib/audio';
+import { installTapFeedback, sound } from './lib/audio';
 import {
   getBlockingDownstreamLabel,
   getPriorCells,
@@ -13,19 +13,11 @@ import {
   sanitizeDoneIndices,
 } from './lib/flowchart';
 import { parseBaseServings } from './lib/scaling';
-import {
-  buildWeeklyGroceries,
-  DayKey,
-  DEFAULT_PANTRY,
-  DEFAULT_PLAN_SETTINGS,
-  generateWeekPlan,
-  GroceryItem,
-  PantryItem,
-  PlanSettings,
-  SlotStatus,
-  StoreChannel,
-  WeekPlan,
-} from './lib/planner';
+import { DayKey, DEFAULT_PLAN_SETTINGS, generateWeekPlan, PlanSettings, SlotStatus, WeekPlan } from './lib/planner';
+import { buildCartGroceries, buildCatalog, canonicalName, DEFAULT_STOCKED, type Aisle } from './lib/ingredients';
+import { buildPath, currentUrl, findCollectionBySlug, parseRoute, slugify } from './lib/routes';
+import { YFL_CHANNEL, YFL_VIDEOS } from './data/yflVideos';
+import type { Route } from './lib/routes';
 import { classifyAction } from './components/Icons';
 import { Sidebar } from './components/Sidebar';
 import { HomeView } from './components/HomeView';
@@ -36,9 +28,24 @@ import { KitchenView } from './components/KitchenView';
 import { PlanView } from './components/PlanView';
 import { TimerDock } from './components/TimerDock';
 import { CommandPalette } from './components/CommandPalette';
-import { AddFromVideoModal } from './components/AddFromVideoModal';
+import { AddRecipeModal } from './components/AddRecipeModal';
+import { deleteRecipeFromCloud, fetchCloudRecipes, getPasscode, PasscodeError, saveRecipeToCloud, setPasscode, syncFromNotion } from './lib/videoImport';
 
 const LS_KEY = 'yesschef-full-v1';
+const NO_RATINGS: Record<string, 'up' | 'down'> = {};
+
+/**
+ * Read saved state once, at module load. Reading inside the mount effect is unsafe: React StrictMode
+ * runs effects twice in dev, and the persist effect's first write (still-default state) would be
+ * read back by the second pass — wiping saved recipes and settings on every reload.
+ */
+const PERSISTED_STATE = (() => {
+  try {
+    return JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+  } catch {
+    return null;
+  }
+})();
 const THEMES: ThemeId[] = ['atelier', 'hairline', 'hearth'];
 const THEME_COLORS: Record<ThemeId, string> = {
   atelier: '#FFFFFF',
@@ -82,27 +89,41 @@ export const App: React.FC = () => {
   const [recipes, setRecipes] = useState<Recipe[]>(CRAFT_COCKTAILS);
   const [customRecipes, setCustomRecipes] = useState<Recipe[]>([]);
   const [collections, setCollections] = useState<string[]>(['Cocktails & Drinks']);
-  const [view, setView] = useState<AppView>('home');
+  // Initial state comes from the URL so deep links (/recipe/:slug, /library/:collection, …) work on first paint
+  const [initialRoute] = useState(() => parseRoute(window.location.pathname, window.location.search));
+  const [view, setView] = useState<AppView>(initialRoute.route.view);
   const [selectedCollection, setSelectedCollection] = useState<string>('All');
-  const [activeSlug, setActiveSlug] = useState<string>('maharashtrian-baingan');
-  const [todayList, setTodayList] = useState<string[]>([]);
+  const [activeSlug, setActiveSlug] = useState<string>(initialRoute.route.slug ?? 'maharashtrian-baingan');
+  const [libraryQuery, setLibraryQuery] = useState<string>(initialRoute.route.q);
+  const [recipesLoaded, setRecipesLoaded] = useState(false);
+  /** Collection slug from the URL waiting for collections to load */
+  const pendingCollectionRef = useRef<string | null>(initialRoute.route.collection);
+  /** Cook/Shop mode from the URL waiting for the recipe to load */
+  const pendingModeRef = useRef<{ slug: string; mode: CardMode } | null>(
+    initialRoute.route.slug ? { slug: initialRoute.route.slug, mode: initialRoute.route.mode } : null
+  );
   const [progressMap, setProgressMap] = useState<Record<string, RecipeProgress>>({});
-  const [ratings, setRatings] = useState<Record<string, 'up' | 'down'>>({});
+  // Ratings/likes were removed from the UI; the planner still accepts a ratings map
+  const ratings = NO_RATINGS;
   const [settings, setSettings] = useState<PlanSettings>(DEFAULT_PLAN_SETTINGS);
-  const [weekOffset, setWeekOffset] = useState<number>(0);
+  const [weekOffset, setWeekOffset] = useState<number>(initialRoute.route.week);
   const [weekPlans, setWeekPlans] = useState<Record<number, WeekPlan>>({});
-  const [pantry, setPantry] = useState<PantryItem[]>(DEFAULT_PANTRY);
-  const [manualGroceries, setManualGroceries] = useState<GroceryItem[]>([
-    { id: 'man-croissant', name: 'Pistachio croissant', count: 1, recipes: [], channel: 'tj-target', checked: false, manual: true },
-  ]);
+  /** Recipes added to the shopping cart (slugs) */
+  const [cart, setCart] = useState<string[]>([]);
+  /** Kitchen inventory: canonical ingredient key -> on hand */
+  const [kitchenStock, setKitchenStock] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(DEFAULT_STOCKED.map(k => [k, true]))
+  );
+  /** Ingredients the cook added to the Kitchen that no recipe uses */
+  const [kitchenExtras, setKitchenExtras] = useState<Array<{ key: string; name: string; aisle: Aisle }>>([]);
+  const [manualGroceries, setManualGroceries] = useState<Array<{ id: string; name: string }>>([]);
   const [checkedGroceryIds, setCheckedGroceryIds] = useState<string[]>([]);
-  const [channelOverrides, setChannelOverrides] = useState<Record<string, StoreChannel>>({});
   const [timers, setTimers] = useState<ActiveTimer[]>([]);
   const [theme, setTheme] = useState<ThemeId>('atelier');
   const [soundOn, setSoundOn] = useState<boolean>(true);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
-  const [cmdOpen, setCmdOpen] = useState<boolean>(false);
-  const [videoModalOpen, setVideoModalOpen] = useState<boolean>(false);
+  const [cmdOpen, setCmdOpen] = useState<boolean>(initialRoute.route.modal === 'search');
+  const [videoModalOpen, setVideoModalOpen] = useState<boolean>(initialRoute.route.modal === 'add');
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -112,22 +133,31 @@ export const App: React.FC = () => {
     toastTimerRef.current = window.setTimeout(() => setToast(null), 2400);
   }, []);
 
+  // Tap sound + vibration on every button, and unlock audio on the first touch (mobile browsers)
+  useEffect(() => installTapFeedback(), []);
+
   // Load persisted state
   useEffect(() => {
     try {
-      const raw = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+      const raw = PERSISTED_STATE;
       if (raw) {
-        if (Array.isArray(raw.todayList)) setTodayList(raw.todayList);
-        if (raw.activeSlug) setActiveSlug(raw.activeSlug);
+        // A recipe in the URL wins over the last-opened recipe
+        if (raw.activeSlug && !initialRoute.route.slug) setActiveSlug(raw.activeSlug);
         if (raw.theme && THEMES.includes(raw.theme)) setTheme(raw.theme);
         if (raw.progressMap) setProgressMap(raw.progressMap);
-        if (raw.ratings) setRatings(raw.ratings);
         if (raw.settings) setSettings({ ...DEFAULT_PLAN_SETTINGS, ...raw.settings });
         if (raw.weekPlans) setWeekPlans(raw.weekPlans);
-        if (Array.isArray(raw.pantry)) setPantry(raw.pantry);
-        if (Array.isArray(raw.manualGroceries)) setManualGroceries(raw.manualGroceries);
+        if (Array.isArray(raw.cart)) setCart(raw.cart);
+        if (raw.kitchenStock && typeof raw.kitchenStock === 'object') setKitchenStock(raw.kitchenStock);
+        if (Array.isArray(raw.kitchenExtras)) setKitchenExtras(raw.kitchenExtras);
+        // Older saves stored store-channel grocery items; only keep the hand-added ones
+        if (Array.isArray(raw.manualGroceries))
+          setManualGroceries(
+            raw.manualGroceries
+              .filter((m: { id?: string; name?: string }) => m?.name && m.id !== 'man-croissant')
+              .map((m: { id: string; name: string }) => ({ id: m.id, name: m.name }))
+          );
         if (Array.isArray(raw.checkedGroceryIds)) setCheckedGroceryIds(raw.checkedGroceryIds);
-        if (raw.channelOverrides) setChannelOverrides(raw.channelOverrides);
         if (Array.isArray(raw.customRecipes)) setCustomRecipes(raw.customRecipes);
       }
     } catch {
@@ -145,24 +175,23 @@ export const App: React.FC = () => {
       localStorage.setItem(
         LS_KEY,
         JSON.stringify({
-          todayList,
           activeSlug,
           theme,
           progressMap,
-          ratings,
           settings,
           weekPlans,
-          pantry,
+          cart,
+          kitchenStock,
+          kitchenExtras,
           manualGroceries,
           checkedGroceryIds,
-          channelOverrides,
           customRecipes,
         })
       );
     } catch {
       // ignore
     }
-  }, [todayList, activeSlug, theme, progressMap, ratings, settings, weekPlans, pantry, manualGroceries, checkedGroceryIds, channelOverrides, customRecipes]);
+  }, [activeSlug, theme, progressMap, settings, weekPlans, cart, kitchenStock, kitchenExtras, manualGroceries, checkedGroceryIds, customRecipes]);
 
   // Load all 134 Notion recipes
   useEffect(() => {
@@ -178,13 +207,158 @@ export const App: React.FC = () => {
           const colSet = new Set(data.collections || []);
           colSet.add('Cocktails & Drinks');
           setCollections([...colSet]);
-          setActiveSlug(prev => (combined.some(r => r.slug === prev) ? prev : combined[0].slug));
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setRecipesLoaded(true));
   }, []);
 
-  const allRecipes = useMemo(() => [...customRecipes, ...recipes], [customRecipes, recipes]);
+  const allRecipes = useMemo(
+    () =>
+      // Cloud recipes override built-ins with the same slug (e.g. a built-in recipe edited in Notion)
+      [...customRecipes, ...recipes.filter(r => !customRecipes.some(c => c.slug === r.slug))].map(r => {
+        // Link recipes to their Your Food Lab video (photo + embedded video on the recipe page)
+        const yfl = YFL_VIDEOS[r.slug];
+        if (r.source || !yfl) return r;
+        return {
+          ...r,
+          source: {
+            type: 'youtube' as const,
+            videoId: yfl.videoId,
+            url: `https://www.youtube.com/watch?v=${yfl.videoId}`,
+            title: yfl.title,
+            channel: YFL_CHANNEL.name,
+            thumbnail: `https://i.ytimg.com/vi/${yfl.videoId}/maxresdefault.jpg`,
+            isShort: false,
+            importedAt: '',
+          },
+        };
+      }),
+    [customRecipes, recipes]
+  );
+
+  const existingSlugs = useMemo(() => new Set(allRecipes.map(r => r.slug)), [allRecipes]);
+
+  /* ---------- Cloud library sync (Vercel Blob via /api/recipes) ---------- */
+  const [cloudReady, setCloudReady] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    fetchCloudRecipes()
+      .then(async cloud => {
+        if (cancelled) return;
+        const cloudSlugs = new Set(cloud.map(r => r.slug));
+        // Recipes added before cloud sync existed (or while offline) live only in this browser — upload them
+        const localOnly = (PERSISTED_STATE?.customRecipes ?? []).filter(
+          (r: Recipe) => r && !cloudSlugs.has(r.slug) && !r.cloud
+        ) as Recipe[];
+        const uploaded: Recipe[] = [];
+        if (localOnly.length && getPasscode()) {
+          for (const r of localOnly) {
+            try {
+              uploaded.push(await saveRecipeToCloud(r));
+            } catch {
+              /* keep it local; we'll try again next load */
+            }
+          }
+        }
+        const uploadedSlugs = new Set(uploaded.map(r => r.slug));
+        setCustomRecipes([...cloud, ...uploaded, ...localOnly.filter(r => !uploadedSlugs.has(r.slug))]);
+        setCloudReady(true);
+      })
+      .catch(() => setCloudReady(true)); // offline / API down: keep the local copy
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  /* ---------- Notion sync ---------- */
+  const [notionSyncing, setNotionSyncing] = useState(false);
+  const runNotionSync = useCallback(
+    async (manual: boolean) => {
+      if (notionSyncing) return;
+      if (!manual && !getPasscode()) return;
+      setNotionSyncing(true);
+      try {
+        let res;
+        try {
+          res = await syncFromNotion();
+        } catch (e) {
+          if (e instanceof PasscodeError && manual) {
+            const code = window.prompt('Enter your YessChef passcode to sync from Notion');
+            if (!code) return;
+            setPasscode(code);
+            res = await syncFromNotion();
+          } else throw e;
+        }
+        try {
+          localStorage.setItem('yesschef-notion-sync-at', String(Date.now()));
+        } catch {
+          /* ignore */
+        }
+        const cloud = await fetchCloudRecipes();
+        const cloudSlugs = new Set(cloud.map(r => r.slug));
+        setCustomRecipes(prev => [...cloud, ...prev.filter(r => !r.cloud && !cloudSlugs.has(r.slug))]);
+        const names = (l: string[]) => (l.length > 3 ? `${l.slice(0, 3).join(', ')} +${l.length - 3}` : l.join(', '));
+        const parts = [
+          res.added.length ? `added ${names(res.added)}` : '',
+          res.updated.length ? `updated ${names(res.updated)}` : '',
+          res.pending.length ? `${res.pending.length} more next time` : '',
+        ].filter(Boolean);
+        if (manual || parts.length) showToast(parts.length ? `Notion: ${parts.join(' · ')}` : 'Notion: everything is up to date');
+        // Show where they went: new recipes sit in the "Recently added" shelf at the top of the Library
+        if (manual && (res.added.length || res.updated.length)) {
+          setSelectedCollection('All');
+          setLibraryQuery('');
+          setView('library');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      } catch (e) {
+        if (manual) showToast(e instanceof Error ? `Notion sync failed: ${e.message}` : 'Notion sync failed');
+      } finally {
+        setNotionSyncing(false);
+      }
+    },
+    [notionSyncing, showToast]
+  );
+  // Quietly check Notion when the app opens (at most once an hour, only on devices with the passcode)
+  useEffect(() => {
+    if (!cloudReady) return;
+    const last = Number(localStorage.getItem('yesschef-notion-sync-at') || 0);
+    if (Date.now() - last > 60 * 60 * 1000) void runNotionSync(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cloudReady]);
+
+  const deleteCustomRecipe = useCallback(
+    async (recipe: Recipe) => {
+      if (!window.confirm(`Delete "${recipe.title}" from your library? This can't be undone.`)) return;
+      const run = async () => {
+        if (recipe.cloud) await deleteRecipeFromCloud(recipe.slug);
+      };
+      try {
+        await run();
+      } catch (e) {
+        if (e instanceof PasscodeError) {
+          const code = window.prompt('Enter your YessChef passcode to delete this recipe');
+          if (!code) return;
+          setPasscode(code);
+          try {
+            await run();
+          } catch (err) {
+            showToast(err instanceof Error ? err.message : 'Could not delete');
+            return;
+          }
+        } else {
+          showToast(e instanceof Error ? e.message : 'Could not delete');
+          return;
+        }
+      }
+      setCustomRecipes(prev => prev.filter(r => r.slug !== recipe.slug));
+      setView('library');
+      showToast(`Deleted "${recipe.title}"`);
+    },
+    [showToast]
+  );
+  const customSlugs = useMemo(() => new Set(customRecipes.map(r => r.slug)), [customRecipes]);
 
   const bySlug = useMemo(() => {
     const map: Record<string, Recipe> = {};
@@ -210,14 +384,37 @@ export const App: React.FC = () => {
     return weekPlans[weekOffset] || generateWeekPlan(allRecipes, settings, ratings, weekOffset);
   }, [weekPlans, weekOffset, allRecipes, settings, ratings]);
 
-  const weeklyGroceries = useMemo(
-    () => buildWeeklyGroceries(currentPlan, bySlug, pantry, manualGroceries, new Set(checkedGroceryIds), channelOverrides),
-    [currentPlan, bySlug, pantry, manualGroceries, checkedGroceryIds, channelOverrides]
-  );
-
+  /* ---------- Cart → Groceries, Kitchen catalog ---------- */
+  const inKitchen = useCallback((key: string) => !!kitchenStock[key], [kitchenStock]);
+  const groceryItems = useMemo(() => buildCartGroceries(cart, bySlug, manualGroceries), [cart, bySlug, manualGroceries]);
+  const checkedSet = useMemo(() => new Set(checkedGroceryIds), [checkedGroceryIds]);
   const groceryRemaining = useMemo(
-    () => weeklyGroceries.filter(i => !i.checked && (!i.inPantry || i.manual)).length,
-    [weeklyGroceries]
+    () => groceryItems.filter(i => !checkedSet.has(i.key) && (i.manual || !inKitchen(i.key))).length,
+    [groceryItems, checkedSet, inKitchen]
+  );
+  const catalog = useMemo(() => {
+    const base = buildCatalog(allRecipes);
+    const keys = new Set(base.map(c => c.key));
+    return [...base, ...kitchenExtras.filter(e => !keys.has(e.key)).map(e => ({ ...e, uses: 0 }))].sort((a, b) =>
+      a.name.localeCompare(b.name)
+    );
+  }, [allRecipes, kitchenExtras]);
+  const cartSet = useMemo(() => new Set(cart), [cart]);
+  const weekDinnerSlugs = useMemo(
+    () =>
+      [...new Set(currentPlan.days.map(d => d.slots.dinner).filter(s => s.recipeSlug && s.status !== 'eat-out' && s.status !== 'away').map(s => s.recipeSlug!))],
+    [currentPlan]
+  );
+  const toggleCart = useCallback(
+    (slug: string) => {
+      const recipe = bySlug[slug];
+      setCart(prev => {
+        const has = prev.includes(slug);
+        showToast(has ? `Removed ${recipe?.title ?? 'recipe'} from cart` : `Added ${recipe?.title ?? 'recipe'} to cart`);
+        return has ? prev.filter(s => s !== slug) : [...prev, slug];
+      });
+    },
+    [bySlug, showToast]
   );
 
   // ⌘K shortcut
@@ -456,8 +653,132 @@ export const App: React.FC = () => {
     return map;
   }, [timers, activeRecipe?.slug]);
 
+  /* ===================== URL routing ===================== */
+
+  // Apply a parsed route to app state (used for back/forward navigation)
+  const applyRoute = useCallback(
+    (route: Route) => {
+      setView(route.view);
+      setCmdOpen(route.modal === 'search');
+      setVideoModalOpen(route.modal === 'add');
+      if (route.view === 'home') setWeekOffset(route.week);
+      if (route.view === 'library') {
+        setLibraryQuery(route.q);
+        if (!route.collection) {
+          pendingCollectionRef.current = null;
+          setSelectedCollection('All');
+        } else {
+          const name = findCollectionBySlug(collections, route.collection);
+          if (name) {
+            pendingCollectionRef.current = null;
+            setSelectedCollection(name);
+          } else {
+            pendingCollectionRef.current = route.collection;
+          }
+        }
+      }
+      if (route.view === 'cook' && route.slug) {
+        setActiveSlug(route.slug);
+        pendingModeRef.current = { slug: route.slug, mode: route.mode };
+      }
+    },
+    [collections]
+  );
+
+  // Unknown URL on first load
+  useEffect(() => {
+    if (initialRoute.notFound) showToast('Page not found — showing Home');
+  }, [initialRoute.notFound, showToast]);
+
+  // Back / forward buttons
+  useEffect(() => {
+    const onPop = () => applyRoute(parseRoute(window.location.pathname, window.location.search).route);
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [applyRoute]);
+
+  // Resolve a collection slug from the URL once collections are known
+  useEffect(() => {
+    const pending = pendingCollectionRef.current;
+    if (!pending) return;
+    const name = findCollectionBySlug(collections, pending);
+    if (name) {
+      pendingCollectionRef.current = null;
+      setSelectedCollection(name);
+      setRouteTick(t => t + 1);
+    } else if (recipesLoaded) {
+      pendingCollectionRef.current = null;
+      setSelectedCollection('All');
+      setRouteTick(t => t + 1);
+      showToast('Collection not found');
+    }
+  }, [collections, recipesLoaded, showToast]);
+
+  // Recipe from the URL that doesn't exist
+  const activeSlugMissing = view === 'cook' && !bySlug[activeSlug];
+  useEffect(() => {
+    if (activeSlugMissing && recipesLoaded && cloudReady) {
+      pendingModeRef.current = null;
+      setView('library');
+      showToast('Recipe not found');
+    }
+  }, [activeSlugMissing, recipesLoaded, cloudReady, showToast]);
+
+  // Keep the URL in sync with app state
+  const routeUrl = buildPath({
+    view,
+    week: weekOffset,
+    collection: selectedCollection === 'All' ? null : slugify(selectedCollection),
+    q: libraryQuery,
+    slug: activeSlug,
+    mode: activeProgress?.mode ?? 'cook',
+    modal: cmdOpen ? 'search' : videoModalOpen ? 'add' : null,
+  });
+  const lastUrlRef = useRef<string | null>(null);
+  const [routeTick, setRouteTick] = useState(0);
+  useEffect(() => {
+    // Wait until URL-provided data has resolved, otherwise we'd overwrite the deep link
+    if (pendingCollectionRef.current || pendingModeRef.current) return;
+    if (view === 'cook' && !bySlug[activeSlug]) return;
+    const prev = lastUrlRef.current;
+    lastUrlRef.current = routeUrl;
+    if (routeUrl === currentUrl()) return;
+    // First write canonicalizes aliases; search typing shouldn't flood history
+    const onlyQueryChanged =
+      prev !== null && prev.split('?')[0] === routeUrl.split('?')[0] && view === 'library';
+    if (prev === null || onlyQueryChanged) window.history.replaceState(null, '', routeUrl);
+    else window.history.pushState(null, '', routeUrl);
+  }, [routeUrl, view, bySlug, activeSlug, routeTick]);
+
+  // Apply Cook/Shop mode from the URL once the recipe is available (declared after the sync effect on purpose)
+  useEffect(() => {
+    const pending = pendingModeRef.current;
+    if (!pending) return;
+    const r = bySlug[pending.slug];
+    if (!r) return;
+    pendingModeRef.current = null;
+    if (getProgress(r).mode !== pending.mode) updateProgress(r, p => ({ ...p, mode: pending.mode }));
+    setRouteTick(t => t + 1);
+  }, [bySlug, activeSlug, getProgress, updateProgress]);
+
+  // Page titles
+  useEffect(() => {
+    const titles: Record<AppView, string> = {
+      home: weekOffset ? `Week ${weekOffset > 0 ? '+' : ''}${weekOffset}` : 'This week',
+      library: selectedCollection === 'All' ? 'Library' : selectedCollection,
+      cook: bySlug[activeSlug]?.title ?? 'Recipe',
+      grocery: 'Groceries',
+      kitchen: 'Kitchen',
+      plan: 'Plan settings',
+    };
+    document.title = `${titles[view]} · YessChef`;
+  }, [view, weekOffset, selectedCollection, bySlug, activeSlug]);
+
+  // Changes when the user moves to a different page (not on in-page filtering), drives the page transition
+  const pageKey = view === 'cook' ? `cook-${activeSlug}` : view;
+
   return (
-    <div className="min-h-dvh md:flex">
+    <div className="min-h-dvh lg:flex">
       <Sidebar
         view={view}
         onViewChange={setView}
@@ -474,7 +795,7 @@ export const App: React.FC = () => {
           const next = !soundOn;
           sound.enabled = next;
           setSoundOn(next);
-          showToast(next ? 'Culinary sound on' : 'Sound muted');
+          showToast(next ? 'Sound & vibration on' : 'Sound & vibration off');
           if (next) sound.stepDone(2);
         }}
         theme={theme}
@@ -485,33 +806,27 @@ export const App: React.FC = () => {
         }}
         onOpenCmd={() => setCmdOpen(true)}
         onOpenAddVideo={() => setVideoModalOpen(true)}
+        hrefForView={v => (v === 'cook' ? buildPath({ view: 'cook', slug: activeSlug }) : buildPath({ view: v }))}
       />
 
-      <main className="min-w-0 flex-1 px-4 pt-6 sm:px-8 sm:pt-8">
-        <div className="mx-auto max-w-[1060px]">
+      <main className="relative min-w-0 flex-1 px-4 pt-6 sm:px-8 sm:pt-8">
+        <div key={`page-${pageKey}`} className="ai-page-enter mx-auto max-w-[1200px]">
           <AnimatePresence mode="wait">
             {view === 'home' && (
               <HomeView
                 key={`home-${weekOffset}`}
+                cartSlugs={cartSet}
+                onToggleCart={toggleCart}
                 plan={currentPlan}
                 settings={settings}
                 recipes={allRecipes}
                 collections={collections}
                 bySlug={bySlug}
-                savedSlugs={todayList}
-                ratings={ratings}
                 onShiftWeek={d => setWeekOffset(w => w + d)}
                 onRebuildWeek={handleRebuildWeek}
                 onSwapSlot={handleSwapSlot}
                 onToggleLock={handleToggleLock}
                 onSetSlotStatus={handleSetSlotStatus}
-                onRate={(slug, rating) => {
-                  setRatings(prev => ({ ...prev, [slug]: prev[slug] === rating ? undefined! : rating }));
-                  showToast(rating === 'up' ? 'Liked — boosted in future weeks' : 'Disliked — hidden from auto-plan');
-                }}
-                onToggleSave={slug => {
-                  setTodayList(prev => (prev.includes(slug) ? prev.filter(s => s !== slug) : [...prev, slug]));
-                }}
                 onOpenRecipe={openRecipe}
                 onJumpToCollection={col => {
                   setSelectedCollection(col);
@@ -530,25 +845,31 @@ export const App: React.FC = () => {
                 collections={collections}
                 selectedCollection={selectedCollection}
                 onSelectCollection={setSelectedCollection}
+                query={libraryQuery}
+                onSyncNotion={() => void runNotionSync(true)}
+                notionSyncing={notionSyncing}
+                cartSlugs={cartSet}
+                onToggleCart={toggleCart}
+                recentlyAdded={[...customRecipes].sort((a, b) => String(b.savedAt || '').localeCompare(String(a.savedAt || '')))}
+                onQueryChange={setLibraryQuery}
                 progressMap={progressMap}
-                todayList={todayList}
-                ratings={ratings}
                 onOpenRecipe={openRecipe}
-                onToggleToday={slug => {
-                  setTodayList(prev => (prev.includes(slug) ? prev.filter(s => s !== slug) : [...prev, slug]));
-                }}
               />
             )}
 
-            {view === 'cook' && activeRecipe && activeProgress && (
+            {view === 'cook' && !bySlug[activeSlug] && (
+              <div key="cook-loading" className="py-24 text-center text-[14px]" style={{ color: 'var(--ink-3)' }}>
+                Loading recipe…
+              </div>
+            )}
+
+            {view === 'cook' && bySlug[activeSlug] && activeRecipe && activeProgress && (
               <RecipeCard
                 key={`cook-${activeRecipe.slug}`}
                 recipe={activeRecipe}
                 progress={activeProgress}
-                pinned={todayList.includes(activeRecipe.slug)}
                 timers={activeRecipeTimers}
                 onBackToLibrary={() => setView('home')}
-                onTogglePin={() => setTodayList(prev => (prev.includes(activeRecipe.slug) ? prev.filter(s => s !== activeRecipe.slug) : [...prev, activeRecipe.slug]))}
                 onModeChange={mode => updateProgress(activeRecipe, p => ({ ...p, mode }))}
                 onServingsChange={nextServ => {
                   sound.hazeScrub(nextServ >= activeProgress.serv ? 'up' : 'down');
@@ -568,6 +889,10 @@ export const App: React.FC = () => {
                   }
                   updateProgress(activeRecipe, p => ({ ...p, shop: [...shopSet] }));
                 }}
+                onDelete={customSlugs.has(activeRecipe.slug) ? () => void deleteCustomRecipe(activeRecipe) : undefined}
+                inCart={cartSet.has(activeRecipe.slug)}
+                onToggleCart={() => toggleCart(activeRecipe.slug)}
+                onGoToCart={() => setView('grocery')}
                 onReset={() => {
                   updateProgress(activeRecipe, p => ({ ...p, done: [], shop: [], streak: 0, pts: 0, prevUnlocked: false }));
                   setTimers(prev => prev.filter(t => t.slug !== activeRecipe.slug));
@@ -583,28 +908,47 @@ export const App: React.FC = () => {
             {view === 'grocery' && (
               <GroceryView
                 key="grocery"
-                items={weeklyGroceries}
-                onToggleCheck={id =>
-                  setCheckedGroceryIds(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]))
+                items={groceryItems}
+                cartRecipes={cart.map(slug => bySlug[slug]).filter(Boolean)}
+                checked={checkedSet}
+                inKitchen={inKitchen}
+                onToggleCheck={key =>
+                  setCheckedGroceryIds(prev => (prev.includes(key) ? prev.filter(x => x !== key) : [...prev, key]))
                 }
-                onAddManual={(name, channel) => {
-                  setManualGroceries(prev => [
-                    ...prev,
-                    { id: `man-${Date.now()}`, name, count: 1, recipes: [], channel, checked: false, manual: true },
-                  ]);
+                onAddManual={name => {
+                  setManualGroceries(prev => [...prev, { id: `man-${Date.now()}`, name }]);
                   showToast(`Added "${name}"`);
                 }}
-                onChangeChannel={(id, channel) => setChannelOverrides(prev => ({ ...prev, [id]: channel }))}
+                onRemoveManual={key =>
+                  setManualGroceries(prev => prev.filter(m => (canonicalName(m.name) || m.name.toLowerCase().trim()) !== key))
+                }
+                onRemoveFromCart={slug => setCart(prev => prev.filter(s => s !== slug))}
+                onOpenRecipe={openRecipe}
+                onClearCart={() => {
+                  setCart([]);
+                  setManualGroceries([]);
+                  setCheckedGroceryIds([]);
+                  showToast('Cart cleared');
+                }}
+                weekDinnerCount={weekDinnerSlugs.length}
+                onAddWeekToCart={() => {
+                  setCart(prev => [...new Set([...prev, ...weekDinnerSlugs])]);
+                  showToast(`Added ${weekDinnerSlugs.length} dinners to cart`);
+                }}
               />
             )}
 
             {view === 'kitchen' && (
               <KitchenView
                 key="kitchen"
-                pantry={pantry}
-                onToggleStock={id => setPantry(prev => prev.map(p => (p.id === id ? { ...p, inStock: !p.inStock } : p)))}
-                onAddPantry={(name, category) => {
-                  setPantry(prev => [...prev, { id: `p-${Date.now()}`, name, category, inStock: true }]);
+                catalog={catalog}
+                inStock={inKitchen}
+                onToggleStock={key => setKitchenStock(prev => ({ ...prev, [key]: !prev[key] }))}
+                onSetMany={(keys, stocked) => setKitchenStock(prev => ({ ...prev, ...Object.fromEntries(keys.map(k => [k, stocked])) }))}
+                onAddItem={(name, aisle) => {
+                  const key = canonicalName(name) || name.toLowerCase().trim();
+                  setKitchenExtras(prev => (prev.some(e => e.key === key) ? prev : [...prev, { key, name, aisle }]));
+                  setKitchenStock(prev => ({ ...prev, [key]: true }));
                   showToast(`Added "${name}" to Kitchen`);
                 }}
               />
@@ -627,14 +971,15 @@ export const App: React.FC = () => {
 
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} recipes={allRecipes} onSelect={openRecipe} />
 
-      <AddFromVideoModal
+      <AddRecipeModal
         open={videoModalOpen}
         collections={collections}
+        existingSlugs={existingSlugs}
         onClose={() => setVideoModalOpen(false)}
-        onApproveRecipe={newRecipe => {
-          setCustomRecipes(prev => [newRecipe, ...prev]);
+        onSaved={newRecipe => {
+          setCustomRecipes(prev => [newRecipe, ...prev.filter(r => r.slug !== newRecipe.slug)]);
           openRecipe(newRecipe.slug);
-          showToast(`Saved "${newRecipe.title}" to Library`);
+          showToast(`Saved "${newRecipe.title}" to ${newRecipe.collections[0] || 'your library'}`);
         }}
       />
 
@@ -671,7 +1016,7 @@ export const App: React.FC = () => {
             transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
             role="status"
             aria-live="polite"
-            className="pointer-events-none fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-xl px-5 py-3 text-[13px] font-semibold md:bottom-6"
+            className="pointer-events-none fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-xl px-5 py-3 text-[13px] font-semibold lg:bottom-6"
             style={{ background: 'var(--ink)', color: 'var(--bg)', boxShadow: 'var(--shadow-card)' }}
           >
             {toast}

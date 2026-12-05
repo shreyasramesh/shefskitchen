@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import {
   BookOpen,
@@ -14,9 +14,11 @@ import {
   Volume2,
   VolumeX,
   Video,
+  Plus,
 } from 'lucide-react';
 import type { AppView, ThemeId } from '../types/recipe';
-import { COLLECTION_ICON, FoodIcon } from './Icons';
+import { isModifiedClick, paths } from '../lib/routes';
+import { AirbnbIcon3D, collectionToIcon3D } from './AirbnbIcons3D';
 
 interface SidebarProps {
   view: AppView;
@@ -35,6 +37,8 @@ interface SidebarProps {
   onCycleTheme: () => void;
   onOpenCmd: () => void;
   onOpenAddVideo: () => void;
+  /** Real URL for each nav item so links can be opened in a new tab / copied */
+  hrefForView?: (v: AppView) => string;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -54,7 +58,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCycleTheme,
   onOpenCmd,
   onOpenAddVideo,
+  hrefForView = paths.view,
 }) => {
+  const [hoveredCol, setHoveredCol] = useState<string | null>(null);
+  /** Let cmd/ctrl/middle-click open a new tab; otherwise navigate in-app */
+  const linkClick = (fn: () => void) => (e: React.MouseEvent) => {
+    if (isModifiedClick(e)) return;
+    e.preventDefault();
+    fn();
+  };
   const orderedCols = [
     'Cocktails & Drinks',
     'Desserts',
@@ -78,7 +90,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <motion.aside
         animate={{ width: collapsed ? 68 : 252 }}
         transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
-        className="sticky top-0 hidden h-dvh shrink-0 flex-col border-r md:flex"
+        className="sticky top-0 hidden h-dvh shrink-0 flex-col border-r lg:flex"
         style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}
       >
         <div
@@ -105,7 +117,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
         </div>
 
-        {/* Search + Add from Video */}
+        {/* Search + Add recipe */}
         <div className="space-y-1.5 p-3">
           <button
             onClick={onOpenCmd}
@@ -135,8 +147,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className="flex w-full cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-[12.5px] font-semibold transition-colors active:scale-[0.98]"
               style={{ background: 'transparent', borderColor: 'var(--hairline)', color: 'var(--ink-2)' }}
             >
-              <Video className="h-4 w-4 shrink-0" style={{ color: 'var(--accent)' }} />
-              <span>Add from Video</span>
+              <Plus className="h-4 w-4 shrink-0" style={{ color: 'var(--accent)' }} />
+              <span>Add recipe</span>
             </button>
           )}
         </div>
@@ -146,14 +158,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {primaryItems.map(item => {
             const active = view === item.id && (item.id !== 'library' || selectedCollection === 'All');
             return (
-              <button
+              <a
                 key={item.id}
-                onClick={() => {
+                href={item.id === 'library' ? paths.library() : hrefForView(item.id)}
+                aria-current={active ? 'page' : undefined}
+                onClick={linkClick(() => {
                   if (item.id === 'library') onSelectCollection('All');
                   onViewChange(item.id);
-                }}
+                })}
                 title={item.label}
-                className="relative flex w-full cursor-pointer items-center justify-between rounded-xl border-0 px-3 py-2 text-[13.5px] transition-colors active:scale-[0.98]"
+                className="relative flex w-full cursor-pointer items-center justify-between rounded-xl border-0 px-3 py-2 text-[13.5px] no-underline transition-colors active:scale-[0.98]"
                 style={{
                   background: 'transparent',
                   color: active ? 'var(--ink)' : 'var(--ink-2)',
@@ -181,7 +195,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     {item.count}
                   </span>
                 )}
-              </button>
+              </a>
             );
           })}
         </nav>
@@ -196,13 +210,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
               {orderedCols.map(col => {
                 const active = view === 'library' && selectedCollection === col;
                 return (
-                  <button
+                  <a
                     key={col}
-                    onClick={() => {
+                    href={paths.library(col)}
+                    aria-current={active ? 'page' : undefined}
+                    onClick={linkClick(() => {
                       onSelectCollection(col);
                       onViewChange('library');
-                    }}
-                    className="relative flex w-full cursor-pointer items-center justify-between rounded-xl border-0 px-3 py-1.5 text-left text-[13px] transition-colors active:scale-[0.98]"
+                    })}
+                    onMouseEnter={() => setHoveredCol(col)}
+                    onMouseLeave={() => setHoveredCol(null)}
+                    className="relative flex w-full cursor-pointer items-center justify-between rounded-xl border-0 px-2.5 py-1 text-left text-[13px] no-underline transition-colors active:scale-[0.98]"
                     style={{
                       background: 'transparent',
                       color: active ? 'var(--ink)' : 'var(--ink-2)',
@@ -218,13 +236,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       />
                     )}
                     <span className="relative z-10 flex min-w-0 items-center gap-2.5">
-                      <FoodIcon name={COLLECTION_ICON[col] || 'bowl'} className="h-[18px] w-[18px] shrink-0" />
+                      <AirbnbIcon3D kind={collectionToIcon3D(col)} size={26} active={active} hovered={hoveredCol === col} />
                       <span className="truncate">{col}</span>
                     </span>
                     <span className="font-mono-num relative z-10 ml-2 shrink-0 text-[11px]" style={{ color: 'var(--ink-3)' }}>
                       {countsByCollection[col] || 0}
                     </span>
-                  </button>
+                  </a>
                 );
               })}
             </div>
@@ -259,7 +277,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Mobile Top Header */}
       <header
-        className="sticky top-0 z-40 flex h-[56px] items-center justify-between border-b px-4 md:hidden"
+        className="sticky top-0 z-40 flex h-[56px] items-center justify-between border-b px-4 lg:hidden"
         style={{ background: 'var(--bg)', borderColor: 'var(--hairline)', paddingTop: 'env(safe-area-inset-top)' }}
       >
         <button
@@ -270,13 +288,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
           YessChef
         </button>
         <div className="flex items-center gap-1">
-          <button onClick={onOpenAddVideo} aria-label="Add from video" className="grid h-9 w-9 place-items-center rounded-lg border-0 bg-transparent" style={{ color: 'var(--accent)' }}>
+          <button onClick={onOpenAddVideo} aria-label="Add recipe" className="grid h-9 w-9 place-items-center rounded-lg border-0 bg-transparent" style={{ color: 'var(--accent)' }}>
             <Video className="h-[18px] w-[18px]" />
           </button>
           <button onClick={onOpenCmd} aria-label="Search" className="grid h-9 w-9 place-items-center rounded-lg border-0 bg-transparent" style={{ color: 'var(--ink-2)' }}>
             <Search className="h-[18px] w-[18px]" />
           </button>
-          <button onClick={onToggleSound} aria-label="Toggle sound" className="grid h-9 w-9 place-items-center rounded-lg border-0 bg-transparent" style={{ color: 'var(--ink-2)', opacity: soundOn ? 1 : 0.45 }}>
+          <button onClick={onToggleSound} aria-label="Toggle sound and vibration" className="grid h-9 w-9 place-items-center rounded-lg border-0 bg-transparent" style={{ color: 'var(--ink-2)', opacity: soundOn ? 1 : 0.45 }}>
             {soundOn ? <Volume2 className="h-[18px] w-[18px]" /> : <VolumeX className="h-[18px] w-[18px]" />}
           </button>
           <button onClick={onCycleTheme} aria-label="Switch theme" className="grid h-9 w-9 place-items-center rounded-lg border-0 bg-transparent" style={{ color: 'var(--ink-2)' }}>
@@ -288,7 +306,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Mobile 21st.dev Tubelight 5-Tab Bottom Bar (Home · Kitchen · Plan · Grocery · Library) */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed bottom-3 left-1/2 z-50 flex w-[calc(100%-24px)] max-w-[420px] -translate-x-1/2 items-center justify-around rounded-2xl border p-1.5 md:hidden"
+        className="fixed bottom-3 left-1/2 z-50 flex w-[calc(100%-24px)] max-w-[520px] -translate-x-1/2 items-center justify-around rounded-2xl border p-1.5 lg:hidden"
         style={{
           background: 'var(--surface-raised)',
           borderColor: 'var(--hairline-strong)',
@@ -299,10 +317,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {mobileTabs.map(item => {
           const active = view === item.id;
           return (
-            <button
+            <a
               key={item.id}
-              onClick={() => onViewChange(item.id)}
-              className="relative flex flex-1 cursor-pointer flex-col items-center gap-0.5 rounded-xl border-0 bg-transparent py-1.5 text-[10.5px] font-semibold"
+              href={item.id === 'library' ? paths.library() : hrefForView(item.id)}
+              aria-current={active ? 'page' : undefined}
+              onClick={linkClick(() => {
+                if (item.id === 'library') onSelectCollection('All');
+                onViewChange(item.id);
+              })}
+              className="relative flex flex-1 cursor-pointer flex-col items-center gap-0.5 rounded-xl border-0 bg-transparent py-1.5 text-[10.5px] font-semibold no-underline"
               style={{ color: active ? 'var(--ink)' : 'var(--ink-3)' }}
             >
               {active && (
@@ -318,9 +341,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   />
                 </motion.span>
               )}
-              <span className="relative z-10">{item.icon}</span>
+              <span className="relative z-10">
+                {item.icon}
+                {item.id === 'grocery' && item.count !== undefined && (
+                  <span
+                    className="absolute -top-1.5 -right-2.5 min-w-[16px] rounded-full px-1 text-center text-[9.5px] leading-[16px] font-bold tabular-nums"
+                    style={{ background: 'var(--accent)', color: '#fff' }}
+                  >
+                    {item.count > 99 ? '99+' : item.count}
+                  </span>
+                )}
+              </span>
               <span className="relative z-10">{item.label}</span>
-            </button>
+            </a>
           );
         })}
       </nav>

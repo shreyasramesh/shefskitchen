@@ -2,7 +2,21 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "functions": {
+    "api/*.ts": {
+      "maxDuration": 300
+    }
+  },
   "rewrites": [
-    { "source": "/((?!recipes/|assets/).*)", "destination": "/index.html" }
+    {
+      "source": "/((?!recipes/|assets/|api/).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/notion-sync",
+      "schedule": "0 14 * * *"
+    }
   ]
 }

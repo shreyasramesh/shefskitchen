@@ -1,0 +1,12 @@
+# Never upload local secrets or tooling folders
+.env
+.env.*
+!.env.example
+.agents
+.claude
+.codex
+.playwright-cli
+node_modules
+dist
+scripts/.icon-raw-*.png
+scripts/dish-photo-report.json

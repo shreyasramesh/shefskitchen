@@ -1,20 +1,20 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, ChevronLeft, ChevronRight, Heart, RefreshCw, Star } from 'lucide-react';
+import { ArrowRight, Check, ChevronLeft, ChevronRight, RefreshCw, ShoppingBasket } from 'lucide-react';
 import type { Recipe } from '../types/recipe';
-import { getDishPhoto } from '../lib/dishPhotos';
+import { DishImage } from './DishImage';
 import { enrichRecipe } from '../lib/planner';
+import { paths } from '../lib/routes';
 
 interface AirbnbRecipeCardProps {
   recipe: Recipe;
   slotIndex?: number;
   badge?: string;
   subtitle?: string;
-  saved: boolean;
-  rating?: 'up' | 'down';
   onOpen: () => void;
-  onToggleSave: (e: React.MouseEvent) => void;
   onSwap?: (e: React.MouseEvent) => void;
+  inCart?: boolean;
+  onToggleCart?: () => void;
   compactWidth?: boolean;
 }
 
@@ -23,15 +23,14 @@ export const AirbnbRecipeCard: React.FC<AirbnbRecipeCardProps> = ({
   slotIndex = 0,
   badge,
   subtitle,
-  saved,
-  rating,
   onOpen,
-  onToggleSave,
   onSwap,
+  inCart,
+  onToggleCart,
   compactWidth = true,
 }) => {
   const enriched = enrichRecipe(recipe);
-  const photo = getDishPhoto(recipe, slotIndex);
+  void slotIndex;
 
   const autoBadge =
     badge ??
@@ -43,17 +42,33 @@ export const AirbnbRecipeCard: React.FC<AirbnbRecipeCardProps> = ({
       ? 'Craft Drink'
       : (recipe.collections || []).includes('Desserts')
       ? 'Sweet'
-      : rating === 'up'
-      ? 'Guest favorite'
       : undefined);
-
-  const starScore = rating === 'up' ? '5.0' : rating === 'down' ? '4.2' : '4.9';
 
   return (
     <motion.article
-      onClick={onOpen}
+      onClick={e => {
+        // Cmd/Ctrl/middle-click opens the recipe's URL in a new tab
+        if (e.metaKey || e.ctrlKey) {
+          window.open(paths.recipe(recipe.slug), '_blank', 'noopener');
+          return;
+        }
+        onOpen();
+      }}
+      onAuxClick={e => {
+        if (e.button === 1) window.open(paths.recipe(recipe.slug), '_blank', 'noopener');
+      }}
+      onKeyDown={e => {
+        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          onOpen();
+        }
+      }}
+      role="link"
+      tabIndex={0}
+      aria-label={recipe.title}
+      data-href={paths.recipe(recipe.slug)}
       whileTap={{ scale: 0.985 }}
-      className={`group flex shrink-0 cursor-pointer flex-col ${
+      className={`group flex shrink-0 cursor-pointer flex-col rounded-[20px] outline-offset-4 ${
         compactWidth ? 'w-[176px] sm:w-[196px] lg:w-[208px]' : 'w-full'
       }`}
     >
@@ -62,13 +77,9 @@ export const AirbnbRecipeCard: React.FC<AirbnbRecipeCardProps> = ({
         className="relative aspect-square w-full overflow-hidden rounded-[18px]"
         style={{ background: 'var(--surface-muted)' }}
       >
-        <img
-          src={photo}
-          alt={recipe.title}
-          loading="lazy"
-          decoding="async"
-          className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.05]"
-        />
+        <div className="h-full w-full transition-transform duration-300 ease-out group-hover:scale-[1.05]">
+          <DishImage recipe={recipe} />
+        </div>
 
         {/* Subtle top gradient for crisp badge/heart legibility */}
         <div
@@ -91,24 +102,23 @@ export const AirbnbRecipeCard: React.FC<AirbnbRecipeCardProps> = ({
           </span>
         )}
 
-        {/* Top-right Airbnb Heart Save Button */}
-        <motion.button
-          type="button"
-          onClick={onToggleSave}
-          whileHover={{ scale: 1.12 }}
-          whileTap={{ scale: 0.84 }}
-          aria-label={saved ? 'Remove from saved' : 'Save recipe'}
-          className="absolute top-2.5 right-2.5 grid h-8 w-8 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0"
-        >
-          <Heart
-            className="h-[21px] w-[21px] drop-shadow-sm transition-colors"
-            style={{
-              fill: saved ? '#FF385C' : 'rgba(0, 0, 0, 0.45)',
-              color: '#FFFFFF',
-              strokeWidth: 2,
+        {/* Top-right Add to cart */}
+        {onToggleCart && (
+          <button
+            type="button"
+            onClick={e => {
+              e.stopPropagation();
+              onToggleCart();
             }}
-          />
-        </motion.button>
+            aria-pressed={!!inCart}
+            aria-label={inCart ? `Remove ${recipe.title} from cart` : `Add ${recipe.title} to cart`}
+            title={inCart ? 'In your cart — tap to remove' : 'Add to cart'}
+            className="absolute top-2.5 right-2.5 grid h-8 w-8 cursor-pointer place-items-center rounded-full border-0 shadow-sm backdrop-blur-md transition-transform active:scale-90"
+            style={{ background: inCart ? 'var(--herb-solid)' : 'rgba(255,255,255,0.92)', color: inCart ? '#fff' : '#18181B' }}
+          >
+            {inCart ? <Check className="h-4 w-4" /> : <ShoppingBasket className="h-4 w-4" />}
+          </button>
+        )}
 
         {/* Optional bottom-right Swap pill for Weekly Plan cards */}
         {onSwap && (
@@ -140,18 +150,13 @@ export const AirbnbRecipeCard: React.FC<AirbnbRecipeCardProps> = ({
           className="flex items-center gap-1 text-[12.5px] leading-[1.3]"
           style={{ color: 'var(--ink-2)' }}
         >
-          <Star className="h-3 w-3 shrink-0 fill-current" style={{ color: 'var(--ink)' }} />
-          <span className="font-mono-num font-medium" style={{ color: 'var(--ink)' }}>
-            {starScore}
+          <span className="truncate">
+            {subtitle ??
+              [`${enriched.timeMinutes} min`, enriched.cleanFat !== 'None' ? enriched.cleanFat : null].filter(Boolean).join(' · ')}
           </span>
-          <span>·</span>
-          <span className="truncate">{subtitle ?? `${enriched.timeMinutes} min · ${enriched.cleanFat}`}</span>
         </div>
-        <div
-          className="font-mono-num text-[12.5px] font-medium"
-          style={{ color: 'var(--ink-3)' }}
-        >
-          From ${enriched.costPerServing.toFixed(2)} / serv
+        <div className="text-[12.5px] tabular-nums" style={{ color: 'var(--ink-3)' }}>
+          ${enriched.costPerServing.toFixed(2)}/serving
         </div>
       </div>
     </motion.article>
@@ -167,21 +172,19 @@ interface AirbnbRecipeShelfProps {
     subtitle?: string;
     onSwap?: () => void;
   }>;
-  savedSlugs: Set<string>;
-  ratings: Record<string, 'up' | 'down'>;
   onOpenRecipe: (slug: string) => void;
-  onToggleSave: (slug: string) => void;
   onSeeAll?: () => void;
+  cartSlugs?: Set<string>;
+  onToggleCart?: (slug: string) => void;
 }
 
 export const AirbnbRecipeShelf: React.FC<AirbnbRecipeShelfProps> = ({
   title,
   items,
-  savedSlugs,
-  ratings,
   onOpenRecipe,
-  onToggleSave,
   onSeeAll,
+  cartSlugs,
+  onToggleCart,
 }) => {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [canLeft, setCanLeft] = useState(false);
@@ -274,7 +277,16 @@ export const AirbnbRecipeShelf: React.FC<AirbnbRecipeShelfProps> = ({
         ref={scrollerRef}
         onScroll={syncButtons}
         className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2"
-        style={{ scrollbarWidth: 'none' }}
+        style={{
+          scrollbarWidth: 'none',
+          // Soft edge fade signals there's more to scroll instead of a hard crop
+          maskImage: `linear-gradient(to right, ${canLeft ? 'transparent 0, #000 40px' : '#000 0'}, ${
+            canRight ? '#000 calc(100% - 56px), transparent 100%' : '#000 100%'
+          })`,
+          WebkitMaskImage: `linear-gradient(to right, ${canLeft ? 'transparent 0, #000 40px' : '#000 0'}, ${
+            canRight ? '#000 calc(100% - 56px), transparent 100%' : '#000 100%'
+          })`,
+        }}
       >
         {items.map((item, idx) => (
           <div key={item.key} className="snap-start">
@@ -283,13 +295,9 @@ export const AirbnbRecipeShelf: React.FC<AirbnbRecipeShelfProps> = ({
               slotIndex={idx}
               badge={item.badge}
               subtitle={item.subtitle}
-              saved={savedSlugs.has(item.recipe.slug)}
-              rating={ratings[item.recipe.slug]}
               onOpen={() => onOpenRecipe(item.recipe.slug)}
-              onToggleSave={e => {
-                e.stopPropagation();
-                onToggleSave(item.recipe.slug);
-              }}
+              inCart={cartSlugs?.has(item.recipe.slug)}
+              onToggleCart={onToggleCart ? () => onToggleCart(item.recipe.slug) : undefined}
               onSwap={
                 item.onSwap
                   ? e => {

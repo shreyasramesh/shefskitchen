@@ -1,0 +1,239 @@
+import type { Recipe } from '../types/recipe';
+import { parseIngredientItems } from './scaling';
+
+/**
+ * Canonical ingredient names, shared by the Grocery cart and the Kitchen catalog so that
+ * "2 medium onions, chopped" in one recipe and "1 onion" in another become the same item.
+ */
+
+export type Aisle =
+  | 'Fruit & Veg'
+  | 'Herbs'
+  | 'Dairy & Eggs'
+  | 'Spices & Masalas'
+  | 'Grains, Dals & Flours'
+  | 'Oils, Sauces & Condiments'
+  | 'Bakery & Snacks'
+  | 'Nuts & Sweeteners'
+  | 'Other';
+
+export const AISLES: Aisle[] = [
+  'Fruit & Veg',
+  'Herbs',
+  'Dairy & Eggs',
+  'Spices & Masalas',
+  'Grains, Dals & Flours',
+  'Oils, Sauces & Condiments',
+  'Bakery & Snacks',
+  'Nuts & Sweeteners',
+  'Other',
+];
+
+/** Same ingredient, different words → one name */
+const SYNONYMS: Array<[RegExp, string]> = [
+  [/^(fresh )?(coriander|cilantro)( leaves| sprigs?| sprig)?$|^chopped coriander$|^fresh coriander$/, 'coriander leaves'],
+  [/^(hing|asafoetida)$/, 'hing'],
+  [/^(kasuri|kasturi) methi( powder)?$|^dry fenugreek leaves$|^dried fenugreek leaves$/, 'kasuri methi'],
+  [/^(jeera|cumin)( seeds?)?$/, 'cumin seeds'],
+  [/^(ground cumin|cumin powder|roasted cumin powder)$/, 'cumin powder'],
+  [/^(ground coriander|coriander powder|dhania powder)$/, 'coriander powder'],
+  [/^(haldi|turmeric)( powder)?$/, 'turmeric'],
+  [/^(kashmiri )?(red )?chilli powder$|^kashmiri red chilli powder$|^chili powder$/, 'kashmiri red chilli powder'],
+  [/^(green chill?ies?|green chill?i|fresh green chill?ies?|green chili peppers?)$/, 'green chilli'],
+  [/^(dried |dry )?(kashmiri )?red chill?ies?$|^dried red chill?i$/, 'dried red chilli'],
+  [/^(amchur|amchoor)( powder)?$|^dry mango powder$/, 'amchur'],
+  [/^(curd|dahi|plain yog(h)?urt|yog(h)?urt)$/, 'curd'],
+  [/^greek yog(h)?urt$|^hung curd$/, 'greek yogurt'],
+  [/^(extra[- ]virgin |good )?olive oil$/, 'olive oil'],
+  [/^(neutral |cooking |vegetable |sunflower |refined )?oil$/, 'cooking oil'],
+  [/^(spring onions?|scallions?|green onions?)( greens)?$/, 'spring onion'],
+  [/^(black pepper|freshly ground black pepper|black pepper powder|ground black pepper|pepper)$/, 'black pepper'],
+  [/^(lemon juice|fresh lemon juice|lemons?)$/, 'lemon'],
+  [/^(lime juice|limes?)$/, 'lime'],
+  [/^(tomatoes?|chopped tomatoes?|diced tomato(es)?|ripe tomatoes?)$/, 'tomato'],
+  [/^(onions?|chopped onion|finely chopped onion|red onions?)$/, 'onion'],
+  [/^(potatoes?|boiled potatoes?)$/, 'potato'],
+  [/^(eggs?)$/, 'egg'],
+  [/^(paneer|firm paneer|low-fat paneer|cottage cheese)$/, 'paneer'],
+  [/^(mint|mint leaves|fresh mint|chopped fresh mint)$/, 'mint leaves'],
+  [/^(basil|basil leaves|fresh basil)$/, 'basil'],
+  [/^(parsley|chopped (fresh )?parsley|fresh parsley)$/, 'parsley'],
+  [/^(dill|chopped fresh dill|fresh dill( fronds)?)$/, 'dill'],
+  [/^(garlic( cloves?)?)$/, 'garlic'],
+  [/^(ginger|grated (fresh )?ginger)$/, 'ginger'],
+  [/^(cardamom|green cardamom|cardamom powder|ground cardamom)$/, 'cardamom'],
+  [/^(cinnamon|ground cinnamon|cinnamon stick)$/, 'cinnamon'],
+  [/^(cornflour|cornstarch|corn starch)$/, 'cornflour'],
+  [/^(maida|all-purpose flour|plain flour|flour)$/, 'all-purpose flour'],
+  [/^(atta|whole wheat flour)$/, 'whole wheat flour (atta)'],
+  [/^(besan|gram flour|chickpea flour)$/, 'besan'],
+  [/^(sooji|suji|rava|semolina|fine semolina)$/, 'semolina (rava)'],
+  [/^(soy sauce|light soy sauce)$/, 'soy sauce'],
+  [/^(ghee|desi ghee)$/, 'ghee'],
+  [/^(salt|fine salt|kosher salt|flaky salt|sea salt)$/, 'salt'],
+  [/^(fresh cream|cream|heavy cream|double cream)$/, 'fresh cream'],
+  [/^(cashews?|cashew nuts?)$/, 'cashews'],
+  [/^(curry leaves|curry leaf)$/, 'curry leaves'],
+  [/^(bay leaf|bay leaves)$/, 'bay leaf'],
+  [/^sev$|^(thin |thick )?sev$/, 'sev'],
+  [/^(khasta )?kachori$/, 'kachori'],
+  [/^papdi$/, 'papdi'],
+  [/^pomegranate( arils?| seeds)?$/, 'pomegranate'],
+  [/^(plain )?(whole-milk |full-fat )?(yog(h)?urt|curd|dahi)$/, 'curd'],
+  [/^(sweet )?(tamarind|imli)( date)?( chutney)?$|^(sweet|meethi) chutney$/, 'tamarind chutney'],
+  [/^(green )?(mint-coriander|coriander-mint|mint|hari) chutney$|^green chutney$/, 'green chutney'],
+  [/^kashmiri red chili powder$|^red chili powder$/, 'kashmiri red chilli powder'],
+  [/^(puffed rice|murmura|kurmura|mamra)$/, 'puffed rice'],
+  [/^(capsicum|bell peppers?|green bell pepper)$/, 'bell pepper'],
+];
+
+const JUNK =
+  /^(water|ice|if required|optional|as needed|to taste|to .*|chopped|diced|cubed|crushed|grated|cooled.*|cold.*|drained|crumbled|halved.*|cut .*|in .*|added gradually|dry-roasted.*|flash-fried|soaked.*|seeds? (removed|scooped out)|separated|sieved.*|smashed|split.*|squeezed.*|strained.*|thawed.*|torn|unpeeled|wilted.*|rehydrated|slices?|pureed|small|large|black|white|green|red|yellow|fresh|or|palm|handful|pinch|each|per .*|masala|herbs?|whole spices?|beech|puy|seared|prepared.*|the .*|pan-fried.*|and|in|%.*|.*\bwater\b(?<!rose water).*|ice.*|slightly.*|rubbed|gravy|sauce|paste|spice|vegetable|th .*|cups? .*|liters? .*|litres? .*|g .*|kombu and|\d.*)$/;
+
+const LEAD_NOISE =
+  /^(?:about |approx\.? |a |an |some |few |a few |big |large |small |generous |loose |heaped |lots? of |more |extra |half (?:a |an )?|one full bag of |package |thumb-sized piece of |lemon-sized (?:ball|piece) of |(?:juice|zest)(?: and (?:zest|juice))? of (?:[\d½¼¾⅓⅔⅛\/–-]+ )?)*(?:(?:big |large |small |generous )?(?:handfuls?|pinch(?:es)?|sprinkles?|dash(?:es)?|splash|knob|bunch(?:es)?|sprigs?|piece|sliver|swipe|squeeze|drizzle|cups?|tbsp|tsp|inch(?:es)?|g|kg|ml)(?: each)?(?: of)? )?/;
+
+const ADJECTIVES =
+  /^(?:(?:crisp|crispy|firm|chilled|fine|nylon|soft|tender(?! coconut)|fresh|freshly|ripe|warm|hot|cold|good|thick|thin|plain|full-fat|light|low-fat|whole|prepared|seared|marinated|whisked|pan-fried|salted|unsalted|roasted|toasted|charred|frozen|canned|shelled|mixed|finely|roughly|thinly|chopped|diced|minced|sliced|grated|crushed|ground|boiled|cooked|shredded|torn|sweet(?= corn)|spicy|baby|english|button|new|yellow(?= onion)|white(?= onion)|red(?= onion))\s+)+/;
+
+function singular(s: string): string {
+  return s
+    .replace(/\b(\w+?)ies\b/g, (_, w) => `${w}y`)
+    .replace(/\b(tomato|potato|mango)es\b/g, '$1')
+    .replace(/\b(\w+[^s])s\b/g, (m, w) => (/(?:leave|pea|bean|noodle|oat|seed|chickpea|lentil|sprout|olive|crumb|chip|nut|flake|grape|cashew|molasse|hummu)$/.test(w) ? m : w))
+    .replace(/\bchilly\b/g, 'chilli');
+}
+
+/** Clean an ingredient name into a canonical key, or null if it isn't something you'd buy. */
+export function canonicalName(raw: string): string | null {
+  let n = raw.toLowerCase().trim();
+  if (/[^\x00-\x7F½¼¾⅓⅔⅛éèñäöü'’–—]/.test(n)) return null; // non-Latin glosses (the English line is parsed too)
+  // "Tempering: 1 tsp mustard seeds" — section labels glued to the line
+  n = n.replace(/^[a-z ]{3,30}:\s*/, '');
+  n = n.replace(/\([^)]*\)?/g, ' ').replace(/[*_]/g, '').replace(/\s+/g, ' ').trim();
+  n = n.replace(/^[\d½¼¾⅓⅔⅛\/.\s–-]+/, '');
+  n = n.replace(LEAD_NOISE, '');
+  n = n.replace(/^[\d½¼¾⅓⅔⅛\/.\s–-]+/, '');
+  n = n.split(/,| or | and | with | - | – | — | plus |\//)[0].trim();
+  n = n.replace(ADJECTIVES, '');
+  n = n.replace(/\s+(?:and|soaked in .*|under the .*|of any kind|to serve.*|for serving.*)$/, '').trim();
+  n = n.replace(/\s+(to taste|as needed|optional|to garnish|for garnish|for frying|for greasing|per sandwich|finely|squeezed|wedges?|floret|florets|kernels?|cap|strands?|threads?|sticks?|pods?|cloves?(?= of)?)$/, '').trim();
+  if (/^cloves?$/.test(n)) n = 'clove';
+  if (!n || n.length < 2 || n.length > 36 || JUNK.test(n)) return null;
+  for (const [re, canon] of SYNONYMS) if (re.test(n)) return canon;
+  const s1 = singular(n);
+  if (JUNK.test(s1)) return null;
+  for (const [re, canon] of SYNONYMS) if (re.test(s1)) return canon;
+  return s1;
+}
+
+export function displayName(key: string): string {
+  return key.charAt(0).toUpperCase() + key.slice(1);
+}
+
+const AISLE_RULES: Array<[RegExp, Aisle]> = [
+  [/\b(bell pepper|capsicum|chilli$|green chilli|jalape|serrano|bird' eye)\b/, 'Fruit & Veg'],
+  [/\b(seeds?)\b/, 'Spices & Masalas'],
+  [/\b(coriander leaves|mint|basil|parsley|dill|curry leaves|chives|thyme|rosemary|sage|oregano leaves|lemongrass|kaffir|thai basil|microgreens|herbs?)/, 'Herbs'],
+  [/\b(paneer|milk|curd|yogurt|cream|cheese|butter(?!nut)|ghee|egg(?!plant)|feta|mozzarella|parmesan|ricotta|halloumi|khoya|condensed|mascarpone|cheddar|gouda|mayonnaise)/, 'Dairy & Eggs'],
+  [/\b(powder|masala|seeds?|turmeric|hing|cardamom|clove|cinnamon|pepper(corn)?s?|salt|chaat|bay leaf|kasuri methi|saffron|nutmeg|mace|javitri|star anise|ajwain|chilli flakes|paprika|cayenne|oregano|za'atar|sumac|amchur|fenugreek|dried red chilli|byadgi|guntur|black pepper|garam|seasoning|spice)\b/, 'Spices & Masalas'],
+  [/\b(rice|dal|lentil|flour|atta|besan|semolina|rava|poha|oats?|millet|quinoa|pasta|penne|spaghetti|noodle|gnocchi|tortellini|couscous|bean|chickpea|rajma|chana|moong|urad|toor|masoor|sabudana|vermicelli|jowar|bajra|ragi|sattu)/, 'Grains, Dals & Flours'],
+  [/\b(oil|sauce|vinegar|ketchup|chutney|green chutney|tamarind|paste|mustard|miso|tahini|stock|broth|wine|mirin|sriracha|hoisin|doubanjiang|gochujang|chilli crisp|pesto|hummus|salsa|coconut milk)\b/, 'Oils, Sauces & Condiments'],
+  [/\b(bread|pav|bun|tortilla|bagel|pita|naan|roti|sev|papdi|puri|farsan|biscuit|cracker|lavash|filo|pastry|breadcrumb|kachori|chips|crisps|murmura|puffed rice)/, 'Bakery & Snacks'],
+  [/\b(cashew|almond|pistachio|walnut|peanut|nut|raisin|date|sugar|jaggery|honey|maple|chocolate|cocoa|coconut|sesame|desiccated)/, 'Nuts & Sweeteners'],
+  [/\b(onion|tomato|potato|garlic|ginger|chilli|lemon|lime|carrot|pea|cabbage|cauliflower|broccoli|spinach|palak|methi leaves|capsicum|bell pepper|cucumber|mushroom|eggplant|brinjal|baingan|okra|bhindi|zucchini|pumpkin|corn|beetroot|radish|avocado|mango|banana|apple|pear|pineapple|pomegranate|berr|grape|celery|leek|kale|lettuce|arugula|rocket|cabbage|sprout|tofu|edamame|gourd|drumstick|jalape|shallot|scallion|spring onion|fruit|vegetable|greens|olive|asparagus|squash|sweet potato|yam|beans sprouts)/, 'Fruit & Veg'],
+];
+
+export function aisleOf(key: string): Aisle {
+  for (const [re, aisle] of AISLE_RULES) if (re.test(key)) return aisle;
+  return 'Other';
+}
+
+export interface IngredientUse {
+  key: string;
+  name: string;
+  amount: string;
+  note: string;
+  line: string;
+}
+
+/** Every buyable ingredient in a recipe, canonicalised. */
+export function recipeIngredients(recipe: Pick<Recipe, 'lines'>): IngredientUse[] {
+  const out: IngredientUse[] = [];
+  for (const l of recipe.lines) {
+    if (l.h) continue;
+    for (const item of parseIngredientItems(l.t, 1)) {
+      const key = canonicalName(item.name);
+      if (!key) continue;
+      out.push({ key, name: displayName(key), amount: item.isQualitative ? '' : item.amount === '—' ? '' : item.amount, note: item.note, line: l.t });
+    }
+  }
+  return out;
+}
+
+export interface CatalogItem {
+  key: string;
+  name: string;
+  aisle: Aisle;
+  /** How many recipes use it */
+  uses: number;
+}
+
+/** All distinct ingredients across a set of recipes (the Kitchen catalog). */
+export function buildCatalog(recipes: Recipe[]): CatalogItem[] {
+  const map = new Map<string, CatalogItem>();
+  for (const r of recipes) {
+    const seen = new Set<string>();
+    for (const u of recipeIngredients(r)) {
+      if (seen.has(u.key)) continue;
+      seen.add(u.key);
+      const cur = map.get(u.key);
+      if (cur) cur.uses += 1;
+      else map.set(u.key, { key: u.key, name: u.name, aisle: aisleOf(u.key), uses: 1 });
+    }
+  }
+  return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Staples assumed in stock on a fresh install (matches the old default pantry) */
+export const DEFAULT_STOCKED = [
+  'ghee', 'olive oil', 'butter', 'cooking oil', 'whole wheat flour (atta)', 'basmati rice', 'toor dal', 'urad dal',
+  'turmeric', 'cumin seeds', 'coriander powder', 'garam masala', 'salt', 'black pepper', 'onion', 'garlic', 'ginger',
+  'kashmiri red chilli powder', 'mustard seeds', 'hing', 'sugar',
+];
+
+export interface CartGroceryItem {
+  key: string;
+  name: string;
+  aisle: Aisle;
+  /** Amount needed by each recipe in the cart */
+  uses: Array<{ slug: string; recipe: string; amount: string }>;
+  manual?: boolean;
+}
+
+/** One combined shopping list for every recipe in the cart (+ items added by hand). */
+export function buildCartGroceries(
+  cart: string[],
+  bySlug: Record<string, Recipe>,
+  manual: Array<{ id: string; name: string }>
+): CartGroceryItem[] {
+  const map = new Map<string, CartGroceryItem>();
+  for (const slug of cart) {
+    const r = bySlug[slug];
+    if (!r) continue;
+    for (const u of recipeIngredients(r)) {
+      const cur = map.get(u.key) || { key: u.key, name: u.name, aisle: aisleOf(u.key), uses: [] };
+      const existing = cur.uses.find(x => x.slug === slug);
+      if (existing) existing.amount = [existing.amount, u.amount].filter(Boolean).join(' + ');
+      else cur.uses.push({ slug, recipe: r.title, amount: u.amount });
+      map.set(u.key, cur);
+    }
+  }
+  for (const m of manual) {
+    const key = canonicalName(m.name) || m.name.toLowerCase().trim();
+    const cur = map.get(key);
+    if (cur) cur.manual = true;
+    else map.set(key, { key, name: m.name.charAt(0).toUpperCase() + m.name.slice(1), aisle: aisleOf(key), uses: [], manual: true });
+  }
+  return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+}

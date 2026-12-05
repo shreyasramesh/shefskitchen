@@ -13,6 +13,49 @@ class CulinaryAudioEngine {
   private timerClipLoading: Promise<AudioBuffer | null> | null = null;
   private activeTimerSrc: AudioBufferSourceNode | null = null;
   public enabled = true;
+  /** Phones (coarse pointer) get a louder, brighter mix — tiny speakers can't reproduce the low "wood" body */
+  private readonly phone =
+    typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
+  private unlocked = false;
+
+  /**
+   * Mobile browsers only allow audio after a user gesture, and an AudioContext created or resumed
+   * outside one stays silent. Call this from the first pointerdown/touch (see installTapFeedback).
+   */
+  unlock() {
+    if (!this.enabled) return;
+    this.ensure();
+    if (!this.ctx) return;
+    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+    if (!this.unlocked) {
+      // Playing a 1-sample silent buffer inside the gesture fully unlocks audio on Android/iOS
+      const b = this.ctx.createBuffer(1, 1, 22050);
+      const src = this.ctx.createBufferSource();
+      src.buffer = b;
+      src.connect(this.ctx.destination);
+      src.start(0);
+      this.unlocked = true;
+    }
+  }
+
+  /** Vibration (Android Chrome & most Chromium browsers; silently ignored elsewhere, e.g. iOS) */
+  haptic(pattern: number | number[]) {
+    if (!this.enabled) return;
+    try {
+      navigator.vibrate?.(pattern);
+    } catch {
+      /* not supported */
+    }
+  }
+
+  /** Short, crisp UI tap — audible on phone speakers */
+  tap() {
+    if (!this.enabled) return;
+    this.ensure();
+    if (!this.ctx || !this.bus) return;
+    this.warmPluck(this.phone ? 1320 : 880, 0.07, this.phone ? 0.09 : 0.035, 0);
+    this.pinkBurst(0.018, 'bandpass', 2400, 1800, 2.4, this.phone ? 0.11 : 0.05, 0);
+  }
 
   private loadTimerClip(): Promise<AudioBuffer | null> {
     if (this.timerClipBuf) return Promise.resolve(this.timerClipBuf);
@@ -45,7 +88,7 @@ class CulinaryAudioEngine {
 
       const highRoll = this.ctx.createBiquadFilter();
       highRoll.type = 'lowpass';
-      highRoll.frequency.value = 3200;
+      highRoll.frequency.value = this.phone ? 7000 : 3200;
       highRoll.Q.value = 0.6;
 
       const comp = this.ctx.createDynamicsCompressor();
@@ -56,7 +99,7 @@ class CulinaryAudioEngine {
       comp.release.value = 0.14;
 
       const masterGain = this.ctx.createGain();
-      masterGain.gain.value = 0.88;
+      masterGain.gain.value = this.phone ? 1.9 : 0.88;
 
       lowShelf.connect(highRoll);
       highRoll.connect(comp);
@@ -121,6 +164,21 @@ class CulinaryAudioEngine {
     g2.connect(this.bus);
     osc2.start(t);
     osc2.stop(t + dur * 0.45);
+
+    if (this.phone) {
+      // Extra upper partials so the note is audible on a phone speaker (which drops < ~400 Hz)
+      const osc3 = this.ctx.createOscillator();
+      const g3 = this.ctx.createGain();
+      osc3.type = 'triangle';
+      osc3.frequency.setValueAtTime(freq < 600 ? freq * 3 : freq * 1.5, t);
+      g3.gain.setValueAtTime(0.0001, t);
+      g3.gain.linearRampToValueAtTime(vol * 0.55, t + 0.006);
+      g3.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.6);
+      osc3.connect(g3);
+      g3.connect(this.bus);
+      osc3.start(t);
+      osc3.stop(t + dur * 0.65);
+    }
   }
 
   /** Warm low wooden thud / percussive body */
@@ -139,6 +197,7 @@ class CulinaryAudioEngine {
     g.connect(this.bus);
     osc.start(t);
     osc.stop(t + dur + 0.015);
+    if (this.phone) this.warmPluck(Math.min(1400, startHz * 4), dur * 0.9, vol * 0.45, delay);
   }
 
   /** Smooth filtered pink-noise texture burst (organic sizzle, pour, whisk, shake) */
@@ -268,26 +327,31 @@ class CulinaryAudioEngine {
   }
 
   stepDone(streak: number) {
+    this.haptic(18);
     const scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
     this.warmPluck(scale[Math.min(Math.max(0, streak - 1), scale.length - 1)], 0.24, 0.085, 0);
   }
 
   undo() {
+    this.haptic(10);
     this.warmPluck(246.94, 0.16, 0.065, 0);
     this.warmPluck(196.0, 0.18, 0.055, 0.05);
   }
 
   locked() {
+    this.haptic([12, 40, 12]);
     // Soft polite wooden double-knock
     this.woodyThump(155, 92, 0.065, 0.13, 0);
     this.woodyThump(132, 82, 0.07, 0.10, 0.075);
   }
 
   mergeUnlock() {
+    this.haptic([15, 30, 25]);
     [261.63, 329.63, 392.0, 523.25].forEach((f, i) => this.warmPluck(f, 0.40, 0.075, i * 0.055));
   }
 
   dishComplete() {
+    this.haptic([30, 50, 30, 50, 60]);
     [261.63, 329.63, 392.0, 523.25, 659.25].forEach((f, i) => this.warmPluck(f, 0.54, 0.08, i * 0.065));
   }
 
@@ -321,6 +385,7 @@ class CulinaryAudioEngine {
 
   timerStart() {
     if (!this.enabled) return;
+    this.haptic(25);
     this.ensure();
     if (!this.ctx) return;
     if (this.timerClipBuf) {
@@ -333,6 +398,7 @@ class CulinaryAudioEngine {
   }
 
   timerDone() {
+    this.haptic([220, 120, 220, 120, 220]);
     [523.25, 659.25, 523.25, 659.25].forEach((f, i) => this.warmPluck(f, 0.28, 0.085, i * 0.15));
   }
 
@@ -341,6 +407,7 @@ class CulinaryAudioEngine {
     if (!this.enabled) return;
     this.ensure();
     if (!this.ctx || !this.bus) return;
+    this.haptic(8);
     const startHz = dir === 'up' ? 168 : 138;
     const endHz = dir === 'up' ? 66 : 52;
     const clickHz = dir === 'up' ? 1150 : 880;
@@ -352,3 +419,31 @@ class CulinaryAudioEngine {
 }
 
 export const sound = new CulinaryAudioEngine();
+
+/**
+ * Global tap feedback: every button / link / tab press unlocks audio (required on mobile),
+ * plays a crisp tap and a light vibration. Elements inside [data-rich-sound] (the cooking grid,
+ * the servings stepper) have their own richer sounds, so they only unlock audio.
+ */
+export function installTapFeedback() {
+  if (typeof document === 'undefined') return () => {};
+  const SELECTOR = 'button, a[href], [role="button"], [role="tab"], [role="link"], summary, input[type="checkbox"], label';
+  const onPointerDown = (e: PointerEvent) => {
+    sound.unlock();
+    const target = e.target as Element | null;
+    const el = target?.closest?.(SELECTOR) as HTMLElement | null;
+    if (!el || (el as HTMLButtonElement).disabled || el.getAttribute('aria-disabled') === 'true') return;
+    if (el.closest('[data-rich-sound]')) return;
+    sound.tap();
+    sound.haptic(8);
+  };
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') sound.unlock();
+  };
+  document.addEventListener('pointerdown', onPointerDown, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', onVisible);
+  return () => {
+    document.removeEventListener('pointerdown', onPointerDown, { capture: true } as EventListenerOptions);
+    document.removeEventListener('visibilitychange', onVisible);
+  };
+}

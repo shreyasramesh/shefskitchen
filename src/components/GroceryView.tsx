@@ -1,249 +1,280 @@
-import React, { useState } from 'react';
-import { motion } from 'motion/react';
-import { ExternalLink, Plus } from 'lucide-react';
-import { GroceryItem, StoreChannel } from '../lib/planner';
+import React, { useMemo, useState } from 'react';
+import { Check, Plus, ShoppingBasket, Trash2, X } from 'lucide-react';
+import type { Recipe } from '../types/recipe';
+import { AISLES, type CartGroceryItem } from '../lib/ingredients';
 import { IngredientStudioIcon } from './IngredientStudioIcon';
+import { DishImage } from './DishImage';
+import { Button, PageFrame, PageHeader } from './ui';
 
 interface GroceryViewProps {
-  items: GroceryItem[];
-  onToggleCheck: (id: string) => void;
-  onAddManual: (name: string, channel: StoreChannel) => void;
-  onChangeChannel: (id: string, channel: StoreChannel) => void;
+  items: CartGroceryItem[];
+  cartRecipes: Recipe[];
+  checked: Set<string>;
+  inKitchen: (key: string) => boolean;
+  onToggleCheck: (key: string) => void;
+  onAddManual: (name: string) => void;
+  onRemoveManual: (key: string) => void;
+  onRemoveFromCart: (slug: string) => void;
+  onOpenRecipe: (slug: string) => void;
+  onClearCart: () => void;
+  onAddWeekToCart: () => void;
+  weekDinnerCount: number;
 }
-
-const CHANNELS: Array<{
-  id: StoreChannel;
-  title: string;
-  subtitle: string;
-  linkLabel?: string;
-  href?: string;
-}> = [
-  {
-    id: 'tj-target',
-    title: "Trader Joe's & Target",
-    subtitle: 'In person · Inner Richmond SF · produce, dairy, butter, olive oil',
-  },
-  {
-    id: 'jai-ho',
-    title: 'Jai Ho Indian Grocery',
-    subtitle: 'Instacart · 1462 Fillmore St, SF · order by 2 PM before cooking',
-    linkLabel: 'Open Instacart',
-    href: 'https://www.instacart.com/store/s?k=jai+ho+indian+grocery',
-  },
-  {
-    id: 'sprouts-safeway',
-    title: 'Sprouts / Safeway',
-    subtitle: 'Instacart · refined avocado oil & specialty items',
-    linkLabel: 'Open Instacart',
-    href: 'https://www.instacart.com/store/sprouts/storefront',
-  },
-  {
-    id: 'whole-foods',
-    title: 'Whole Foods (Last Resort)',
-    subtitle: 'In person only · special items not stocked elsewhere',
-    linkLabel: 'DoorDash / WF',
-    href: 'https://www.doordash.com/convenience/',
-  },
-];
 
 export const GroceryView: React.FC<GroceryViewProps> = ({
   items,
+  cartRecipes,
+  checked,
+  inKitchen,
   onToggleCheck,
   onAddManual,
-  onChangeChannel,
+  onRemoveManual,
+  onRemoveFromCart,
+  onOpenRecipe,
+  onClearCart,
+  onAddWeekToCart,
+  weekDinnerCount,
 }) => {
   const [newName, setNewName] = useState('');
-  const [newChannel, setNewChannel] = useState<StoreChannel>('tj-target');
-  const [hidePantry, setHidePantry] = useState(true);
+  const [hideKitchen, setHideKitchen] = useState(true);
 
-  const visible = hidePantry ? items.filter(i => !i.inPantry || i.manual) : items;
-  const skippedCount = items.filter(i => i.inPantry && !i.manual).length;
-  const boughtCount = visible.filter(i => i.checked).length;
+  const kitchenCount = items.filter(i => inKitchen(i.key) && !i.manual).length;
+  const visible = hideKitchen ? items.filter(i => i.manual || !inKitchen(i.key)) : items;
+  const boughtCount = visible.filter(i => checked.has(i.key)).length;
+
+  const byAisle = useMemo(() => {
+    const groups = new Map<string, CartGroceryItem[]>();
+    for (const i of visible) groups.set(i.aisle, [...(groups.get(i.aisle) || []), i]);
+    return AISLES.filter(a => groups.has(a)).map(a => ({ aisle: a, items: groups.get(a)! }));
+  }, [visible]);
 
   const submitAdd = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = newName.trim();
     if (!trimmed) return;
-    onAddManual(trimmed, newChannel);
+    onAddManual(trimmed);
     setNewName('');
   };
 
+  const empty = cartRecipes.length === 0 && items.length === 0;
+
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -8 }}
-      transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-      className="space-y-6"
-    >
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1
-            className="font-display m-0 mb-1 text-[28px] sm:text-[34px] font-semibold tracking-[-0.03em]"
-            style={{ color: 'var(--ink)', textWrap: 'balance' }}
-          >
-            Weekly Groceries
-          </h1>
-          <p className="m-0 text-[13.5px]" style={{ color: 'var(--ink-3)' }}>
-            {boughtCount} of {visible.length} items checked · {skippedCount} staples skipped via Kitchen inventory
+    <PageFrame>
+      <PageHeader
+        title="Groceries"
+        subtitle={
+          empty ? (
+            'Your cart is empty'
+          ) : (
+            <>
+              {boughtCount} of {visible.length} checked · from {cartRecipes.length} {cartRecipes.length === 1 ? 'recipe' : 'recipes'}
+              {kitchenCount > 0 && <> · {kitchenCount} already in your Kitchen</>}
+            </>
+          )
+        }
+        actions={
+          !empty && (
+            <>
+              <label className="flex min-h-[38px] cursor-pointer items-center gap-2 text-[13px] font-semibold" style={{ color: 'var(--ink-2)' }}>
+                <input
+                  type="checkbox"
+                  checked={hideKitchen}
+                  onChange={e => setHideKitchen(e.target.checked)}
+                  className="h-4 w-4 accent-[var(--ink)]"
+                />
+                <span>Hide what&apos;s already in the Kitchen</span>
+              </label>
+              <Button onClick={onClearCart}>
+                <Trash2 className="h-4 w-4" />
+                Clear cart
+              </Button>
+            </>
+          )
+        }
+      />
+
+      {empty ? (
+        <div className="rounded-2xl border p-10 text-center" style={{ borderColor: 'var(--hairline)', background: 'var(--surface)' }}>
+          <ShoppingBasket className="mx-auto h-8 w-8" style={{ color: 'var(--ink-3)' }} />
+          <h2 className="mt-3 mb-1 text-[17px] font-semibold" style={{ color: 'var(--ink)' }}>
+            Nothing to shop for yet
+          </h2>
+          <p className="m-0 mx-auto max-w-[420px] text-[14px]" style={{ color: 'var(--ink-2)' }}>
+            Open any recipe and tap <b>Add to cart</b>. Add as many as you like — their ingredients are combined into one list here.
           </p>
+          {weekDinnerCount > 0 && (
+            <div className="mt-5">
+              <Button variant="primary" onClick={onAddWeekToCart}>
+                <Plus className="h-4 w-4" />
+                Add this week&apos;s {weekDinnerCount} dinners
+              </Button>
+            </div>
+          )}
         </div>
+      ) : (
+        <>
+          {/* Recipes in the cart */}
+          <div className="flex flex-wrap gap-2">
+            {cartRecipes.map(r => (
+              <div
+                key={r.slug}
+                className="flex items-center gap-2 rounded-full border py-1 pr-1 pl-1"
+                style={{ borderColor: 'var(--hairline-strong)', background: 'var(--surface-raised)' }}
+              >
+                <button
+                  type="button"
+                  onClick={() => onOpenRecipe(r.slug)}
+                  className="flex cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-[13px] font-semibold"
+                  style={{ color: 'var(--ink)' }}
+                >
+                  <span className="relative block h-7 w-7 overflow-hidden rounded-full">
+                    <DishImage recipe={r} />
+                  </span>
+                  {r.title}
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Remove ${r.title} from cart`}
+                  onClick={() => onRemoveFromCart(r.slug)}
+                  className="grid h-7 w-7 cursor-pointer place-items-center rounded-full border-0 bg-transparent"
+                  style={{ color: 'var(--ink-3)' }}
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
 
-        <label className="flex cursor-pointer items-center gap-2 text-[13px] font-semibold" style={{ color: 'var(--ink-2)' }}>
-          <input
-            type="checkbox"
-            checked={hidePantry}
-            onChange={e => setHidePantry(e.target.checked)}
-            className="h-4 w-4 accent-[var(--herb)]"
-          />
-          <span>Hide items in Kitchen</span>
-        </label>
-      </div>
-
-      {/* Add Manual Item (e.g. Pistachio croissant) */}
-      <form
-        onSubmit={submitAdd}
-        className="flex flex-wrap items-center gap-2 rounded-2xl border p-3"
-        style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}
-      >
-        <input
-          type="text"
-          value={newName}
-          onChange={e => setNewName(e.target.value)}
-          placeholder="Add ad-hoc item (e.g. Pistachio croissant, Bell peppers x4)…"
-          className="min-w-[200px] flex-1 border-0 bg-transparent px-2 py-1.5 text-[16px] outline-none"
-          style={{ color: 'var(--ink)' }}
-        />
-        <select
-          value={newChannel}
-          onChange={e => setNewChannel(e.target.value as StoreChannel)}
-          className="rounded-lg border px-2.5 py-2 text-[12.5px] font-semibold"
-          style={{ background: 'var(--surface-muted)', borderColor: 'var(--hairline-strong)', color: 'var(--ink)' }}
-        >
-          <option value="tj-target">TJ&apos;s / Target</option>
-          <option value="jai-ho">Jai Ho (Instacart)</option>
-          <option value="sprouts-safeway">Sprouts / Safeway</option>
-          <option value="whole-foods">Whole Foods</option>
-        </select>
-        <button
-          type="submit"
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border-0 px-4 py-2 text-[13px] font-bold transition-transform active:scale-95"
-          style={{ background: 'var(--ink)', color: 'var(--bg)' }}
-        >
-          <Plus className="h-4 w-4" />
-          <span>Add</span>
-        </button>
-      </form>
-
-      {/* Channel-Split Store Cards */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        {CHANNELS.map(ch => {
-          const list = visible.filter(i => i.channel === ch.id);
-          if (ch.id === 'whole-foods' && list.length === 0) return null;
-          return (
-            <section
-              key={ch.id}
-              className="overflow-hidden rounded-2xl border"
-              style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}
+          {visible.length > 0 && (
+            <div
+              className="h-1.5 w-full overflow-hidden rounded-full"
+              style={{ background: 'var(--surface-muted)' }}
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={visible.length}
+              aria-valuenow={boughtCount}
+              aria-label="Groceries checked"
             >
               <div
-                className="flex items-start justify-between gap-3 border-b px-5 py-4"
-                style={{ background: 'var(--surface-muted)', borderColor: 'var(--hairline)' }}
-              >
-                <div>
-                  <h2 className="font-display m-0 text-[18px] font-semibold">{ch.title}</h2>
-                  <p className="m-0 mt-0.5 text-[12px]" style={{ color: 'var(--ink-3)' }}>
-                    {ch.subtitle}
-                  </p>
-                </div>
-                {ch.href && (
-                  <a
-                    href={ch.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1 text-[11.5px] font-bold no-underline"
-                    style={{ background: 'var(--surface)', borderColor: 'var(--hairline-strong)', color: 'var(--ink)' }}
-                  >
-                    <span>{ch.linkLabel}</span>
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
-                )}
-              </div>
+                className="h-full rounded-full transition-[width] duration-300"
+                style={{ width: `${(boughtCount / visible.length) * 100}%`, background: 'var(--herb-solid)' }}
+              />
+            </div>
+          )}
 
-              {list.length === 0 ? (
-                <div className="p-5 text-[13px]" style={{ color: 'var(--ink-3)' }}>
-                  Nothing needed from this store this week.
-                </div>
-              ) : (
-                <div className="divide-y" style={{ borderColor: 'var(--hairline)' }}>
-                  {list.map(item => (
-                    <div
-                      key={item.id}
-                      className="flex items-center justify-between gap-3 px-5 py-3"
-                      style={{ borderColor: 'var(--hairline)' }}
-                    >
-                      <button
-                        onClick={() => onToggleCheck(item.id)}
-                        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-left"
-                      >
-                        <span
-                          className="grid h-5 w-5 shrink-0 place-items-center rounded-md border-[1.8px] text-[11px] font-bold"
-                          style={{
-                            background: item.checked ? 'var(--herb-solid)' : 'transparent',
-                            borderColor: item.checked ? 'var(--herb-solid)' : 'var(--hairline-strong)',
-                            color: 'var(--on-herb)',
-                          }}
-                        >
-                          {item.checked ? '✓' : ''}
-                        </span>
-                        <IngredientStudioIcon
-                          ingredient={item.name}
-                          size={34}
-                          className={item.checked ? 'opacity-45' : ''}
-                        />
-                        <div className="min-w-0">
-                          <div
-                            className="text-[14px] font-medium"
-                            style={{
-                              color: item.checked ? 'var(--ink-3)' : 'var(--ink)',
-                              textDecoration: item.checked ? 'line-through' : 'none',
-                            }}
+          <form
+            onSubmit={submitAdd}
+            className="flex items-center gap-2 rounded-2xl border p-2 pl-4"
+            style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}
+          >
+            <input
+              type="text"
+              value={newName}
+              onChange={e => setNewName(e.target.value)}
+              placeholder="Add something else (e.g. Pistachio croissant)…"
+              aria-label="New grocery item"
+              className="min-w-0 flex-1 border-0 bg-transparent py-1.5 text-[15px] outline-none"
+              style={{ color: 'var(--ink)' }}
+            />
+            <Button type="submit" variant="primary" disabled={!newName.trim()}>
+              <Plus className="h-4 w-4" />
+              Add
+            </Button>
+          </form>
+
+          {/* Combined list, grouped by aisle */}
+          <div className="columns-1 gap-5 xl:columns-2">
+            {byAisle.map(group => {
+              const done = group.items.filter(i => checked.has(i.key)).length;
+              return (
+                <section
+                  key={group.aisle}
+                  className="mb-5 break-inside-avoid overflow-hidden rounded-2xl border"
+                  style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}
+                >
+                  <h2
+                    className="m-0 flex items-baseline gap-2 border-b px-5 py-3.5 text-[15px] font-semibold"
+                    style={{ color: 'var(--ink)', borderColor: 'var(--hairline)' }}
+                  >
+                    {group.aisle}
+                    <span className="text-[12.5px] font-medium tabular-nums" style={{ color: 'var(--ink-3)' }}>
+                      {done}/{group.items.length}
+                    </span>
+                  </h2>
+                  <div className="divide-y" style={{ borderColor: 'var(--hairline)' }}>
+                    {group.items.map(item => {
+                      const isChecked = checked.has(item.key);
+                      const stocked = inKitchen(item.key);
+                      return (
+                        <div key={item.key} className="flex min-h-[56px] items-center gap-3 px-5 py-2.5" style={{ borderColor: 'var(--hairline)' }}>
+                          <button
+                            type="button"
+                            onClick={() => onToggleCheck(item.key)}
+                            aria-pressed={isChecked}
+                            className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-left"
                           >
-                            {item.name}
-                            {item.count > 1 && (
-                              <span className="font-mono-num ml-1.5 text-[11.5px] font-bold" style={{ color: 'var(--accent)' }}>
-                                ×{item.count}
-                              </span>
-                            )}
-                          </div>
-                          {item.recipes.length > 0 && (
-                            <div className="truncate text-[11.5px]" style={{ color: 'var(--ink-3)' }}>
-                              {item.recipes.join(', ')}
+                            <span
+                              className="grid h-5 w-5 shrink-0 place-items-center rounded-md border-[1.8px]"
+                              style={{
+                                background: isChecked ? 'var(--herb-solid)' : 'transparent',
+                                borderColor: isChecked ? 'var(--herb-solid)' : 'var(--hairline-strong)',
+                                color: 'var(--on-herb)',
+                              }}
+                            >
+                              {isChecked && <Check className="h-3.5 w-3.5" />}
+                            </span>
+                            <IngredientStudioIcon ingredient={item.name} size={32} className={isChecked ? 'opacity-45' : ''} />
+                            <div className="min-w-0">
+                              <div
+                                className="flex flex-wrap items-baseline gap-x-2 text-[14.5px] font-medium"
+                                style={{ color: isChecked ? 'var(--ink-3)' : 'var(--ink)', textDecoration: isChecked ? 'line-through' : 'none' }}
+                              >
+                                {item.name}
+                                {stocked && !item.manual && (
+                                  <span className="rounded-full px-1.5 py-px text-[11px] font-semibold" style={{ background: 'var(--herb-soft)', color: 'var(--herb-deep)' }}>
+                                    In Kitchen
+                                  </span>
+                                )}
+                              </div>
+                              {item.uses.length > 0 && (
+                                <div className="truncate text-[12.5px]" style={{ color: 'var(--ink-3)' }}>
+                                  {item.uses.map(u => (u.amount ? `${u.amount} · ${u.recipe}` : u.recipe)).join('  ·  ')}
+                                </div>
+                              )}
+                              {item.manual && item.uses.length === 0 && (
+                                <div className="text-[12.5px]" style={{ color: 'var(--ink-3)' }}>
+                                  Added by you
+                                </div>
+                              )}
                             </div>
+                          </button>
+                          {item.manual && (
+                            <button
+                              type="button"
+                              aria-label={`Remove ${item.name}`}
+                              onClick={() => onRemoveManual(item.key)}
+                              className="grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent"
+                              style={{ color: 'var(--ink-3)' }}
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
                           )}
                         </div>
-                      </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
 
-                      <select
-                        aria-label={`Change store for ${item.name}`}
-                        value={item.channel}
-                        onChange={e => onChangeChannel(item.id, e.target.value as StoreChannel)}
-                        className="rounded-md border bg-transparent px-1.5 py-1 text-[11px] font-semibold"
-                        style={{ borderColor: 'var(--hairline)', color: 'var(--ink-3)' }}
-                      >
-                        <option value="tj-target">TJ&apos;s</option>
-                        <option value="jai-ho">Jai Ho</option>
-                        <option value="sprouts-safeway">Sprouts</option>
-                        <option value="whole-foods">WF</option>
-                      </select>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-          );
-        })}
-      </div>
-    </motion.div>
+          {visible.length === 0 && (
+            <div className="rounded-2xl border p-10 text-center text-[14px]" style={{ borderColor: 'var(--hairline)', color: 'var(--ink-3)' }}>
+              Everything you need is already in your Kitchen.
+            </div>
+          )}
+        </>
+      )}
+    </PageFrame>
   );
 };

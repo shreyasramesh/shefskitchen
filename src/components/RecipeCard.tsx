@@ -17,32 +17,39 @@ import {
 import { buildIngredientSections, fmtClock, scaleIngredientParts } from '../lib/scaling';
 import { classifyAction, FoodIcon } from './Icons';
 import { IngredientStudioIcon } from './IngredientStudioIcon';
+import { RecipeVideoPanel } from './RecipeVideoPanel';
+import { fmtTimestamp } from '../lib/videoImport';
 import { enrichRecipe } from '../lib/planner';
-import { CheckCircle2, Heart, RotateCcw } from 'lucide-react';
+import { CheckCircle2, RotateCcw, ShoppingBasket, Trash2 } from 'lucide-react';
 
 interface RecipeCardProps {
   recipe: Recipe;
   progress: RecipeProgress;
-  pinned: boolean;
   timers: Record<number, ActiveTimer>;
   onBackToLibrary: () => void;
-  onTogglePin: () => void;
   onModeChange: (mode: CardMode) => void;
   onServingsChange: (nextServ: number) => void;
   onTapCell: (cellIndex: number, clientX: number, clientY: number) => void;
   onTapTimer: (cellIndex: number) => void;
   onTapShopRow: (lineIndex: number, clientX: number, clientY: number) => void;
   onReset: () => void;
+  /** Only for recipes the cook added (shows a Delete action) */
+  onDelete?: () => void;
+  inCart?: boolean;
+  onToggleCart?: () => void;
+  onGoToCart?: () => void;
   onNextRecipe: () => void;
 }
 
 export const RecipeCard: React.FC<RecipeCardProps> = ({
   recipe,
   progress,
-  pinned,
   timers,
   onBackToLibrary,
-  onTogglePin,
+  onDelete,
+  inCart,
+  onToggleCart,
+  onGoToCart,
   onModeChange,
   onServingsChange,
   onTapCell,
@@ -57,6 +64,12 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
   const [displayServ, setDisplayServ] = useState(progress.serv);
   const [flashQty, setFlashQty] = useState(false);
   const [dirFontIdx, setDirFontIdx] = useState<number>(1);
+  const [videoStart, setVideoStart] = useState<{ t: number; n: number } | null>(null);
+  const videoRef = useRef<HTMLDivElement>(null);
+  const seekVideo = (t: number) => {
+    setVideoStart(prev => ({ t, n: (prev?.n ?? 0) + 1 }));
+    requestAnimationFrame(() => videoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
   const [checkedSteps, setCheckedSteps] = useState<Set<number>>(new Set());
   const [cookedBanner, setCookedBanner] = useState(false);
   const [cooks, setCooks] = useState<1 | 2>(() => {
@@ -161,11 +174,12 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
   const doneVerb = kind === 'drink' ? 'poured & ready' : kind === 'dessert' ? 'sweet & ready' : 'plated & ready';
 
   const colTemplate = `minmax(220px, 1.85fr) ${Array.from({ length: ncols }, () => 'minmax(84px, 0.72fr)').join(' ')}`;
+  const gridMinWidth = Math.max(580, 220 + ncols * 84 + 4);
 
   return (
     <motion.div
       key={recipe.slug}
-      initial={{ opacity: 0, y: 8 }}
+      initial={false} // page entry is the CSS blur-in on the wrapper (App)
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -8 }}
       transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
@@ -179,18 +193,45 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
         >
           ← Back
         </button>
-        <button
-          onClick={onTogglePin}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition-all active:scale-[0.97]"
-          style={{
-            background: 'var(--surface-raised)',
-            borderColor: pinned ? 'var(--accent-border)' : 'var(--hairline-strong)',
-            color: pinned ? 'var(--accent)' : 'var(--ink)',
-          }}
-        >
-          <Heart className="h-3.5 w-3.5" fill={pinned ? 'currentColor' : 'none'} />
-          <span>{pinned ? 'Saved' : 'Save'}</span>
-        </button>
+        <div className="ml-auto flex items-center gap-2">
+          {inCart && onGoToCart && (
+            <button
+              type="button"
+              onClick={onGoToCart}
+              className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold underline"
+              style={{ color: 'var(--ink-2)' }}
+            >
+              View groceries
+            </button>
+          )}
+          {onToggleCart && (
+            <button
+              type="button"
+              onClick={onToggleCart}
+              aria-pressed={!!inCart}
+              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold transition-transform active:scale-[0.97]"
+              style={{
+                background: inCart ? 'var(--herb-solid)' : 'var(--ink)',
+                borderColor: inCart ? 'var(--herb-solid)' : 'var(--ink)',
+                color: inCart ? 'var(--on-herb)' : 'var(--bg)',
+              }}
+            >
+              {inCart ? <CheckCircle2 className="h-4 w-4" /> : <ShoppingBasket className="h-4 w-4" />}
+              {inCart ? 'In cart' : 'Add to cart'}
+            </button>
+          )}
+        {onDelete && (
+          <button
+            type="button"
+            onClick={onDelete}
+            className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-semibold"
+            style={{ background: 'transparent', borderColor: 'var(--hairline-strong)', color: 'var(--ink-2)' }}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Delete recipe
+          </button>
+        )}
+        </div>
       </div>
 
       {/* Hero Interactive Recipe Card */}
@@ -246,6 +287,17 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
             <p className="m-0 text-[13.5px]" style={{ color: 'var(--ink-2)' }}>
               {recipe.serves || `${recipe.cells.length} steps`}
             </p>
+            {recipe.source && (
+              <button
+                type="button"
+                onClick={() => seekVideo(0)}
+                className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12.5px] font-semibold"
+                style={{ borderColor: 'var(--hairline-strong)', background: 'transparent', color: 'var(--ink-2)' }}
+              >
+                <span aria-hidden>▶</span> From {recipe.source.channel || 'YouTube'}
+                {recipe.source.isShort ? ' · Short' : ''}
+              </button>
+            )}
           </div>
 
           <div className="flex items-center gap-2.5">
@@ -302,6 +354,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             {/* Standardized Rounded-Full Servings Stepper */}
             <div
+              data-rich-sound
               className="inline-flex h-9 items-center rounded-full border px-1"
               style={{ background: 'var(--surface-raised)', borderColor: 'var(--hairline-strong)' }}
             >
@@ -396,10 +449,11 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
         </div>
 
         {/* Interactive Grid + Gmail AI-Inbox Frosted Haze Curtain */}
-        <div className="overflow-x-auto px-4 pt-5 pb-6 sm:px-6">
+        <div data-rich-sound className="overflow-x-auto px-4 pt-5 pb-6 sm:px-6">
           <div
             className="relative overflow-hidden rounded-[12px] border-[1.5px]"
-            style={{ borderColor: 'var(--grid-line)', background: 'var(--surface)' }}
+            // Wide recipes (many steps) scroll sideways instead of clipping the last columns
+            style={{ borderColor: 'var(--grid-line)', background: 'var(--surface)', minWidth: isCook ? gridMinWidth : undefined }}
           >
             {/* Gmail AI-Inbox Luminous Haze Wave */}
             {hazeRunId > 0 && (
@@ -982,28 +1036,16 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
               </div>
             </div>
 
-            {/* TapCook Visual Ingredients (Cute 3D Grid) */}
+            {/* TapCook Visual Ingredients (hidden in Shop mode — the checklist above already lists them) */}
+            {isCook && (
             <div className="space-y-6">
-              <div className="flex items-baseline justify-between">
-                <h2 className="m-0 text-[12px] font-extrabold tracking-[0.1em] uppercase" style={{ color: 'var(--ink)' }}>
-                  INGREDIENTS
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="m-0 text-[24px] font-extrabold tracking-[-0.025em]" style={{ color: 'var(--ink)' }}>
+                  Ingredients
                 </h2>
-                <span className="text-[12.5px]" style={{ color: 'var(--ink-3)' }}>
-                  Scaled for {displayServ} {unitWord}
+                <span className="text-[13px]" style={{ color: 'var(--ink-3)' }}>
+                  {allParsedItems.length} items · scaled for {displayServ} {unitWord}
                 </span>
-              </div>
-
-              {/* Overhead Studio Bowls & Produce Grid */}
-              <div className="mx-auto flex max-w-[540px] flex-wrap items-center justify-center gap-x-6 gap-y-4 py-2">
-                {allParsedItems.slice(0, 12).map((item, i) => (
-                  <div
-                    key={`mise-${i}`}
-                    title={item.note ? `${item.name} (${item.note})` : item.name}
-                    className="flex flex-col items-center gap-1"
-                  >
-                    <IngredientStudioIcon ingredient={item.iconHint} size={64} />
-                  </div>
-                ))}
               </div>
 
               {/* Clean Separated & Grouped Scaled Ingredient List */}
@@ -1018,34 +1060,37 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                         {section.title}
                       </div>
                     )}
-                    <div className="divide-y" style={{ borderColor: 'var(--hairline)' }}>
+                    <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 2xl:grid-cols-3">
                       {section.items.map((item, i) => (
                         <div
                           key={`ing-row-${sIdx}-${i}`}
-                          className="flex items-center gap-3.5 py-3 sm:gap-4"
+                          className="flex min-h-[68px] items-center gap-3.5 rounded-2xl border px-3.5 py-2.5"
                           style={{ borderColor: 'var(--hairline)' }}
                         >
-                          <IngredientStudioIcon ingredient={item.iconHint} size={30} />
-                          <span
-                            className={`w-[92px] shrink-0 text-left sm:w-[116px] ${
-                              item.isQualitative
-                                ? 'text-[13px] font-medium'
-                                : 'font-mono-num text-[14px] font-semibold'
-                            }`}
-                            style={{ color: item.isQualitative ? 'var(--ink-3)' : 'var(--ink-2)' }}
+                          <div
+                            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl"
+                            style={{ background: 'color-mix(in srgb, var(--ink) 5%, transparent)' }}
                           >
-                            {item.amount}
-                          </span>
-                          <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5 leading-snug">
-                            <span className="text-[15px] font-semibold" style={{ color: 'var(--ink)' }}>
+                            <IngredientStudioIcon ingredient={item.iconHint} size={34} />
+                          </div>
+                          <div className="min-w-0 flex-1 leading-snug">
+                            <div className="text-[16px] font-semibold" style={{ color: 'var(--ink)' }}>
                               {item.name}
-                            </span>
+                            </div>
                             {item.note && (
-                              <span className="text-[13.5px] font-normal" style={{ color: 'var(--ink-3)' }}>
+                              <div className="mt-0.5 line-clamp-2 text-[13.5px]" style={{ color: 'var(--ink-3)' }}>
                                 {item.note}
-                              </span>
+                              </div>
                             )}
                           </div>
+                          <span
+                            className={`shrink-0 text-right whitespace-nowrap tabular-nums ${
+                              item.isQualitative ? 'text-[13px] font-medium italic' : 'text-[16px] font-bold'
+                            }`}
+                            style={{ color: item.isQualitative ? 'var(--ink-3)' : 'var(--ink)' }}
+                          >
+                            {item.amount === '—' ? '' : item.isQualitative ? item.amount : item.amount.replace(/(\d) ([¼½¾⅓⅔⅛])/g, '$1$2')}
+                          </span>
                         </div>
                       ))}
                     </div>
@@ -1053,6 +1098,10 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                 ))}
               </div>
             </div>
+            )}
+
+            {/* Imported-from-video panel (embedded player + key moments + transcript) */}
+            {recipe.source && <RecipeVideoPanel ref={videoRef} recipe={recipe} start={videoStart} onSeek={seekVideo} />}
 
             {/* TapCook Directions Header + A A A A Font-Size Switcher */}
             <div className="space-y-4 pt-2">
@@ -1061,8 +1110,8 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                   <h2 className="m-0 text-[24px] font-extrabold tracking-[-0.025em]" style={{ color: 'var(--ink)' }}>
                     Directions
                   </h2>
-                  <p className="mt-0.5 mb-0 text-[12px] font-bold tracking-[0.08em] uppercase" style={{ color: 'var(--ink-3)' }}>
-                    {phases.length} PHASES · {steps.length} STEPS
+                  <p className="mt-0.5 mb-0 text-[13px]" style={{ color: 'var(--ink-3)' }}>
+                    {steps.length} {steps.length === 1 ? 'step' : 'steps'} · tap a step to mark it done
                   </p>
                 </div>
 
@@ -1156,47 +1205,61 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                         )}
                       </div>
                       <span className="font-mono-num text-[13px] font-medium" style={{ color: 'var(--ink-3)' }}>
-                        {phase.mins}m
+                        ~{phase.mins} min
                       </span>
                     </div>
 
                     <div className="space-y-5">
-                      {phase.steps.map((st, idx) => {
+                      {phase.steps.map(st => {
                         const { lead, rest } = splitLeadVerb(st.text);
                         const isChecked = checkedSteps.has(st.globalIdx);
+                        const stepTime = recipe.stepTimes?.[st.globalIdx];
                         return (
-                          <button
-                            key={st.globalIdx}
-                            type="button"
-                            onClick={() => {
-                              setCheckedSteps(prev => {
-                                const next = new Set(prev);
-                                if (next.has(st.globalIdx)) next.delete(st.globalIdx);
-                                else next.add(st.globalIdx);
-                                return next;
-                              });
-                            }}
-                            className="flex w-full cursor-pointer items-start gap-4 border-0 bg-transparent p-0 text-left transition-opacity"
-                            style={{ opacity: isChecked ? 0.45 : 1 }}
-                          >
-                            <span
-                              className="font-mono-num mt-1 shrink-0 text-[13px] font-semibold"
-                              style={{ color: 'var(--ink-3)' }}
-                            >
-                              {String(idx + 1).padStart(2, '0')}
-                            </span>
-                            <p
-                              className="m-0 leading-[1.58]"
-                              style={{
-                                fontSize: `${dirFontSize}px`,
-                                color: 'var(--ink)',
-                                textDecoration: isChecked ? 'line-through' : 'none',
+                          <div key={st.globalIdx} className="flex items-start gap-3">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCheckedSteps(prev => {
+                                  const next = new Set(prev);
+                                  if (next.has(st.globalIdx)) next.delete(st.globalIdx);
+                                  else next.add(st.globalIdx);
+                                  return next;
+                                });
                               }}
+                              aria-pressed={isChecked}
+                              className="flex min-w-0 flex-1 cursor-pointer items-start gap-4 border-0 bg-transparent p-0 text-left transition-opacity"
+                              style={{ opacity: isChecked ? 0.45 : 1 }}
                             >
-                              <strong className="font-extrabold">{lead}</strong>
-                              {rest}
-                            </p>
-                          </button>
+                              <span
+                                className="font-mono-num mt-1 shrink-0 text-[13px] font-semibold"
+                                style={{ color: 'var(--ink-3)' }}
+                              >
+                                {String(st.globalIdx + 1).padStart(2, '0')}
+                              </span>
+                              <p
+                                className="m-0 leading-[1.58]"
+                                style={{
+                                  fontSize: `${dirFontSize}px`,
+                                  color: 'var(--ink)',
+                                  textDecoration: isChecked ? 'line-through' : 'none',
+                                }}
+                              >
+                                <strong className="font-extrabold">{lead}</strong>
+                                {rest}
+                              </p>
+                            </button>
+                            {stepTime != null && (
+                              <button
+                                type="button"
+                                onClick={() => seekVideo(stepTime)}
+                                aria-label={`Watch step ${st.globalIdx + 1} in the video at ${fmtTimestamp(stepTime)}`}
+                                className="mt-0.5 inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-[12px] font-semibold tabular-nums"
+                                style={{ borderColor: 'var(--hairline-strong)', background: 'var(--surface-raised)', color: 'var(--ink)' }}
+                              >
+                                ▶ {fmtTimestamp(stepTime)}
+                              </button>
+                            )}
+                          </div>
                         );
                       })}
                     </div>

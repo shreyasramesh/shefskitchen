@@ -1,122 +1,161 @@
-import React, { useState } from 'react';
-import { motion } from 'motion/react';
-import { Plus } from 'lucide-react';
-import { PantryItem } from '../lib/planner';
+import React, { useMemo, useState } from 'react';
+import { Check, Plus, Search, X } from 'lucide-react';
+import { AISLES, type Aisle, type CatalogItem } from '../lib/ingredients';
 import { IngredientStudioIcon } from './IngredientStudioIcon';
+import { Button, Chip, PageFrame, PageHeader, SelectPill } from './ui';
 
 interface KitchenViewProps {
-  pantry: PantryItem[];
-  onToggleStock: (id: string) => void;
-  onAddPantry: (name: string, category: PantryItem['category']) => void;
+  catalog: CatalogItem[];
+  inStock: (key: string) => boolean;
+  onToggleStock: (key: string) => void;
+  onSetMany: (keys: string[], stocked: boolean) => void;
+  onAddItem: (name: string, aisle: Aisle) => void;
 }
 
-const CATEGORIES: PantryItem['category'][] = ['Clean Fats', 'Spices & Dals', 'Produce', 'Dairy & Pantry'];
-
-export const KitchenView: React.FC<KitchenViewProps> = ({
-  pantry,
-  onToggleStock,
-  onAddPantry,
-}) => {
+export const KitchenView: React.FC<KitchenViewProps> = ({ catalog, inStock, onToggleStock, onSetMany, onAddItem }) => {
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<'all' | 'stocked' | 'missing'>('all');
   const [name, setName] = useState('');
-  const [cat, setCat] = useState<PantryItem['category']>('Produce');
-  const inStockCount = pantry.filter(p => p.inStock).length;
+  const [aisle, setAisle] = useState<Aisle>('Fruit & Veg');
+
+  const stockedCount = catalog.filter(c => inStock(c.key)).length;
+  const q = query.trim().toLowerCase();
+  const visible = catalog.filter(
+    c =>
+      (!q || c.name.toLowerCase().includes(q)) &&
+      (filter === 'all' || (filter === 'stocked' ? inStock(c.key) : !inStock(c.key)))
+  );
+  const groups = useMemo(() => {
+    const m = new Map<Aisle, CatalogItem[]>();
+    for (const c of visible) m.set(c.aisle, [...(m.get(c.aisle) || []), c]);
+    // Most-used ingredients first inside each aisle
+    return AISLES.filter(a => m.has(a)).map(a => ({ aisle: a, items: m.get(a)!.sort((x, y) => y.uses - x.uses || x.name.localeCompare(y.name)) }));
+  }, [visible]);
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    onAddPantry(name.trim(), cat);
+    onAddItem(name.trim(), aisle);
     setName('');
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -8 }}
-      transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-      className="space-y-6"
-    >
-      <div>
-        <h1
-          className="font-display m-0 mb-1 text-[28px] sm:text-[34px] font-semibold tracking-[-0.03em]"
-          style={{ color: 'var(--ink)', textWrap: 'balance' }}
+    <PageFrame>
+      <PageHeader
+        title="Kitchen"
+        subtitle={`${stockedCount} of ${catalog.length} ingredients on hand · every ingredient used across your recipes. Tap to mark what you have — it's hidden from Groceries.`}
+      />
+
+      <div className="flex flex-wrap items-center gap-2">
+        <div
+          className="relative flex min-h-[40px] min-w-[220px] flex-1 items-center rounded-full border px-3.5"
+          style={{ borderColor: 'var(--hairline-strong)', background: 'var(--surface-raised)' }}
         >
-          Kitchen Inventory
-        </h1>
-        <p className="m-0 text-[13.5px]" style={{ color: 'var(--ink-3)' }}>
-          {inStockCount} of {pantry.length} staples on hand · stocked items are automatically deducted from your Grocery list
-        </p>
+          <Search className="h-4 w-4 shrink-0" style={{ color: 'var(--ink-3)' }} />
+          <input
+            type="search"
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            placeholder="Find an ingredient…"
+            aria-label="Find an ingredient"
+            className="w-full border-0 bg-transparent px-2.5 py-1.5 text-[14.5px] outline-none"
+            style={{ color: 'var(--ink)' }}
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label="Clear"
+              className="grid h-7 w-7 cursor-pointer place-items-center rounded-full border-0 bg-transparent"
+              style={{ color: 'var(--ink-3)' }}
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+        {(['all', 'stocked', 'missing'] as const).map(f => (
+          <Chip key={f} active={filter === f} onClick={() => setFilter(f)}>
+            {f === 'all' ? 'All' : f === 'stocked' ? 'On hand' : 'Not on hand'}
+          </Chip>
+        ))}
       </div>
 
       <form
         onSubmit={handleAdd}
-        className="flex flex-wrap items-center gap-2 rounded-2xl border p-3"
+        className="flex flex-wrap items-center gap-2 rounded-2xl border p-2 pl-4"
         style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}
       >
         <input
           type="text"
           value={name}
           onChange={e => setName(e.target.value)}
-          placeholder="Add a pantry or fridge staple…"
-          className="min-w-[200px] flex-1 border-0 bg-transparent px-2 py-1.5 text-[16px] outline-none"
+          placeholder="Add something that isn't listed…"
+          aria-label="New ingredient"
+          className="min-w-0 flex-1 basis-full border-0 bg-transparent py-1.5 text-[15px] outline-none sm:basis-auto"
           style={{ color: 'var(--ink)' }}
         />
-        <select
-          value={cat}
-          onChange={e => setCat(e.target.value as PantryItem['category'])}
-          className="rounded-lg border px-2.5 py-2 text-[12.5px] font-semibold"
-          style={{ background: 'var(--surface-muted)', borderColor: 'var(--hairline-strong)', color: 'var(--ink)' }}
-        >
-          {CATEGORIES.map(c => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-        <button
-          type="submit"
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border-0 px-4 py-2 text-[13px] font-bold"
-          style={{ background: 'var(--ink)', color: 'var(--bg)' }}
-        >
+        <SelectPill label="Aisle" value={aisle} onChange={setAisle} options={AISLES.map(a => ({ value: a, label: a }))} className="ml-auto" />
+        <Button type="submit" variant="primary" disabled={!name.trim()}>
           <Plus className="h-4 w-4" />
-          <span>Add</span>
-        </button>
+          Add
+        </Button>
       </form>
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-        {CATEGORIES.map(category => {
-          const items = pantry.filter(p => p.category === category);
+      <div className="space-y-5">
+        {groups.map(g => {
+          const have = g.items.filter(i => inStock(i.key)).length;
+          const allHave = have === g.items.length;
           return (
-            <section
-              key={category}
-              className="rounded-2xl border p-5"
-              style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}
-            >
-              <h2 className="font-display m-0 mb-3 text-[18px] font-semibold">{category}</h2>
+            <section key={g.aisle} className="rounded-2xl border p-5" style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}>
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="m-0 flex items-baseline gap-2 text-[15px] font-semibold" style={{ color: 'var(--ink)' }}>
+                  {g.aisle}
+                  <span className="text-[12.5px] font-medium tabular-nums" style={{ color: 'var(--ink-3)' }}>
+                    {have}/{g.items.length}
+                  </span>
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => onSetMany(g.items.map(i => i.key), !allHave)}
+                  className="cursor-pointer border-0 bg-transparent p-0 text-[12.5px] font-semibold underline"
+                  style={{ color: 'var(--ink-2)' }}
+                >
+                  {allHave ? 'Mark all as out' : 'Mark all on hand'}
+                </button>
+              </div>
               <div className="flex flex-wrap gap-2">
-                {items.map(item => (
-                  <button
-                    key={item.id}
-                    onClick={() => onToggleStock(item.id)}
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-[13px] font-semibold transition-transform active:scale-95"
-                    style={{
-                      background: item.inStock ? 'var(--herb-soft)' : 'transparent',
-                      borderColor: item.inStock ? 'var(--herb-border)' : 'var(--hairline-strong)',
-                      color: item.inStock ? 'var(--herb-deep)' : 'var(--ink-3)',
-                    }}
-                  >
-                    <IngredientStudioIcon ingredient={item.name} size={22} className={item.inStock ? '' : 'opacity-45'} />
-                    <span>
-                      {item.inStock ? '✓ ' : ''}
+                {g.items.map(item => {
+                  const on = inStock(item.key);
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => onToggleStock(item.key)}
+                      aria-pressed={on}
+                      title={`Used in ${item.uses} ${item.uses === 1 ? 'recipe' : 'recipes'}`}
+                      className="inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-transform active:scale-95"
+                      style={{
+                        background: on ? 'var(--herb-soft)' : 'transparent',
+                        borderColor: on ? 'var(--herb-border)' : 'var(--hairline-strong)',
+                        color: on ? 'var(--herb-deep)' : 'var(--ink-2)',
+                      }}
+                    >
+                      <IngredientStudioIcon ingredient={item.name} size={20} className={on ? '' : 'opacity-50'} />
                       {item.name}
-                    </span>
-                  </button>
-                ))}
+                      {on && <Check className="h-3.5 w-3.5" />}
+                    </button>
+                  );
+                })}
               </div>
             </section>
           );
         })}
+        {groups.length === 0 && (
+          <p className="text-center text-[14px]" style={{ color: 'var(--ink-3)' }}>
+            No ingredients match.
+          </p>
+        )}
       </div>
-    </motion.div>
+    </PageFrame>
   );
 };

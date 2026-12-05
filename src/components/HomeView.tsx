@@ -4,8 +4,6 @@ import {
   Lock,
   Unlock,
   RefreshCw,
-  ThumbsUp,
-  ThumbsDown,
   Sun,
   Moon,
   Check,
@@ -13,13 +11,15 @@ import {
   Shuffle,
   Clock,
   CalendarDays,
+  ShoppingBasket,
   List,
 } from 'lucide-react';
 import type { Recipe } from '../types/recipe';
 import type { DayKey, PlanSettings, SlotStatus, WeekPlan } from '../lib/planner';
 import { enrichRecipe, estimateWeekCost, getWeekDateLabel } from '../lib/planner';
-import { getDishPhoto } from '../lib/dishPhotos';
+import { DishImage } from './DishImage';
 import { AirbnbCategoryBar } from './AirbnbIcons3D';
+import { Button, PageHeader } from './ui';
 import { AirbnbRecipeCard, AirbnbRecipeShelf } from './AirbnbRecipeShelf';
 
 interface HomeViewProps {
@@ -28,19 +28,17 @@ interface HomeViewProps {
   recipes: Recipe[];
   collections: string[];
   bySlug: Record<string, Recipe>;
-  savedSlugs: string[];
-  ratings: Record<string, 'up' | 'down'>;
   onShiftWeek: (delta: number) => void;
   onRebuildWeek: () => void;
   onSwapSlot: (day: DayKey, slot: 'lunch' | 'dinner') => void;
   onToggleLock: (day: DayKey, slot: 'lunch' | 'dinner') => void;
   onSetSlotStatus: (day: DayKey, slot: 'lunch' | 'dinner', status: SlotStatus) => void;
-  onRate: (slug: string, rating: 'up' | 'down') => void;
-  onToggleSave: (slug: string) => void;
   onOpenRecipe: (slug: string) => void;
   onJumpToCollection: (col: string) => void;
   onUpdateNotes: (notes: string) => void;
   onGoGrocery: () => void;
+  cartSlugs?: Set<string>;
+  onToggleCart?: (slug: string) => void;
 }
 
 const HOME_PILLS = [
@@ -52,6 +50,12 @@ const HOME_PILLS = [
   { id: 'Desserts', label: 'Desserts', kind: 'desserts' as const },
   { id: 'Italian & Mediterranean', label: 'Italian', kind: 'italian' as const },
   { id: 'Mexican', label: 'Mexican', kind: 'mexican' as const },
+  { id: 'Indian Breakfast & Snacks', label: 'Snacks', kind: 'indian-snacks' as const },
+  { id: 'Paneer', label: 'Paneer', kind: 'paneer' as const },
+  { id: 'Asian', label: 'Asian', kind: 'asian' as const },
+  { id: 'Brunch', label: 'Brunch', kind: 'brunch' as const },
+  { id: 'Breads & Rice', label: 'Breads & Rice', kind: 'breads-rice' as const },
+  { id: 'Chutneys, Raitas & Sides', label: 'Sides', kind: 'chutneys' as const },
   { id: 'Recipes to Try', label: 'Try Next', kind: 'bell' as const },
 ];
 
@@ -66,6 +70,10 @@ const FEATURED_SHELVES = [
   'Italian & Mediterranean',
   'Indian Breakfast & Snacks',
   'Mexican',
+  'Brunch',
+  'Breads & Rice',
+  'Chutneys, Raitas & Sides',
+  'Recipes to Try',
 ];
 
 function getDayNumberForOffset(weekOffset: number, dayIndex: number): number {
@@ -87,26 +95,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
   settings,
   recipes,
   bySlug,
-  savedSlugs,
-  ratings,
   onShiftWeek,
   onRebuildWeek,
   onSwapSlot,
   onToggleLock,
   onSetSlotStatus,
-  onRate,
-  onToggleSave,
   onOpenRecipe,
   onJumpToCollection,
   onUpdateNotes,
   onGoGrocery,
+  cartSlugs,
+  onToggleCart,
 }) => {
   const [selectedPill, setSelectedPill] = useState<string>('All');
   const [planMode, setPlanMode] = useState<'tapcook' | 'grid'>('tapcook');
 
   const budget = estimateWeekCost(plan, bySlug, settings.people);
   const overBudget = !settings.cheapestMode && budget.total > settings.weeklyBudget;
-  const savedSet = useMemo(() => new Set(savedSlugs), [savedSlugs]);
 
   // Planned dinners for TapCook list & Tonight card
   const plannedDinners = useMemo(() => {
@@ -152,29 +157,48 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
+      initial={false} // page entry is the CSS blur-in on the wrapper (App)
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-      className="mx-auto max-w-[1160px] space-y-10"
+      exit={{ opacity: 0, y: -6 }}
+      transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+      className="space-y-10 pb-24 md:pb-12"
     >
       {/* === SECTION 1: TAPCOOK CURRENT WEEK'S PLAN === */}
-      <section className="mx-auto max-w-[760px] space-y-6 lg:max-w-none">
-        {/* TapCook Week Pill Tabs + Utility Bar */}
+      <section className="space-y-6">
+        <PageHeader
+          title={plan.weekOffset === 0 ? 'This week' : plan.weekOffset === 1 ? 'Next week' : getShortWeekRange(plan.weekOffset)}
+          subtitle={`${getShortWeekRange(plan.weekOffset)} · ${cookedCount} of ${plannedDinners.length} dinners cooked`}
+          actions={
+            <>
+              <Button onClick={onRebuildWeek} title="Re-pick every unlocked meal">
+                <Shuffle className="h-4 w-4" />
+                Shuffle
+              </Button>
+              <Button variant="primary" onClick={onGoGrocery}>
+                <ShoppingBasket className="h-4 w-4" />
+                Grocery list
+              </Button>
+            </>
+          }
+        />
+
+        {/* Week tabs + view toggle */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
+          <div className="-mx-1 flex max-w-full items-center gap-2 overflow-x-auto px-1 pb-1" style={{ scrollbarWidth: 'none' }} role="tablist" aria-label="Week">
             {weekTabs.map(tab => {
               const active = plan.weekOffset === tab.offset;
               return (
                 <button
                   key={tab.offset}
                   type="button"
+                  role="tab"
+                  aria-selected={active}
                   onClick={() => onShiftWeek(tab.offset - plan.weekOffset)}
-                  className="shrink-0 cursor-pointer rounded-full px-5 py-2.5 text-[14.5px] font-semibold transition-all active:scale-[0.97]"
+                  className="min-h-[38px] shrink-0 cursor-pointer rounded-full border px-4 py-1.5 text-[13.5px] font-semibold whitespace-nowrap transition-colors active:scale-[0.97]"
                   style={{
-                    background: 'var(--surface-raised)',
-                    border: active ? '2px solid var(--ink)' : '1px solid var(--hairline-strong)',
-                    color: active ? 'var(--ink)' : 'var(--ink-2)',
+                    background: active ? 'var(--ink)' : 'transparent',
+                    borderColor: active ? 'var(--ink)' : 'var(--hairline-strong)',
+                    color: active ? 'var(--bg)' : 'var(--ink-2)',
                   }}
                 >
                   {tab.label}
@@ -215,22 +239,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 Mon–Sun Grid
               </button>
             </div>
-
-            <button
-              onClick={onRebuildWeek}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-[12.5px] font-semibold transition-colors active:scale-[0.98]"
-              style={{ background: 'var(--surface-raised)', borderColor: 'var(--hairline-strong)', color: 'var(--ink)' }}
-            >
-              <Shuffle className="h-3.5 w-3.5" />
-              Shuffle
-            </button>
-            <button
-              onClick={onGoGrocery}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border-0 px-4 py-2 text-[12.5px] font-semibold transition-transform active:scale-[0.98]"
-              style={{ background: 'var(--ink)', color: 'var(--surface)' }}
-            >
-              Grocery List →
-            </button>
           </div>
         </div>
 
@@ -259,16 +267,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     <div className="min-w-0 flex-1 space-y-2">
                       <span
                         className="block text-[12px] font-extrabold tracking-[0.09em] uppercase"
-                        style={{ color: '#C2592B' }}
+                        style={{ color: 'var(--accent)' }}
                       >
-                        TONIGHT · {tonight.day.toUpperCase()} {tonight.dayNum}
+                        {plan.weekOffset === 0 && tonight.dayIndex === (new Date().getDay() + 6) % 7 ? 'TONIGHT' : 'UP NEXT'} · {tonight.day.toUpperCase()} {tonight.dayNum}
                       </span>
-                      <h1
+                      <h2
                         className="m-0 text-[28px] leading-[1.12] font-extrabold tracking-[-0.03em] sm:text-[32px]"
                         style={{ color: 'var(--ink)' }}
                       >
                         {tonight.recipe.title}
-                      </h1>
+                      </h2>
                       <div className="flex items-center gap-2 pt-1 text-[14.5px] font-medium" style={{ color: 'var(--ink-2)' }}>
                         <Clock className="h-4 w-4 shrink-0" />
                         <span>{enrichRecipe(tonight.recipe).timeMinutes} min</span>
@@ -284,11 +292,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       className="h-[88px] w-[88px] shrink-0 cursor-pointer overflow-hidden rounded-full border-[3px] p-0 shadow-md transition-transform hover:scale-105 sm:h-[96px] sm:w-[96px]"
                       style={{ borderColor: '#FFFFFF' }}
                     >
-                      <img
-                        src={getDishPhoto(tonight.recipe)}
-                        alt={tonight.recipe.title}
-                        className="h-full w-full object-cover"
-                      />
+                      <DishImage recipe={tonight.recipe} eager />
                     </button>
                   </div>
 
@@ -356,7 +360,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
               {plannedDinners.map(item => {
                 const r = item.recipe!;
                 const enriched = enrichRecipe(r);
-                const rating = ratings[r.slug];
                 const isCooked = item.slot.status === 'cooked';
                 const cuisineLabel = r.collections[0] || 'Indian';
 
@@ -372,11 +375,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       className="relative h-[96px] w-[96px] shrink-0 cursor-pointer overflow-hidden rounded-[20px] border-0 p-0 shadow-sm transition-transform hover:scale-[1.03] sm:h-[112px] sm:w-[112px]"
                       style={{ background: 'var(--surface-muted)' }}
                     >
-                      <img
-                        src={getDishPhoto(r)}
-                        alt={r.title}
-                        className="h-full w-full object-cover"
-                      />
+                      <DishImage recipe={r} />
                       {isCooked && (
                         <span
                           className="absolute inset-0 grid place-items-center"
@@ -389,29 +388,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
                     {/* Details Column */}
                     <div className="min-w-0 flex-1 space-y-1.5">
-                      {/* Day + Ratings + Lock */}
+                      {/* Day + Lock */}
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5 text-[12.5px] font-bold">
                           <span style={{ color: '#C2592B' }}>
                             {item.day.toUpperCase()} {item.dayNum}
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => onRate(r.slug, 'up')}
-                            className="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-[12px] font-semibold"
-                            style={{ color: rating === 'up' ? 'var(--ink)' : 'var(--ink-3)' }}
-                          >
-                            <ThumbsUp className="h-3.5 w-3.5" fill={rating === 'up' ? 'currentColor' : 'none'} />
-                            <span>{rating === 'up' ? 5 : 4}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onRate(r.slug, 'down')}
-                            className="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-[12px] font-semibold"
-                            style={{ color: rating === 'down' ? 'var(--accent)' : 'var(--ink-3)' }}
-                          >
-                            <ThumbsDown className="h-3.5 w-3.5" fill={rating === 'down' ? 'currentColor' : 'none'} />
-                          </button>
                         </div>
 
                         <div className="flex items-center gap-1.5">
@@ -518,7 +500,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         const slot = d.slots[slotKey];
                         const recipe = slot.recipeSlug ? bySlug[slot.recipeSlug] : undefined;
                         const enriched = recipe ? enrichRecipe(recipe) : null;
-                        const rating = recipe ? ratings[recipe.slug] : undefined;
                         const isCooked = slot.status === 'cooked';
                         const isEatOut = slot.status === 'eat-out';
                         const cuisineLabel = recipe?.collections[0] || 'Indian';
@@ -533,11 +514,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                                 className="relative h-[88px] w-[88px] shrink-0 cursor-pointer overflow-hidden rounded-[18px] border-0 p-0 shadow-xs transition-transform hover:scale-[1.03] sm:h-[96px] sm:w-[96px]"
                                 style={{ background: 'var(--surface-muted)' }}
                               >
-                                <img
-                                  src={getDishPhoto(recipe)}
-                                  alt={recipe.title}
-                                  className="h-full w-full object-cover"
-                                />
+                                <DishImage recipe={recipe} />
                                 {isCooked && (
                                   <span
                                     className="absolute inset-0 grid place-items-center"
@@ -569,27 +546,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
                                     )}
                                     {slotKey}
                                   </span>
-                                  {recipe && !isEatOut && (
-                                    <>
-                                      <button
-                                        type="button"
-                                        onClick={() => onRate(recipe.slug, 'up')}
-                                        className="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-[12px] font-semibold"
-                                        style={{ color: rating === 'up' ? 'var(--ink)' : 'var(--ink-3)' }}
-                                      >
-                                        <ThumbsUp className="h-3.5 w-3.5" fill={rating === 'up' ? 'currentColor' : 'none'} />
-                                        <span>{rating === 'up' ? 5 : 4}</span>
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => onRate(recipe.slug, 'down')}
-                                        className="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-[12px] font-semibold"
-                                        style={{ color: rating === 'down' ? 'var(--accent)' : 'var(--ink-3)' }}
-                                      >
-                                        <ThumbsDown className="h-3.5 w-3.5" fill={rating === 'down' ? 'currentColor' : 'none'} />
-                                      </button>
-                                    </>
-                                  )}
                                 </div>
 
                                 <div className="flex items-center gap-1">
@@ -744,14 +700,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   key={r.slug}
                   recipe={r}
                   slotIndex={idx}
-                  saved={savedSet.has(r.slug)}
-                  rating={ratings[r.slug]}
                   compactWidth={false}
                   onOpen={() => onOpenRecipe(r.slug)}
-                  onToggleSave={e => {
-                    e.stopPropagation();
-                    onToggleSave(r.slug);
-                  }}
+                  inCart={cartSlugs?.has(r.slug)}
+                  onToggleCart={onToggleCart ? () => onToggleCart(r.slug) : undefined}
                 />
               ))}
             </div>
@@ -763,11 +715,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 key={shelf.collection}
                 title={shelf.collection}
                 items={shelf.items}
-                savedSlugs={savedSet}
-                ratings={ratings}
                 onOpenRecipe={onOpenRecipe}
-                onToggleSave={onToggleSave}
                 onSeeAll={() => onJumpToCollection(shelf.collection)}
+                cartSlugs={cartSlugs}
+                onToggleCart={onToggleCart}
               />
             ))}
           </div>

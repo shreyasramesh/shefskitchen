@@ -1,4 +1,5 @@
 import type { Recipe } from '../types/recipe';
+import { YFL_VIDEOS } from '../data/yflVideos';
 
 // All 134 Notion recipes + 3 starter cocktails have dedicated, verified dish photos
 // stored locally in /assets/recipes/<slug>.jpg.
@@ -37,15 +38,45 @@ const DEDICATED_SLUGS = new Set([
   'spicy-mango-margarita', 'cardamom-espresso-martini', 'masala-chai-old-fashioned',
 ]);
 
-export function getDishPhoto(recipe: Recipe, _slotIndex = 0): string {
-  if (DEDICATED_SLUGS.has(recipe.slug)) {
-    return `/assets/recipes/${recipe.slug}.jpg`;
-  }
-  // Fallback for user-imported custom YouTube recipes
+export interface DishImageInfo {
+  src: string;
+  /** Local photo to fall back to if a remote image fails to load */
+  fallback?: string;
+  /** Square-crop focus for 16:9 video thumbnails (see src/data/yflVideos.ts) */
+  crop?: { x: number; y: number; z: number };
+  credit?: string;
+}
+
+function localPhoto(recipe: Recipe): string {
+  if (DEDICATED_SLUGS.has(recipe.slug)) return `/assets/recipes/${recipe.slug}.jpg`;
   const cols = (recipe.collections || []).join(' ').toLowerCase();
   if (cols.includes('cocktail')) return '/assets/recipes/spicy-mango-margarita.jpg';
   if (cols.includes('dessert')) return '/assets/recipes/gulab-jamun.jpg';
   if (cols.includes('south indian')) return '/assets/recipes/chuppi-masala-dosa.jpg';
   if (cols.includes('paneer')) return '/assets/recipes/paneer-butter-masala.jpg';
   return '/assets/recipes/dal-tadka.jpg';
+}
+
+/** Best photo for a recipe: its own imported video → Your Food Lab video → local photo. */
+export function getDishImage(recipe: Recipe): DishImageInfo {
+  const local = localPhoto(recipe);
+  if (recipe.photoUrl) return { src: recipe.photoUrl, fallback: local };
+  if (recipe.source && !YFL_VIDEOS[recipe.slug]) {
+    return {
+      src: `https://i.ytimg.com/vi/${recipe.source.videoId}/maxresdefault.jpg`,
+      fallback: local,
+      crop: { x: 50, y: 50, z: 1 },
+      credit: recipe.source.channel,
+    };
+  }
+  const yfl = YFL_VIDEOS[recipe.slug];
+  if (yfl) {
+    return { src: `https://i.ytimg.com/vi/${yfl.videoId}/maxresdefault.jpg`, fallback: local, crop: yfl.crop, credit: 'Your Food Lab' };
+  }
+  return { src: local };
+}
+
+/** Plain URL (for places that can't apply a crop) */
+export function getDishPhoto(recipe: Recipe, _slotIndex = 0): string {
+  return getDishImage(recipe).src;
 }

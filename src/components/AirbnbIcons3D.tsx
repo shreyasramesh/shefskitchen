@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 
 export type Icon3DKind =
@@ -10,7 +10,13 @@ export type Icon3DKind =
   | 'work-meal'
   | 'italian'
   | 'mexican'
-  | 'bell';
+  | 'bell'
+  | 'asian'
+  | 'breads-rice'
+  | 'indian-snacks'
+  | 'brunch'
+  | 'chutneys'
+  | 'paneer';
 
 const ICON_SRC: Record<Icon3DKind, string> = {
   all: '/assets/icons/all.png',
@@ -22,16 +28,39 @@ const ICON_SRC: Record<Icon3DKind, string> = {
   italian: '/assets/icons/italian.png',
   mexican: '/assets/icons/mexican.png',
   bell: '/assets/icons/bell.png',
+  asian: '/assets/icons/asian.png',
+  'breads-rice': '/assets/icons/breads-rice.png',
+  'indian-snacks': '/assets/icons/indian-snacks.png',
+  brunch: '/assets/icons/brunch.png',
+  chutneys: '/assets/icons/chutneys.png',
+  paneer: '/assets/icons/paneer.png',
 };
 
+/** Until a dedicated icon exists, fall back to the closest existing one */
+const ICON_FALLBACK: Partial<Record<Icon3DKind, Icon3DKind>> = {
+  asian: 'italian',
+  'breads-rice': 'curry',
+  'indian-snacks': 'south-indian',
+  brunch: 'desserts',
+  chutneys: 'south-indian',
+  paneer: 'curry',
+};
+
+/** One distinct 3D icon per Notion collection (used in the sidebar, Library strip and Home pills). */
 export function collectionToIcon3D(name: string): Icon3DKind {
   const n = name.toLowerCase();
   if (n === 'all') return 'all';
   if (n.includes('cocktail') || n.includes('drink')) return 'cocktails';
-  if (n.includes('dessert') || n.includes('brunch')) return 'desserts';
-  if (n.includes('south indian') || n.includes('breakfast') || n.includes('chutney')) return 'south-indian';
+  if (n.includes('dessert')) return 'desserts';
+  if (n.includes('brunch')) return 'brunch';
+  if (n.includes('breakfast') || n.includes('snack')) return 'indian-snacks';
+  if (n.includes('chutney') || n.includes('raita') || n.includes('side')) return 'chutneys';
+  if (n.includes('south indian')) return 'south-indian';
+  if (n.includes('bread') || n.includes('rice')) return 'breads-rice';
+  if (n.includes('paneer')) return 'paneer';
+  if (n.includes('asian')) return 'asian';
   if (n.includes('work')) return 'work-meal';
-  if (n.includes('italian') || n.includes('mediterranean') || n.includes('asian')) return 'italian';
+  if (n.includes('italian') || n.includes('mediterranean')) return 'italian';
   if (n.includes('mexican')) return 'mexican';
   if (n.includes('try') || n.includes('cook')) return 'bell';
   return 'curry';
@@ -113,6 +142,8 @@ export const AirbnbIcon3D: React.FC<AirbnbIcon3DProps> = ({
   className = '',
 }) => {
   const variants = getMotionVariants(kind);
+  const [failed, setFailed] = useState(false);
+  const src = failed && ICON_FALLBACK[kind] ? ICON_SRC[ICON_FALLBACK[kind]!] : ICON_SRC[kind];
 
   return (
     <motion.div
@@ -123,7 +154,8 @@ export const AirbnbIcon3D: React.FC<AirbnbIcon3DProps> = ({
       className={`relative shrink-0 select-none ${className}`}
     >
       <img
-        src={ICON_SRC[kind]}
+        src={src}
+        onError={() => setFailed(true)}
         alt=""
         width={size}
         height={size}
@@ -156,6 +188,11 @@ export const AirbnbCategoryBar: React.FC<AirbnbCategoryBarProps> = ({
   variant = 'pills',
 }) => {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const activeRef = useRef<HTMLButtonElement | null>(null);
+  // Keep the selected category visible when it's off-screen in the scrolling strip
+  useEffect(() => {
+    activeRef.current?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+  }, [activeId]);
 
   if (variant === 'pills') {
     return (
@@ -208,6 +245,7 @@ export const AirbnbCategoryBar: React.FC<AirbnbCategoryBarProps> = ({
         return (
           <button
             key={item.id}
+            ref={active ? activeRef : undefined}
             type="button"
             role="tab"
             aria-selected={active}
