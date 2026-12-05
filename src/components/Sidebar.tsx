@@ -43,6 +43,35 @@ interface SidebarProps {
   hrefForView?: (v: AppView) => string;
 }
 
+const ShefsWordmark: React.FC<{ className?: string }> = ({ className = '' }) => (
+  <span className={`inline-flex items-baseline font-extrabold tracking-[-0.03em] leading-none select-none ${className}`}>
+    <span>Shef</span>
+    <svg
+      viewBox="0 0 18 32"
+      aria-hidden
+      className="inline-block shrink-0"
+      style={{
+        height: '0.88em',
+        width: 'auto',
+        marginLeft: '-0.03em',
+        marginRight: '-0.08em',
+        transform: 'translateY(-0.22em)',
+        overflow: 'visible',
+      }}
+    >
+      {/* Red chef's knife apostrophe: handle with 3 rivets + curved belly blade */}
+      <path
+        d="M3.2 2.2 L7.0 1.2 L16.2 30.2 C11.4 25.8 6.4 19.6 2.8 13.6 L6.2 12.8 L3.2 2.2 Z"
+        fill="#E61E2A"
+      />
+      <circle cx="5.7" cy="4.7" r="0.95" fill="var(--surface)" />
+      <circle cx="6.7" cy="7.9" r="0.95" fill="var(--surface)" />
+      <circle cx="7.7" cy="11.1" r="0.95" fill="var(--surface)" />
+    </svg>
+    <span>s</span>
+  </span>
+);
+
 export const Sidebar: React.FC<SidebarProps> = ({
   view,
   onViewChange,
@@ -104,10 +133,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {!collapsed && (
             <button
               onClick={() => onViewChange('home')}
-              className="font-display cursor-pointer border-0 bg-transparent p-0 text-[22px] font-bold tracking-[-0.03em] leading-none"
+              aria-label="Shef's Home"
+              className="font-display cursor-pointer border-0 bg-transparent p-0 text-[23px] leading-none"
               style={{ color: 'var(--ink)' }}
             >
-              YessChef
+              <ShefsWordmark />
             </button>
           )}
           <button
@@ -286,10 +316,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
       >
         <button
           onClick={() => onViewChange('home')}
-          className="font-display cursor-pointer border-0 bg-transparent p-0 text-[21px] font-bold tracking-[-0.03em]"
+          aria-label="Shef's Home"
+          className="font-display cursor-pointer border-0 bg-transparent p-0 text-[22px] leading-none"
           style={{ color: 'var(--ink)' }}
         >
-          YessChef
+          <ShefsWordmark />
         </button>
         <div className="flex items-center gap-1">
           <button onClick={onOpenAddVideo} aria-label="Add recipe" className="grid h-9 w-9 place-items-center rounded-lg border-0 bg-transparent" style={{ color: 'var(--accent)' }}>
