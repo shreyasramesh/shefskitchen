@@ -545,10 +545,22 @@ export const GroceryView: React.FC<GroceryViewProps> = ({
                             <IngredientStudioIcon ingredient={item.name} size={32} className={isChecked ? 'opacity-45' : ''} />
                             <div className="min-w-0">
                               <div
-                                className="flex flex-wrap items-baseline gap-x-2 text-[14.5px] font-medium"
+                                className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[14.5px] font-medium"
                                 style={{ color: isChecked ? 'var(--ink-3)' : 'var(--ink)', textDecoration: isChecked ? 'line-through' : 'none' }}
                               >
-                                {item.name}
+                                <span>{item.name}</span>
+                                {item.totalQty && (
+                                  <span
+                                    className="font-mono-num rounded-full px-2 py-0.5 text-[11.5px] font-bold no-underline"
+                                    style={{
+                                      background: 'var(--surface-muted)',
+                                      color: isChecked ? 'var(--ink-3)' : 'var(--ink)',
+                                      textDecoration: 'none',
+                                    }}
+                                  >
+                                    {item.totalQty}
+                                  </span>
+                                )}
                                 {stocked && !item.manual && (
                                   <span className="rounded-full px-1.5 py-px text-[11px] font-semibold" style={{ background: 'var(--herb-soft)', color: 'var(--herb-deep)' }}>
                                     In Kitchen

@@ -1,5 +1,5 @@
 import type { Recipe } from '../types/recipe';
-import { parseIngredientItems } from './scaling';
+import { formatScaledNum, parseIngredientItems } from './scaling';
 
 /**
  * Canonical ingredient names, shared by the Grocery cart and the Kitchen catalog so that
@@ -289,9 +289,161 @@ export interface CartGroceryItem {
   name: string;
   aisle: Aisle;
   store: GroceryStore;
+  /** Combined shopping quantity & size across all recipes in the cart (e.g. "3 medium", "400 g", "2 tbsp") */
+  totalQty?: string;
   /** Amount needed by each recipe in the cart */
   uses: Array<{ slug: string; recipe: string; amount: string }>;
   manual?: boolean;
+}
+
+const UNICODE_FRACS: Record<string, number> = {
+  '⅛': 0.125,
+  '¼': 0.25,
+  '⅓': 1 / 3,
+  '½': 0.5,
+  '⅔': 2 / 3,
+  '¾': 0.75,
+};
+
+const COUNTABLE_PRODUCE = new Set([
+  'avocado', 'onion', 'tomato', 'potato', 'sweet potato', 'lemon', 'lime',
+  'bell pepper', 'cucumber', 'carrot', 'zucchini', 'eggplant', 'mango',
+  'apple', 'banana', 'pear', 'orange', 'jalapeno', 'shallot', 'beetroot',
+]);
+
+function parseQtyNumber(raw: string): number | null {
+  let s = raw.trim();
+  // Take upper bound of ranges like "2–3" or "2-3" so we don't under-buy
+  const range = s.match(/^(?:[\d\s/¼½¾⅓⅔⅛.]+)\s*[–-]\s*([\d\s/¼½¾⅓⅔⅛.]+)$/);
+  if (range) s = range[1].trim();
+  // Replace unicode fractions with decimals
+  const mixedUni = s.match(/^(\d+)\s*([¼½¾⅓⅔⅛])$/);
+  if (mixedUni) return parseInt(mixedUni[1], 10) + UNICODE_FRACS[mixedUni[2]];
+  if (UNICODE_FRACS[s] != null) return UNICODE_FRACS[s];
+  const mixed = s.match(/^(\d+)\s+(\d+)\/(\d+)$/);
+  if (mixed) return parseInt(mixed[1], 10) + parseInt(mixed[2], 10) / parseInt(mixed[3], 10);
+  const frac = s.match(/^(\d+)\/(\d+)$/);
+  if (frac) return parseInt(frac[1], 10) / parseInt(frac[2], 10);
+  const n = parseFloat(s);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+function normalizeUnit(raw: string): string {
+  const u = raw.toLowerCase().trim().replace(/\.$/, '');
+  if (!u) return '';
+  if (/^(g|gm|gms|gram|grams)$/.test(u)) return 'g';
+  if (/^(kg|kgs|kilogram|kilograms)$/.test(u)) return 'kg';
+  if (/^(ml|milliliter|milliliters)$/.test(u)) return 'ml';
+  if (/^(l|liter|liters|litre|litres)$/.test(u)) return 'l';
+  if (/^(oz|ounce|ounces)$/.test(u)) return 'oz';
+  if (/^(lb|lbs|pound|pounds)$/.test(u)) return 'lb';
+  if (/^(tsp|teaspoon|teaspoons)$/.test(u)) return 'tsp';
+  if (/^(tbsp|tablespoon|tablespoons)$/.test(u)) return 'tbsp';
+  if (/^(c|cup|cups)$/.test(u)) return 'cup';
+  if (/^(can|cans|tin|tins)$/.test(u)) return 'can';
+  if (/^(bunch|bunches)$/.test(u)) return 'bunch';
+  if (/^(clove|cloves)$/.test(u)) return 'clove';
+  if (/^(slice|slices)$/.test(u)) return 'slice';
+  if (/^(sprig|sprigs)$/.test(u)) return 'sprig';
+  if (/^(stalk|stalks)$/.test(u)) return 'stalk';
+  if (/^(head|heads)$/.test(u)) return 'head';
+  if (/^(pack|packs|pkg|package|packages|packet|packets)$/.test(u)) return 'pack';
+  if (/^(bag|bags)$/.test(u)) return 'bag';
+  if (/^(block|blocks)$/.test(u)) return 'block';
+  if (/^(piece|pieces|pc|pcs)$/.test(u)) return 'piece';
+  if (/^(inch|inches)$/.test(u)) return 'inch';
+  if (/^(pinch|pinches)$/.test(u)) return 'pinch';
+  if (/^(handful|handfuls)$/.test(u)) return 'handful';
+  return u;
+}
+
+function formatUnit(unit: string, total: number): string {
+  if (!unit) return '';
+  const plural = total > 1.05;
+  const map: Record<string, [string, string]> = {
+    cup: ['cup', 'cups'],
+    can: ['can', 'cans'],
+    bunch: ['bunch', 'bunches'],
+    clove: ['clove', 'cloves'],
+    slice: ['slice', 'slices'],
+    sprig: ['sprig', 'sprigs'],
+    stalk: ['stalk', 'stalks'],
+    head: ['head', 'heads'],
+    pack: ['pack', 'packs'],
+    bag: ['bag', 'bags'],
+    block: ['block', 'blocks'],
+    piece: ['piece', 'pieces'],
+    inch: ['inch', 'inches'],
+    pinch: ['pinch', 'pinches'],
+    handful: ['handful', 'handfuls'],
+  };
+  if (map[unit]) return plural ? map[unit][1] : map[unit][0];
+  return unit;
+}
+
+function extractSize(line: string): string | null {
+  const m = line.match(/\b(small|medium|large|jumbo|baby)\b/i);
+  return m ? m[1].toLowerCase() : null;
+}
+
+function aggregateQuantities(key: string, entries: Array<{ amount: string; line: string }>): string | undefined {
+  const buckets = new Map<string, { unit: string; size: string | null; total: number }>();
+  const extras: string[] = [];
+
+  for (const { amount, line } of entries) {
+    const a = amount.trim();
+    if (!a) continue;
+    const m = a.match(/^([\d\s/¼½¾⅓⅔⅛.–-]+?)(?:\s+([a-zA-Z.]+))?$/);
+    if (!m) {
+      if (!extras.includes(a)) extras.push(a);
+      continue;
+    }
+    const num = parseQtyNumber(m[1]);
+    if (num == null) {
+      if (!extras.includes(a)) extras.push(a);
+      continue;
+    }
+    let unit = normalizeUnit(m[2] || '');
+    let val = num;
+    if (unit === 'kg') {
+      unit = 'g';
+      val *= 1000;
+    } else if (unit === 'l') {
+      unit = 'ml';
+      val *= 1000;
+    }
+    let size: string | null = null;
+    if (unit === '') {
+      size = extractSize(line) || (COUNTABLE_PRODUCE.has(key) ? 'medium' : null);
+    }
+    const bucketKey = `${unit}|${size || ''}`;
+    const prev = buckets.get(bucketKey);
+    if (prev) prev.total += val;
+    else buckets.set(bucketKey, { unit, size, total: val });
+  }
+
+  const parts: string[] = [];
+  for (const b of buckets.values()) {
+    let displayUnit = b.unit;
+    let displayVal = b.total;
+    if (displayUnit === 'g' && displayVal >= 1000) {
+      displayUnit = 'kg';
+      displayVal = Math.round((displayVal / 1000) * 10) / 10;
+    } else if (displayUnit === 'ml' && displayVal >= 1000) {
+      displayUnit = 'l';
+      displayVal = Math.round((displayVal / 1000) * 10) / 10;
+    }
+    const numStr = formatScaledNum(displayVal);
+    if (displayUnit) {
+      parts.push(`${numStr} ${formatUnit(displayUnit, displayVal)}`);
+    } else if (b.size) {
+      parts.push(`${numStr} ${b.size}`);
+    } else {
+      parts.push(numStr);
+    }
+  }
+  for (const ex of extras) parts.push(ex);
+  return parts.length > 0 ? parts.join(' + ') : undefined;
 }
 
 /** One combined shopping list for every recipe in the cart (+ items added by hand). */
@@ -303,6 +455,7 @@ export function buildCartGroceries(
 ): CartGroceryItem[] {
   const resolveStore = (key: string): GroceryStore => storeOverrides[key] || defaultStoreFor(key);
   const map = new Map<string, CartGroceryItem>();
+  const rawEntries = new Map<string, Array<{ amount: string; line: string }>>();
   for (const slug of cart) {
     const r = bySlug[slug];
     if (!r) continue;
@@ -318,6 +471,15 @@ export function buildCartGroceries(
       if (existing) existing.amount = [existing.amount, u.amount].filter(Boolean).join(' + ');
       else cur.uses.push({ slug, recipe: r.title, amount: u.amount });
       map.set(u.key, cur);
+      if (u.amount) {
+        rawEntries.set(u.key, [...(rawEntries.get(u.key) || []), { amount: u.amount, line: u.line }]);
+      }
+    }
+  }
+  for (const [key, item] of map.entries()) {
+    const list = rawEntries.get(key);
+    if (list && list.length > 0) {
+      item.totalQty = aggregateQuantities(key, list);
     }
   }
   for (const m of manual) {
