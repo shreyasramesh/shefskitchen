@@ -12,3 +12,4 @@ scripts/.icon-raw-*.png
 scripts/dish-photo-report.json
 .env*
 !.env.example
+public/recipes/cards/

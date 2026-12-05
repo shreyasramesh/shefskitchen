@@ -20,7 +20,8 @@ import { IngredientStudioIcon } from './IngredientStudioIcon';
 import { RecipeVideoPanel } from './RecipeVideoPanel';
 import { fmtTimestamp } from '../lib/videoImport';
 import { enrichRecipe } from '../lib/planner';
-import { CheckCircle2, RotateCcw, ShoppingBasket, Trash2 } from 'lucide-react';
+import { CheckCircle2, Image as ImageIcon, RotateCcw, ShoppingBasket, Trash2 } from 'lucide-react';
+import { OriginalCardModal } from './OriginalCardModal';
 
 interface RecipeCardProps {
   recipe: Recipe;
@@ -72,6 +73,17 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
   };
   const [checkedSteps, setCheckedSteps] = useState<Set<number>>(new Set());
   const [cookedBanner, setCookedBanner] = useState(false);
+  const [cardImageOpen, setCardImageOpen] = useState(false);
+  const [isPhone, setIsPhone] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)').matches : false
+  );
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    const onChange = () => setIsPhone(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
   const [cooks, setCooks] = useState<1 | 2>(() => {
     try {
       return localStorage.getItem('yesschef-cooks') === '2' ? 2 : 1;
@@ -173,8 +185,16 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
         : 'servings';
   const doneVerb = kind === 'drink' ? 'poured & ready' : kind === 'dessert' ? 'sweet & ready' : 'plated & ready';
 
-  const colTemplate = `minmax(220px, 1.85fr) ${Array.from({ length: ncols }, () => 'minmax(84px, 0.72fr)').join(' ')}`;
-  const gridMinWidth = Math.max(580, 220 + ncols * 84 + 4);
+  const colTemplate = isPhone
+    ? ncols <= 4
+      ? `minmax(112px, 1.35fr) ${Array.from({ length: ncols }, () => 'minmax(46px, 0.72fr)').join(' ')}`
+      : `minmax(104px, 1.2fr) ${Array.from({ length: ncols }, () => 'minmax(44px, 0.68fr)').join(' ')}`
+    : `minmax(220px, 1.85fr) ${Array.from({ length: ncols }, () => 'minmax(84px, 0.72fr)').join(' ')}`;
+  const gridMinWidth = isPhone
+    ? ncols >= 6
+      ? 104 + ncols * 46 + 4
+      : undefined
+    : Math.max(580, 220 + ncols * 84 + 4);
 
   return (
     <motion.div
@@ -185,7 +205,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
       transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
     >
       {/* Top Action Bar */}
-      <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 sm:mb-4 sm:gap-3">
         <button
           onClick={onBackToLibrary}
           className="cursor-pointer border-0 bg-transparent p-0 text-[13.5px] font-semibold transition-colors hover:opacity-75"
@@ -193,12 +213,25 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
         >
           ← Back
         </button>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onClick={() => setCardImageOpen(true)}
+            className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-semibold transition-transform active:scale-[0.97] sm:min-h-[36px] sm:px-3.5 sm:text-[13px]"
+            style={{
+              background: 'var(--surface-raised)',
+              borderColor: 'var(--hairline-strong)',
+              color: 'var(--ink)',
+            }}
+          >
+            <ImageIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <span>Card image</span>
+          </button>
           {inCart && onGoToCart && (
             <button
               type="button"
               onClick={onGoToCart}
-              className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold underline"
+              className="cursor-pointer border-0 bg-transparent p-0 text-[12.5px] font-semibold underline sm:text-[13px]"
               style={{ color: 'var(--ink-2)' }}
             >
               View groceries
@@ -209,14 +242,14 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
               type="button"
               onClick={onToggleCart}
               aria-pressed={!!inCart}
-              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold transition-transform active:scale-[0.97]"
+              className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-semibold transition-transform active:scale-[0.97] sm:min-h-[36px] sm:px-3.5 sm:text-[13px]"
               style={{
                 background: inCart ? 'var(--herb-solid)' : 'var(--ink)',
                 borderColor: inCart ? 'var(--herb-solid)' : 'var(--ink)',
                 color: inCart ? 'var(--on-herb)' : 'var(--bg)',
               }}
             >
-              {inCart ? <CheckCircle2 className="h-4 w-4" /> : <ShoppingBasket className="h-4 w-4" />}
+              {inCart ? <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> : <ShoppingBasket className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
               {inCart ? 'In cart' : 'Add to cart'}
             </button>
           )}
@@ -250,12 +283,11 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
           el.style.setProperty('--mx', '-400px');
           el.style.setProperty('--my', '-400px');
         }}
-        className="hero-spotlight relative overflow-hidden border"
+        className="hero-spotlight relative overflow-hidden rounded-[16px] border sm:rounded-[24px]"
         style={{
           background: 'var(--surface)',
           color: 'var(--ink)',
           borderColor: 'var(--hairline)',
-          borderRadius: '24px',
           boxShadow: 'var(--shadow-card)',
         }}
       >
@@ -271,27 +303,27 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
 
         {/* Row 1: Clean Editorial Title + Standardized Pill Toggle */}
         <div
-          className="flex flex-wrap items-start justify-between gap-4 border-b px-5 pt-6 pb-5 sm:px-7"
+          className="flex flex-wrap items-start justify-between gap-2.5 border-b px-3.5 pt-3.5 pb-3 sm:gap-4 sm:px-7 sm:pt-6 sm:pb-5"
           style={{ borderColor: 'var(--hairline)' }}
         >
-          <div className="min-w-0 flex-[1_1_300px]">
-            <div className="mb-1 text-[12px] font-bold tracking-[0.04em] uppercase" style={{ color: 'var(--accent)' }}>
+          <div className="min-w-0 flex-[1_1_180px] sm:flex-[1_1_300px]">
+            <div className="mb-0.5 text-[11px] font-bold tracking-[0.04em] uppercase sm:mb-1 sm:text-[12px]" style={{ color: 'var(--accent)' }}>
               {(recipe.collections || ['Cookbook']).join(' · ')}
             </div>
             <h1
-              className="m-0 mb-1.5 text-[26px] leading-[1.14] font-extrabold tracking-[-0.028em] sm:text-[32px]"
+              className="m-0 mb-1 text-[20px] leading-[1.14] font-extrabold tracking-[-0.028em] sm:mb-1.5 sm:text-[32px]"
               style={{ color: 'var(--ink)', textWrap: 'balance' }}
             >
               {recipe.title}
             </h1>
-            <p className="m-0 text-[13.5px]" style={{ color: 'var(--ink-2)' }}>
+            <p className="m-0 text-[12px] sm:text-[13.5px]" style={{ color: 'var(--ink-2)' }}>
               {recipe.serves || `${recipe.cells.length} steps`}
             </p>
             {recipe.source && (
               <button
                 type="button"
                 onClick={() => seekVideo(0)}
-                className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12.5px] font-semibold"
+                className="mt-1.5 inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] font-semibold sm:mt-2 sm:py-1 sm:text-[12.5px]"
                 style={{ borderColor: 'var(--hairline-strong)', background: 'transparent', color: 'var(--ink-2)' }}
               >
                 <span aria-hidden>▶</span> From {recipe.source.channel || 'YouTube'}
@@ -300,10 +332,10 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
             )}
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2 sm:gap-2.5">
             {/* Standardized Rounded-Full Segmented Shop / Cook Toggle */}
             <div
-              className="inline-flex h-10 items-center rounded-full border p-1"
+              className="inline-flex h-9 items-center rounded-full border p-0.5 sm:h-10 sm:p-1"
               style={{ background: 'var(--surface-muted)', borderColor: 'var(--hairline)' }}
               role="tablist"
             >
@@ -315,7 +347,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                     role="tab"
                     aria-selected={active}
                     onClick={() => onModeChange(m)}
-                    className="relative h-8 cursor-pointer rounded-full border-0 bg-transparent px-4 text-[13px] font-semibold transition-colors active:scale-[0.97]"
+                    className="relative h-7 cursor-pointer rounded-full border-0 bg-transparent px-3 text-[12.5px] font-semibold transition-colors active:scale-[0.97] sm:h-8 sm:px-4 sm:text-[13px]"
                     style={{ color: active ? 'var(--ink)' : 'var(--ink-2)' }}
                   >
                     {active && (
@@ -334,7 +366,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
 
             {/* Quiet Percentage Pill */}
             <span
-              className="font-mono-num inline-flex h-10 min-w-[54px] items-center justify-center rounded-full border px-3 text-[13px] font-bold"
+              className="font-mono-num inline-flex h-9 min-w-[46px] items-center justify-center rounded-full border px-2.5 text-[12px] font-bold sm:h-10 sm:min-w-[54px] sm:px-3 sm:text-[13px]"
               style={{
                 background: pct > 0 ? 'var(--herb-soft)' : 'var(--surface-raised)',
                 borderColor: pct > 0 ? 'var(--herb-border)' : 'var(--hairline)',
@@ -348,31 +380,31 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
 
         {/* Row 2: Single Unified Controls Strip (Servings + Quiet Stage Breadcrumb + Reset) */}
         <div
-          className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3 sm:px-7"
+          className="flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-2 sm:gap-3 sm:px-7 sm:py-3"
           style={{ background: 'var(--surface-muted)', borderColor: 'var(--hairline)' }}
         >
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {/* Standardized Rounded-Full Servings Stepper */}
             <div
               data-rich-sound
-              className="inline-flex h-9 items-center rounded-full border px-1"
+              className="inline-flex h-8 items-center rounded-full border px-0.5 sm:h-9 sm:px-1"
               style={{ background: 'var(--surface-raised)', borderColor: 'var(--hairline-strong)' }}
             >
               <button
                 onClick={() => handleServingsChange(Math.max(1, progress.serv - 1))}
                 aria-label="Decrease servings"
-                className="grid h-7 w-7 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-[16px] font-semibold transition-colors hover:bg-black/5 active:scale-90"
+                className="grid h-6 w-6 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-[15px] font-semibold transition-colors hover:bg-black/5 active:scale-90 sm:h-7 sm:w-7 sm:text-[16px]"
                 style={{ color: 'var(--ink)' }}
               >
                 −
               </button>
-              <span className="font-mono-num min-w-[84px] text-center text-[13px] font-semibold" style={{ color: 'var(--ink)' }}>
+              <span className="font-mono-num min-w-[74px] text-center text-[12px] font-semibold sm:min-w-[84px] sm:text-[13px]" style={{ color: 'var(--ink)' }}>
                 {progress.serv} {unitWord}
               </span>
               <button
                 onClick={() => handleServingsChange(Math.min(16, progress.serv + 1))}
                 aria-label="Increase servings"
-                className="grid h-7 w-7 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-[16px] font-semibold transition-colors hover:bg-black/5 active:scale-90"
+                className="grid h-6 w-6 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-[15px] font-semibold transition-colors hover:bg-black/5 active:scale-90 sm:h-7 sm:w-7 sm:text-[16px]"
                 style={{ color: 'var(--ink)' }}
               >
                 +
@@ -381,7 +413,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
 
             {/* Standardized Rounded-Full 1 Cook | 2 Cooks Switcher (Cute 3D Chefs) */}
             <div
-              className="inline-flex h-9 items-center rounded-full border p-0.5"
+              className="inline-flex h-8 items-center rounded-full border p-0.5 sm:h-9"
               style={{ background: 'var(--surface-raised)', borderColor: 'var(--hairline-strong)' }}
               role="group"
               aria-label="Number of cooks"
@@ -393,16 +425,16 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                     key={n}
                     type="button"
                     onClick={() => handleCooksChange(n)}
-                    className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border-0 px-2.5 text-[12.5px] font-semibold transition-all active:scale-95"
+                    className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-full border-0 px-2 text-[11.5px] font-semibold transition-all active:scale-95 sm:h-7 sm:gap-1.5 sm:px-2.5 sm:text-[12.5px]"
                     style={{
                       background: active ? 'var(--ink)' : 'transparent',
                       color: active ? 'var(--surface)' : 'var(--ink-2)',
                     }}
                   >
                     <span className="inline-flex items-center -space-x-1.5">
-                      <img src="/assets/chefs/chef-1.png" alt="" width={18} height={18} className="h-[18px] w-[18px] object-contain" />
+                      <img src="/assets/chefs/chef-1.png" alt="" width={16} height={16} className="h-4 w-4 object-contain sm:h-[18px] sm:w-[18px]" />
                       {n === 2 && (
-                        <img src="/assets/chefs/chef-2.png" alt="" width={18} height={18} className="h-[18px] w-[18px] object-contain" />
+                        <img src="/assets/chefs/chef-2.png" alt="" width={16} height={16} className="h-4 w-4 object-contain sm:h-[18px] sm:w-[18px]" />
                       )}
                     </span>
                     <span>{n === 1 ? '1 cook' : '2 cooks'}</span>
@@ -449,10 +481,10 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
         </div>
 
         {/* Interactive Grid + Gmail AI-Inbox Frosted Haze Curtain */}
-        <div data-rich-sound className="overflow-x-auto px-4 pt-5 pb-6 sm:px-6">
+        <div data-rich-sound className="overflow-x-auto px-2 pt-2.5 pb-3 sm:px-6 sm:pt-5 sm:pb-6">
           <div
-            className="relative overflow-hidden rounded-[12px] border-[1.5px]"
-            // Wide recipes (many steps) scroll sideways instead of clipping the last columns
+            className="relative overflow-hidden rounded-[10px] border-[1.5px] sm:rounded-[12px]"
+            // Wide recipes (6+ steps on phones, or very wide on desktop) scroll sideways instead of clipping
             style={{ borderColor: 'var(--grid-line)', background: 'var(--surface)', minWidth: isCook ? gridMinWidth : undefined }}
           >
             {/* Gmail AI-Inbox Luminous Haze Wave */}
@@ -469,10 +501,10 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
             {isCook ? (
               <LayoutGroup id={`chefs-${recipe.slug}`}>
               <div
-                className="relative grid w-full min-w-[580px]"
+                className="relative grid w-full sm:min-w-[580px]"
                 style={{
                   gridTemplateColumns: colTemplate,
-                  gridTemplateRows: `repeat(${recipe.lines.length}, minmax(52px, auto))`,
+                  gridTemplateRows: `repeat(${recipe.lines.length}, minmax(${isPhone ? 34 : 52}px, auto))`,
                 }}
               >
                 {/* Layer 0: ONE single continuous green diagonal-bar sheet behind the entire grid */}
@@ -517,7 +549,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                     return (
                       <div
                         key={`line-${i}`}
-                        className={`relative z-[2] flex min-h-[38px] items-center justify-between gap-2 border-r-[1.5px] px-4 py-2 text-[12.5px] font-bold transition-colors ${
+                        className={`relative z-[2] flex min-h-[26px] items-center justify-between gap-1.5 border-r-[1.5px] px-2 py-1 text-[10.5px] font-bold transition-colors sm:min-h-[38px] sm:gap-2 sm:px-4 sm:py-2 sm:text-[12.5px] ${
                           groupDone ? 'ing-done-bg' : ''
                         }`}
                         style={{
@@ -561,7 +593,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                   return (
                     <div
                       key={`line-${i}`}
-                      className={`relative z-[2] flex min-h-[52px] items-center gap-3 border-r-[1.5px] px-4 py-3 text-[13.5px] leading-snug transition-colors ${
+                      className={`relative z-[2] flex min-h-[34px] items-center gap-1.5 border-r-[1.5px] px-2 py-1.5 text-[11.5px] leading-[1.25] transition-colors sm:min-h-[52px] sm:gap-3 sm:px-4 sm:py-3 sm:text-[13.5px] sm:leading-snug ${
                         rowDone ? 'ing-done-bg' : ''
                       }`}
                       style={{
@@ -575,7 +607,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                     >
                       <IngredientStudioIcon
                         ingredient={line.t}
-                        size={30}
+                        size={isPhone ? 18 : 30}
                         className={fullyDone ? 'opacity-65' : ''}
                       />
                       <span
@@ -662,8 +694,8 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                         if ((e.target as HTMLElement).closest('[data-timer-pill]')) return;
                         onTapCell(ci, e.clientX, e.clientY);
                       }}
-                      className={`relative z-[2] flex min-h-[52px] flex-col items-center overflow-hidden border-0 px-2 text-center transition-colors ${
-                        c.full ? 'justify-start pt-7' : 'justify-center py-3'
+                      className={`relative z-[2] flex min-h-[34px] flex-col items-center overflow-hidden border-0 px-1 text-center transition-colors sm:min-h-[52px] sm:px-2 ${
+                        c.full ? 'justify-start pt-3 sm:pt-7' : 'justify-center py-1.5 sm:py-3'
                       } ${locked ? 'cursor-not-allowed' : reopenBlocked ? 'cursor-default' : 'cursor-pointer'}`}
                       style={{
                         gridColumn: c.col + 2,
@@ -719,7 +751,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                                     repeat: Infinity,
                                     ease: 'easeInOut',
                                   }}
-                                  className="grid h-9 w-9 place-items-center rounded-full border-2 bg-white shadow-md"
+                                  className="grid h-6 w-6 place-items-center rounded-full border-2 bg-white shadow-md sm:h-9 sm:w-9"
                                   style={{ borderColor: '#FF385C' }}
                                 >
                                   <img
@@ -727,7 +759,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                                     alt="Chef 1"
                                     width={28}
                                     height={28}
-                                    className="h-7 w-7 object-contain"
+                                    className="h-4 w-4 object-contain sm:h-7 sm:w-7"
                                   />
                                 </motion.span>
                                 {cooks === 2 && (
@@ -759,7 +791,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                                     ease: 'easeInOut',
                                     delay: 0.15,
                                   }}
-                                  className="grid h-9 w-9 place-items-center rounded-full border-2 bg-white shadow-md"
+                                  className="grid h-6 w-6 place-items-center rounded-full border-2 bg-white shadow-md sm:h-9 sm:w-9"
                                   style={{ borderColor: '#2563EB' }}
                                 >
                                   <img
@@ -767,7 +799,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                                     alt="Chef 2"
                                     width={28}
                                     height={28}
-                                    className="h-7 w-7 object-contain"
+                                    className="h-4 w-4 object-contain sm:h-7 sm:w-7"
                                   />
                                 </motion.span>
                                 <span
@@ -780,16 +812,16 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                             )}
                           </span>
                         )}
-                        <FoodIcon name={verbIcon} className="h-6 w-6" />
+                        <FoodIcon name={verbIcon} className="h-4 w-4 sm:h-6 sm:w-6" />
                         <span
-                          className="text-[12.5px] font-bold leading-tight"
+                          className="max-w-full break-words text-[10.5px] font-bold leading-[1.15] sm:text-[12.5px] sm:leading-tight"
                           style={{ color: done ? 'var(--herb-deep)' : 'var(--ink)' }}
                         >
                           {c.label}
                         </span>
 
                         {locked && c.merge && (
-                          <span className="max-w-[92px] text-[10.5px] font-semibold leading-tight" style={{ color: 'var(--ink-3)' }}>
+                          <span className="max-w-[74px] text-[9.5px] font-semibold leading-tight sm:max-w-[92px] sm:text-[10.5px]" style={{ color: 'var(--ink-3)' }}>
                             Finish tracks to unlock
                           </span>
                         )}
@@ -802,7 +834,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                               e.stopPropagation();
                               onTapTimer(ci);
                             }}
-                            className={`font-mono-num z-[4] inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-semibold transition-transform ${
+                            className={`font-mono-num z-[4] inline-flex items-center gap-0.5 rounded-md border px-1 py-0.5 text-[9.5px] font-semibold transition-transform sm:gap-1 sm:rounded-lg sm:px-2 sm:text-[11px] ${
                               locked ? 'cursor-not-allowed opacity-70' : 'cursor-pointer active:scale-95'
                             } ${tm && tm.running ? 'timer-running-pulse' : ''}`}
                             style={{
@@ -827,23 +859,25 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                           </span>
                         )}
 
-                        {/* Self-Drawing SVG Checkmark */}
-                        <motion.span
-                          initial={false}
-                          animate={{ opacity: done ? 1 : 0, scale: done ? 1 : 0.75 }}
-                          transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
-                          className="grid h-5 w-5 place-items-center rounded-full"
-                          style={{ background: 'var(--herb-solid)' }}
-                        >
-                          <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="var(--on-herb)" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
-                            <motion.path
-                              d="M5 12.5 10 17.5 19 7"
-                              initial={false}
-                              animate={{ pathLength: done ? 1 : 0 }}
-                              transition={{ duration: 0.36, delay: done ? 0.1 : 0, ease: [0.23, 1, 0.32, 1] }}
-                            />
-                          </svg>
-                        </motion.span>
+                        {/* Self-Drawing SVG Checkmark (rendered when done so undone cells stay compact) */}
+                        {done && (
+                          <motion.span
+                            initial={{ opacity: 0, scale: 0.7 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
+                            className="grid h-4 w-4 place-items-center rounded-full sm:h-5 sm:w-5"
+                            style={{ background: 'var(--herb-solid)' }}
+                          >
+                            <svg className="h-2.5 w-2.5 sm:h-3 sm:w-3" viewBox="0 0 24 24" fill="none" stroke="var(--on-herb)" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+                              <motion.path
+                                d="M5 12.5 10 17.5 19 7"
+                                initial={{ pathLength: 0 }}
+                                animate={{ pathLength: 1 }}
+                                transition={{ duration: 0.36, delay: 0.08, ease: [0.23, 1, 0.32, 1] }}
+                              />
+                            </svg>
+                          </motion.span>
+                        )}
                       </span>
                     </motion.button>
                   );
@@ -1289,6 +1323,12 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
           </section>
         );
       })()}
+
+      <OriginalCardModal
+        recipe={recipe}
+        open={cardImageOpen}
+        onClose={() => setCardImageOpen(false)}
+      />
     </motion.div>
   );
 };

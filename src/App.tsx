@@ -809,7 +809,7 @@ export const App: React.FC = () => {
         hrefForView={v => (v === 'cook' ? buildPath({ view: 'cook', slug: activeSlug }) : buildPath({ view: v }))}
       />
 
-      <main className="relative min-w-0 flex-1 px-4 pt-6 sm:px-8 sm:pt-8">
+      <main className={`relative min-w-0 flex-1 ${view === 'cook' ? 'px-2.5 pt-4 sm:px-8 sm:pt-8' : 'px-4 pt-6 sm:px-8 sm:pt-8'}`}>
         <div key={`page-${pageKey}`} className="ai-page-enter mx-auto max-w-[1200px]">
           <AnimatePresence mode="wait">
             {view === 'home' && (

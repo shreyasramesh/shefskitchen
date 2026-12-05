@@ -14,6 +14,21 @@ function copyRecipesPlugin() {
         fs.mkdirSync(destDir, { recursive: true });
         fs.copyFileSync(src, path.join(destDir, 'recipes.json'));
       }
+      const cardsSrcDir = path.resolve(__dirname, 'recipes/cards');
+      const cardsDestDir = path.join(destDir, 'cards');
+      if (fs.existsSync(cardsSrcDir)) {
+        fs.mkdirSync(cardsDestDir, { recursive: true });
+        for (const name of fs.readdirSync(cardsSrcDir)) {
+          if (!name.endsWith('.svg')) continue;
+          const from = path.join(cardsSrcDir, name);
+          const to = path.join(cardsDestDir, name);
+          const srcStat = fs.statSync(from);
+          const dstStat = fs.existsSync(to) ? fs.statSync(to) : null;
+          if (!dstStat || dstStat.size !== srcStat.size || dstStat.mtimeMs < srcStat.mtimeMs) {
+            fs.copyFileSync(from, to);
+          }
+        }
+      }
     }
   };
 }
