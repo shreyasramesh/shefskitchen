@@ -1,8 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import {
-  Lock,
-  Unlock,
   RefreshCw,
   Check,
   Shuffle,
@@ -93,7 +91,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onShiftWeek,
   onRebuildWeek,
   onSwapSlot,
-  onToggleLock,
   onSetSlotStatus,
   onOpenRecipe,
   onJumpToCollection,
@@ -237,7 +234,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
                     {/* Details Column */}
                     <div className="min-w-0 flex-1 space-y-1.5">
-                      {/* Day + Lock */}
+                      {/* Day + Small Swap Icon */}
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5 text-[12.5px] font-bold">
                           <span style={{ color: '#C2592B' }}>
@@ -245,26 +242,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => onToggleLock(item.day, 'dinner')}
-                            title={item.slot.locked ? 'Unlock slot' : 'Lock slot'}
-                            className="grid h-7 w-7 cursor-pointer place-items-center rounded-full border-0 bg-transparent"
-                            style={{ color: item.slot.locked ? 'var(--ink)' : 'var(--ink-3)' }}
-                          >
-                            {item.slot.locked ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onSetSlotStatus(item.day, 'dinner', isCooked ? 'planned' : 'cooked')}
-                            title={isCooked ? 'Marked cooked' : 'Mark as cooked'}
-                            className="grid h-7 w-7 cursor-pointer place-items-center rounded-full border-0 bg-transparent"
-                            style={{ color: isCooked ? 'var(--herb)' : 'var(--ink-3)' }}
-                          >
-                            <Check className="h-4 w-4" />
-                          </button>
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() => onSwapSlot(item.day, 'dinner')}
+                          aria-label={`Swap ${item.day} dinner`}
+                          title="Swap meal"
+                          className="grid h-7 w-7 cursor-pointer place-items-center rounded-full border-0 bg-transparent transition-transform active:scale-90"
+                          style={{ color: 'var(--ink-3)' }}
+                        >
+                          <RefreshCw className="h-3.5 w-3.5" />
+                        </button>
                       </div>
 
                       {/* Bold Dish Title */}
@@ -280,7 +267,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         {r.title}
                       </button>
 
-                      {/* Bottom Row: Price/Time/Cuisine + TapCook Swap Pill */}
+                      {/* Bottom Row: Price/Time/Cuisine + Big Cooked Pill */}
                       <div className="flex items-center justify-between gap-2 pt-1">
                         <div className="min-w-0 space-y-0.5 text-[13px]" style={{ color: 'var(--ink-2)' }}>
                           <div className="flex items-center gap-1.5 font-medium">
@@ -297,16 +284,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
                         <button
                           type="button"
-                          onClick={() => onSwapSlot(item.day, 'dinner')}
+                          onClick={() => onSetSlotStatus(item.day, 'dinner', isCooked ? 'planned' : 'cooked')}
+                          aria-pressed={isCooked}
                           className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 text-[13.5px] font-bold shadow-xs transition-transform active:scale-95"
                           style={{
-                            background: 'var(--surface-raised)',
-                            borderColor: 'var(--hairline-strong)',
-                            color: 'var(--ink)',
+                            background: isCooked ? 'var(--herb-solid)' : 'var(--surface-raised)',
+                            borderColor: isCooked ? 'var(--herb-solid)' : 'var(--hairline-strong)',
+                            color: isCooked ? 'var(--on-herb)' : 'var(--ink)',
                           }}
                         >
-                          <RefreshCw className="h-3.5 w-3.5" />
-                          Swap
+                          <Check className="h-3.5 w-3.5" />
+                          {isCooked ? 'Cooked' : 'Done'}
                         </button>
                       </div>
                     </div>
