@@ -70,7 +70,7 @@ export interface RecipeEnrichment {
 
 /**
  * Categories that are never scheduled as Lunch / Dinner main courses in the weekly planner.
- * (Snacks, chaats, desserts, cocktails, chutneys/sides, and breakfast/brunch items.)
+ * (Snacks, chaats, desserts, cocktails, and chutneys/sides.)
  */
 export const NON_MEAL_COLLECTIONS = new Set([
   'desserts',
@@ -78,7 +78,6 @@ export const NON_MEAL_COLLECTIONS = new Set([
   'cocktails & drinks',
   'chutneys, raitas & sides',
   'indian breakfast & snacks',
-  'brunch',
 ]);
 
 /**
@@ -93,6 +92,7 @@ export const MEAL_COLLECTIONS = new Set([
   'italian & mediterranean',
   'mexican',
   'work meals',
+  'brunch',
   'breads & rice',
   'recipes to try',
 ]);
@@ -103,7 +103,7 @@ export const MEAL_COLLECTIONS = new Set([
  * Phulka, Jeera Rice, Hummus, Guacamole, Miso Soup, Momo Pockets, Sweet Potato Fries).
  */
 const NON_MEAL_TITLE_RE =
-  /\b(vadas?|pakoras?|pakode|samosas?|chaat|dhokla|kebabs?|kaap|fries|momos?|dumplings?|spring rolls?|bhalla|papdi|bhel|kachori|chutneys?|raita|dips?|baba ganoush|guacamole|silken tofu|naan|phulkas?|rotis?|chapatis?|bagels?|jeera rice|paneer tikka|miso soup|kachumber|greek salad|pear & blue cheese salad|rava upma|upma|shakshuka|omelettes?|poha|cheela|laddus?|halwa|cheesecakes?|brownies?|cookies?|gulab jamun|kheer|shrikhand|mysore pak|roll cake|martinis?|margaritas?|mojitos?|negronis?|cocktails?|mocktails?|lassi)\b/i;
+  /\b(vadas?|pakoras?|pakode|samosas?|chaat|dhokla|kebabs?|kaap|fries|momos?|dumplings?|spring rolls?|bhalla|papdi|bhel|kachori|chutneys?|raita|dips?|baba ganoush|guacamole|silken tofu|naan|phulkas?|rotis?|chapatis?|apollo bagels?|jeera rice|paneer tikka|miso soup|kachumber|greek salad|pear & blue cheese salad|rava upma|upma|poha|cheela|laddus?|halwa|cheesecakes?|brownies?|cookies?|gulab jamun|kheer|shrikhand|mysore pak|roll cake|martinis?|margaritas?|mojitos?|negronis?|cocktails?|mocktails?|lassi)\b/i;
 
 export function isMainCourseMeal(r: Recipe): boolean {
   const cols = (r.collections || []).map(c => c.trim().toLowerCase());
