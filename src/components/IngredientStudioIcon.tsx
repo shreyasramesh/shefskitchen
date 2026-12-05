@@ -70,13 +70,14 @@ export function detectCute3DKey(text: string): string {
   if (/\bolives?\b/.test(t) && !/\boil\b/.test(t)) return 'olive';
 
   // Herbs & greens
+  if (/pesto|green chutney|zhoug/.test(t)) return 'pesto';
   if (/curry leave|kadi patta/.test(t)) return 'curry-leaves';
   if (/coriander|cilantro|dhaniya/.test(t)) return 'cilantro';
   if (/\bmint\b/.test(t)) return 'mint';
   if (/basil/.test(t)) return 'basil';
   if (/fenugreek seed|methi seed/.test(t)) return 'seeds';
   if (/spinach|palak|methi|fenugreek|kale|arugula|rocket|lettuce|bok choy|celery/.test(t)) return 'spinach';
-  if (/parsley|dill|herb|sage|thyme|rosemary|oregano|tarragon|pesto|chutney|zhoug/.test(t)) return 'herbs';
+  if (/parsley|dill|herb|sage|thyme|rosemary|oregano|tarragon|chutney/.test(t)) return 'herbs';
 
   // Dairy, proteins, fats
   if (/paneer/.test(t)) return 'paneer';

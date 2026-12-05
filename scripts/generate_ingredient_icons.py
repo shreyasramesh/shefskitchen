@@ -72,6 +72,17 @@ SUBJECTS = {
     'peanut': 'two roasted peanuts, one in a textured golden shell and one shelled, cute glossy 3D food icon style',
     'almond': 'three glossy warm-brown whole almonds clustered neatly together, cute 3D food icon style',
     'salmon': 'two neatly folded vibrant coral-pink smoked salmon slices with a tiny green dill sprig, glossy 3D icon style',
+    'oil': 'a sleek miniature clear glass cruet bottle filled with glowing golden olive cooking oil and a cork pour spout, glossy 3D icon style',
+    'cauliflower': 'a cute plump creamy-white cauliflower head nestled in crisp light-green outer leaves, glossy 3D food icon style',
+    'curd': 'a cute small ceramic bowl filled with thick creamy white Indian curd yogurt with a gentle swirl and tiny spoon, glossy 3D icon style',
+    'sugar': 'a tiny clear glass sugar bowl filled with sparkling fine white sugar crystals and a miniature spoon, glossy 3D icon style',
+    'seeds': 'a tiny wooden pinch dish filled with mixed aromatic whole seeds (fennel, sesame, and carom seeds), glossy 3D icon style',
+    'spice-jar': 'a cute miniature clear glass spice jar filled with warm amber-gold spice blend and a rounded wooden lid, glossy 3D icon style',
+    'mushroom': 'two cute fresh warm-brown cremini button mushrooms (one whole, one sliced in half), glossy 3D food icon style',
+    'zucchini': 'one smooth glossy dark-green zucchini with two crisp pale-green sliced rounds beside it, cute 3D food icon style',
+    'bagel': 'one golden-brown freshly baked sesame bagel sliced slightly at an angle, cute glossy 3D food icon style',
+    'pesto': 'a tiny white ceramic bowl filled with vibrant emerald-green basil pesto sauce drizzled with olive oil, glossy 3D icon style',
+    'nuts': 'a small neat cluster of green pistachios, a walnut half, and golden pine nuts together, glossy 3D food icon style',
 }
 
 
