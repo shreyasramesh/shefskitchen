@@ -4,15 +4,10 @@ import {
   Lock,
   Unlock,
   RefreshCw,
-  Sun,
-  Moon,
   Check,
-  Utensils,
   Shuffle,
   Clock,
-  CalendarDays,
   ShoppingBasket,
-  List,
 } from 'lucide-react';
 import type { Recipe } from '../types/recipe';
 import type { DayKey, PlanSettings, SlotStatus, WeekPlan } from '../lib/planner';
@@ -102,13 +97,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onSetSlotStatus,
   onOpenRecipe,
   onJumpToCollection,
-  onUpdateNotes,
   onGoGrocery,
   cartSlugs,
   onToggleCart,
 }) => {
   const [selectedPill, setSelectedPill] = useState<string>('All');
-  const [planMode, setPlanMode] = useState<'tapcook' | 'grid'>('tapcook');
 
   const budget = estimateWeekCost(plan, bySlug, settings.people);
   const overBudget = !settings.cheapestMode && budget.total > settings.weeklyBudget;
@@ -198,40 +191,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
               );
             })}
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div
-              className="inline-flex rounded-full border p-0.5"
-              style={{ background: 'var(--surface-muted)', borderColor: 'var(--hairline)' }}
-            >
-              <button
-                type="button"
-                onClick={() => setPlanMode('tapcook')}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border-0 px-3 py-1.5 text-[12.5px] font-semibold"
-                style={{
-                  background: planMode === 'tapcook' ? 'var(--surface-raised)' : 'transparent',
-                  color: planMode === 'tapcook' ? 'var(--ink)' : 'var(--ink-2)',
-                  boxShadow: planMode === 'tapcook' ? '0 1px 2px rgba(0,0,0,0.08)' : 'none',
-                }}
-              >
-                <List className="h-3.5 w-3.5" />
-                Dinners
-              </button>
-              <button
-                type="button"
-                onClick={() => setPlanMode('grid')}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border-0 px-3 py-1.5 text-[12.5px] font-semibold"
-                style={{
-                  background: planMode === 'grid' ? 'var(--surface-raised)' : 'transparent',
-                  color: planMode === 'grid' ? 'var(--ink)' : 'var(--ink-2)',
-                  boxShadow: planMode === 'grid' ? '0 1px 2px rgba(0,0,0,0.08)' : 'none',
-                }}
-              >
-                <CalendarDays className="h-3.5 w-3.5" />
-                Mon–Sun Grid
-              </button>
-            </div>
-          </div>
         </div>
 
         {/* TapCook Sub-heading + Thin Divider */}
@@ -246,8 +205,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
         </div>
 
-        {planMode === 'tapcook' ? (
-          <div className="divide-y" style={{ borderColor: 'var(--hairline)' }}>
+        <div className="divide-y" style={{ borderColor: 'var(--hairline)' }}>
               {plannedDinners.map(item => {
                 const r = item.recipe!;
                 const enriched = enrichRecipe(r);
@@ -355,203 +313,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   </div>
                 );
               })}
-          </div>
-        ) : (
-          /* Mon–Sun 2-Slot Grid matching the exact TapCook Dinners UI/UX */
-          <div className="space-y-6">
-            <div className="divide-y" style={{ borderColor: 'var(--hairline)' }}>
-              {plan.days.map((d, dayIdx) => {
-                const isOffice = settings.officeDays.includes(d.day);
-                const dayNum = getDayNumberForOffset(plan.weekOffset, dayIdx);
-
-                return (
-                  <div key={d.day} className="py-5 first:pt-1">
-                    {/* Clean TapCook Day Eyebrow */}
-                    <div className="mb-3.5 flex items-center gap-2.5">
-                      <span
-                        className="text-[12.5px] font-extrabold tracking-[0.07em] uppercase"
-                        style={{ color: '#C2592B' }}
-                      >
-                        {d.day.toUpperCase()} {dayNum}
-                      </span>
-                      {isOffice && (
-                        <span
-                          className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                          style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
-                        >
-                          Office day
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Side-by-Side Lunch & Dinner in TapCook Row Style */}
-                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-10">
-                      {(['lunch', 'dinner'] as const).map(slotKey => {
-                        const slot = d.slots[slotKey];
-                        const recipe = slot.recipeSlug ? bySlug[slot.recipeSlug] : undefined;
-                        const enriched = recipe ? enrichRecipe(recipe) : null;
-                        const isCooked = slot.status === 'cooked';
-                        const isEatOut = slot.status === 'eat-out';
-                        const cuisineLabel = recipe?.collections[0] || 'Indian';
-
-                        return (
-                          <div key={slotKey} className="flex items-center gap-4">
-                            {/* Square Rounded-2xl Dish Photo (or Eat-out / Open tile) */}
-                            {recipe && !isEatOut ? (
-                              <button
-                                type="button"
-                                onClick={() => onOpenRecipe(recipe.slug)}
-                                className="relative h-[88px] w-[88px] shrink-0 cursor-pointer overflow-hidden rounded-[18px] border-0 p-0 shadow-xs transition-transform hover:scale-[1.03] sm:h-[96px] sm:w-[96px]"
-                                style={{ background: 'var(--surface-muted)' }}
-                              >
-                                <DishImage recipe={recipe} />
-                                {isCooked && (
-                                  <span
-                                    className="absolute inset-0 grid place-items-center"
-                                    style={{ background: 'rgba(22, 121, 75, 0.55)' }}
-                                  >
-                                    <Check className="h-6 w-6 text-white" strokeWidth={2.8} />
-                                  </span>
-                                )}
-                              </button>
-                            ) : (
-                              <div
-                                className="grid h-[88px] w-[88px] shrink-0 place-items-center rounded-[18px] border border-dashed sm:h-[96px] sm:w-[96px]"
-                                style={{ background: 'var(--surface-muted)', borderColor: 'var(--hairline-strong)', color: 'var(--ink-3)' }}
-                              >
-                                <Utensils className="h-6 w-6 opacity-60" />
-                              </div>
-                            )}
-
-                            {/* Details Column */}
-                            <div className="min-w-0 flex-1 space-y-1.5">
-                              {/* Slot Label + Ratings + Quiet Icon Controls */}
-                              <div className="flex items-center justify-between gap-2">
-                                <div className="flex items-center gap-2 text-[12px] font-bold">
-                                  <span className="inline-flex items-center gap-1 uppercase tracking-[0.04em]" style={{ color: 'var(--ink-3)' }}>
-                                    {slotKey === 'lunch' ? (
-                                      <Sun className="h-3.5 w-3.5" style={{ color: '#C2592B' }} />
-                                    ) : (
-                                      <Moon className="h-3.5 w-3.5" />
-                                    )}
-                                    {slotKey}
-                                  </span>
-                                </div>
-
-                                <div className="flex items-center gap-1">
-                                  <button
-                                    type="button"
-                                    onClick={() => onSetSlotStatus(d.day, slotKey, isEatOut ? 'planned' : 'eat-out')}
-                                    title={isEatOut ? 'Switch back to home-cooked' : 'Mark eating out'}
-                                    className="grid h-7 w-7 cursor-pointer place-items-center rounded-full border-0 bg-transparent"
-                                    style={{ color: isEatOut ? 'var(--accent)' : 'var(--ink-3)' }}
-                                  >
-                                    <Utensils className="h-3.5 w-3.5" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => onToggleLock(d.day, slotKey)}
-                                    title={slot.locked ? 'Unlock slot' : 'Lock slot'}
-                                    className="grid h-7 w-7 cursor-pointer place-items-center rounded-full border-0 bg-transparent"
-                                    style={{ color: slot.locked ? 'var(--ink)' : 'var(--ink-3)' }}
-                                  >
-                                    {slot.locked ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
-                                  </button>
-                                  {recipe && !isEatOut && (
-                                    <button
-                                      type="button"
-                                      onClick={() => onSetSlotStatus(d.day, slotKey, isCooked ? 'planned' : 'cooked')}
-                                      title={isCooked ? 'Marked cooked' : 'Mark as cooked'}
-                                      className="grid h-7 w-7 cursor-pointer place-items-center rounded-full border-0 bg-transparent"
-                                      style={{ color: isCooked ? 'var(--herb)' : 'var(--ink-3)' }}
-                                    >
-                                      <Check className="h-4 w-4" />
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
-
-                              {/* Bold Clickable Dish Title */}
-                              {recipe && !isEatOut ? (
-                                <button
-                                  type="button"
-                                  onClick={() => onOpenRecipe(recipe.slug)}
-                                  className="m-0 block cursor-pointer border-0 bg-transparent p-0 text-left text-[17px] leading-[1.2] font-extrabold tracking-[-0.02em] hover:underline sm:text-[18.5px]"
-                                  style={{
-                                    color: isCooked ? 'var(--ink-3)' : 'var(--ink)',
-                                    textDecoration: isCooked ? 'line-through' : 'none',
-                                  }}
-                                >
-                                  {recipe.title}
-                                </button>
-                              ) : (
-                                <div className="text-[16px] font-bold" style={{ color: 'var(--ink-2)' }}>
-                                  {isEatOut ? 'Eating out / flexible' : slot.freeText || 'Open slot'}
-                                </div>
-                              )}
-
-                              {/* Bottom Row: Price/Time/Subtitle + TapCook Swap Pill */}
-                              <div className="flex items-center justify-between gap-2 pt-0.5">
-                                {recipe && enriched && !isEatOut ? (
-                                  <div className="min-w-0 space-y-0.5 text-[12.5px]" style={{ color: 'var(--ink-2)' }}>
-                                    <div className="flex items-center gap-1.5 font-medium">
-                                      <span className="font-mono-num">${enriched.costPerServing.toFixed(2)}/serv</span>
-                                      <span>·</span>
-                                      <Clock className="h-3 w-3 shrink-0" />
-                                      <span>{enriched.timeMinutes}m</span>
-                                    </div>
-                                    <div className="truncate text-[12px]" style={{ color: slot.isWorkMealLeftover ? 'var(--accent)' : 'var(--ink-3)' }}>
-                                      {slot.isWorkMealLeftover ? 'Packed from last night' : cuisineLabel}
-                                    </div>
-                                  </div>
-                                ) : (
-                                  <span className="text-[12.5px]" style={{ color: 'var(--ink-3)' }}>
-                                    Tap Swap to plan a recipe
-                                  </span>
-                                )}
-
-                                <button
-                                  type="button"
-                                  onClick={() => onSwapSlot(d.day, slotKey)}
-                                  className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-bold shadow-xs transition-transform active:scale-95"
-                                  style={{
-                                    background: 'var(--surface-raised)',
-                                    borderColor: 'var(--hairline-strong)',
-                                    color: 'var(--ink)',
-                                  }}
-                                >
-                                  <RefreshCw className="h-3.5 w-3.5" />
-                                  Swap
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <section
-              className="rounded-2xl border p-4"
-              style={{ background: 'var(--surface-muted)', borderColor: 'var(--hairline)' }}
-            >
-              <label className="mb-1.5 block text-[11.5px] font-bold tracking-[0.06em] uppercase" style={{ color: 'var(--ink-3)' }}>
-                Fridge Board Notes
-              </label>
-              <textarea
-                value={plan.notes}
-                onChange={e => onUpdateNotes(e.target.value)}
-                rows={2}
-                placeholder="Chipotle Tuesday, Whole Foods pistachio croissant, soaking chana overnight..."
-                className="w-full resize-none border-0 bg-transparent text-[14px] outline-none"
-                style={{ color: 'var(--ink)' }}
-              />
-            </section>
-          </div>
-        )}
+        </div>
       </section>
 
       {/* === SECTION 2: AIRBNB 3D ANIMATED CATEGORIES & RECIPE CAROUSELS === */}
