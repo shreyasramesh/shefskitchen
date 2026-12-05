@@ -36,6 +36,11 @@ const DEDICATED_SLUGS = new Set([
   'vegetable-dumplings', 'vegetable-pad-thai', 'vegetable-pakora', 'vegetable-pulao',
   'vegetable-tom-kha-soup', 'veggie-frittata', 'ven-pongal', 'zesty-chickpea-and-avocado-toast',
   'spicy-mango-margarita', 'cardamom-espresso-martini', 'masala-chai-old-fashioned',
+  'temperance', 'blakes-margherita', 'electric-youth', 'paper-plane', 'carajillo-batched',
+  'golden-detox', 'the-night-manager', 'chai-tea-ni', 'lychee-on-the-beach', 'paanwala',
+  'miss-narangi', 'the-neighbors-wife', 'lets-get-cozy', 'calcutta-express', 'mr-figgin',
+  'mint-remedy', 'mimosa-bar', 'aperol-spritz', 'ananas-nimbu-pani', 'bumble-bee-cooler',
+  'lilikoi-jaljeera', 'kesari-shikanji', 'mango-lassi', 'bees-knees', 'espresso-martini-tequila',
 ]);
 
 export interface DishImageInfo {
