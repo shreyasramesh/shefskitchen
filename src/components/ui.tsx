@@ -106,7 +106,7 @@ export function SelectPill<T extends string>({
 }: {
   value: T;
   onChange: (v: T) => void;
-  options: Array<{ value: T; label: string; short?: string; dotColor?: string }>;
+  options: Array<{ value: T; label: string; short?: string; dotColor?: string; icon?: React.ReactNode }>;
   label: string;
   size?: 'sm' | 'md';
   className?: string;
@@ -206,13 +206,17 @@ export function SelectPill<T extends string>({
           color: sm ? 'var(--ink-2)' : 'var(--ink)',
         }}
       >
-        {current?.dotColor && (
+        {current?.icon ? (
+          <span aria-hidden className="inline-flex shrink-0 items-center">
+            {current.icon}
+          </span>
+        ) : current?.dotColor ? (
           <span
             aria-hidden
             className="h-1.5 w-1.5 shrink-0 rounded-full"
             style={{ background: current.dotColor }}
           />
-        )}
+        ) : null}
         <span>{(sm && current?.short) || current?.label}</span>
         <ChevronDown
           className={`${sm ? 'h-3 w-3' : 'h-3.5 w-3.5'} transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
@@ -264,13 +268,17 @@ export function SelectPill<T extends string>({
                       }}
                     >
                       <span className="flex min-w-0 items-center gap-2">
-                        {opt.dotColor && (
+                        {opt.icon ? (
+                          <span aria-hidden className="inline-flex shrink-0 items-center">
+                            {opt.icon}
+                          </span>
+                        ) : opt.dotColor ? (
                           <span
                             aria-hidden
                             className="h-2 w-2 shrink-0 rounded-full"
                             style={{ background: opt.dotColor }}
                           />
-                        )}
+                        ) : null}
                         <span className="truncate">{opt.label}</span>
                       </span>
                       {selected && (

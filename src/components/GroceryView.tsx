@@ -9,6 +9,86 @@ import { Button, PageFrame, PageHeader, SelectPill } from './ui';
 type StoreFilter = 'all' | GroceryStore;
 type GroceryTab = 'shop' | 'store';
 
+/** Crisp brand-inspired store emblem for Trader Joe's, Indian Store, Whole Foods, and Sprouts */
+const StoreIcon: React.FC<{ store: GroceryStore; size?: number }> = ({ store, size = 18 }) => {
+  if (store === 'trader-joes') {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden className="shrink-0">
+        <circle cx="12" cy="12" r="11" fill="#C8102E" />
+        <circle cx="12" cy="12" r="9.4" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="0.8" />
+        <text
+          x="12"
+          y="15.3"
+          textAnchor="middle"
+          fill="#FFFFFF"
+          fontSize="10.2"
+          fontWeight="800"
+          fontFamily="Georgia, 'Times New Roman', serif"
+          letterSpacing="-0.5"
+        >
+          TJ
+        </text>
+      </svg>
+    );
+  }
+  if (store === 'indian-store') {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden className="shrink-0">
+        <circle cx="12" cy="12" r="11" fill="#D96B16" />
+        {/* Lotus / spice-blossom mark */}
+        <path
+          d="M12 6.2C10.5 8.6 10.5 11.2 12 13.4C13.5 11.2 13.5 8.6 12 6.2Z"
+          fill="#FFFFFF"
+        />
+        <path
+          d="M7.2 9.4C7.5 12.1 9.2 13.9 11.6 14.3C10.4 12.3 9.2 10.6 7.2 9.4Z"
+          fill="#FFFFFF"
+          fillOpacity="0.9"
+        />
+        <path
+          d="M16.8 9.4C14.8 10.6 13.6 12.3 12.4 14.3C14.8 13.9 16.5 12.1 16.8 9.4Z"
+          fill="#FFFFFF"
+          fillOpacity="0.9"
+        />
+        <path
+          d="M7.6 15.8C9.2 17 14.8 17 16.4 15.8"
+          stroke="#FFFFFF"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          fill="none"
+        />
+      </svg>
+    );
+  }
+  if (store === 'whole-foods') {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden className="shrink-0">
+        <circle cx="12" cy="12" r="11" fill="#00674B" />
+        {/* Leaf accent above W */}
+        <path d="M12.2 4.6C13.9 4.6 15.2 5.6 15.2 7C13.5 7.2 12.2 6.2 12.2 4.6Z" fill="#A7F3D0" />
+        <path
+          d="M5.8 9.4L8.2 16.8L10.6 11.4L12 14.8L13.4 11.4L15.8 16.8L18.2 9.4"
+          fill="none"
+          stroke="#FFFFFF"
+          strokeWidth="1.95"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+  // sprouts
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden className="shrink-0">
+      <circle cx="12" cy="12" r="11" fill="#3B7D23" />
+      {/* Sprouting twin leaves */}
+      <path d="M12 18V11.2" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M12 12.2C12 8.8 14.6 6.8 17.6 6.8C17.6 10.2 15.2 12.6 12 12.2Z" fill="#FFFFFF" />
+      <path d="M12 13.4C12 10.6 9.6 8.8 6.8 8.8C6.8 11.8 9.1 13.8 12 13.4Z" fill="#D9F99D" />
+    </svg>
+  );
+};
+
 interface GroceryViewProps {
   items: CartGroceryItem[];
   cartRecipes: Recipe[];
@@ -363,11 +443,7 @@ export const GroceryView: React.FC<GroceryViewProps> = ({
                     color: selected ? 'var(--bg)' : 'var(--ink-2)',
                   }}
                 >
-                  <span
-                    aria-hidden
-                    className="h-2 w-2 rounded-full"
-                    style={{ background: store.dotColor }}
-                  />
+                  <StoreIcon store={store.id} size={18} />
                   <span>{store.label}</span>
                   <span
                     className="font-mono-num rounded-full px-1.5 py-px text-[11px] font-bold"
@@ -518,7 +594,7 @@ export const GroceryView: React.FC<GroceryViewProps> = ({
                             options={GROCERY_STORES.map(s => ({
                               value: s.id,
                               label: s.label,
-                              dotColor: s.dotColor,
+                              icon: <StoreIcon store={s.id} size={16} />,
                             }))}
                           />
 
