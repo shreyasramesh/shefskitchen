@@ -1,27 +1,43 @@
-import React, { useEffect } from 'react';
-import { ArrowLeftRight, Check, RotateCcw, Sparkles, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ArrowLeftRight, Check, Clock, Repeat, RotateCcw, Sparkles, X } from 'lucide-react';
 import { getSubstitutions, type SubstitutionOption } from '../lib/substitutions';
 import { canonicalName, displayName as displayIngName } from '../lib/ingredients';
 import { IngredientStudioIcon } from './IngredientStudioIcon';
 
+export type SubstitutionScope = 'one-time' | 'always';
+
 interface SubstitutionModalProps {
   /** Raw ingredient line or canonical name; null when closed */
   ingredient: string | null;
+  /** Recipe title when opened from a recipe card (enables One time / Always choice) */
+  recipeTitle?: string | null;
   /** Currently selected replacement name for this ingredient, if any */
   selectedReplacement?: string | null;
+  /** Scope of the currently selected replacement, if any */
+  activeScope?: SubstitutionScope | null;
   /** Check if a canonical key is stocked in the user's Kitchen */
   inKitchen?: (key: string) => boolean;
-  onSelect: (replacement: string | null) => void;
+  onSelect: (replacement: string | null, scope: SubstitutionScope) => void;
   onClose: () => void;
 }
 
 export const SubstitutionModal: React.FC<SubstitutionModalProps> = ({
   ingredient,
+  recipeTitle,
   selectedReplacement,
+  activeScope,
   inKitchen,
   onSelect,
   onClose,
 }) => {
+  const showScopePicker = Boolean(recipeTitle);
+  const [scope, setScope] = useState<SubstitutionScope>(activeScope || 'one-time');
+
+  useEffect(() => {
+    if (!ingredient) return;
+    setScope(activeScope || (recipeTitle ? 'one-time' : 'always'));
+  }, [ingredient, activeScope, recipeTitle]);
+
   useEffect(() => {
     if (!ingredient) return;
     const onKey = (e: KeyboardEvent) => {
@@ -36,6 +52,7 @@ export const SubstitutionModal: React.FC<SubstitutionModalProps> = ({
   const canon = canonicalName(ingredient);
   const displayName = canon ? displayIngName(canon) : ingredient.trim();
   const options: SubstitutionOption[] = getSubstitutions(ingredient);
+  const effectiveScope: SubstitutionScope = showScopePicker ? scope : 'always';
 
   return (
     <div
@@ -88,10 +105,60 @@ export const SubstitutionModal: React.FC<SubstitutionModalProps> = ({
           </button>
         </div>
 
+        {/* Scope Picker (One time vs Always) when opened from a recipe */}
+        {showScopePicker && (
+          <div
+            className="border-b px-4 py-3 sm:px-5"
+            style={{ borderColor: 'var(--hairline)', background: 'var(--surface-muted)' }}
+          >
+            <div
+              role="radiogroup"
+              aria-label="Substitution frequency"
+              className="grid grid-cols-2 gap-1.5 rounded-2xl border p-1"
+              style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}
+            >
+              {(
+                [
+                  { id: 'one-time' as const, label: 'One time', sub: 'This recipe only', Icon: Clock },
+                  { id: 'always' as const, label: 'Always', sub: 'All recipes', Icon: Repeat },
+                ] as const
+              ).map(({ id, label, sub, Icon }) => {
+                const active = scope === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setScope(id)}
+                    className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-0 px-3 py-2 text-left transition-colors"
+                    style={{
+                      background: active ? 'var(--ink)' : 'transparent',
+                      color: active ? 'var(--bg)' : 'var(--ink-2)',
+                    }}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="min-w-0">
+                      <span className="block text-[12.5px] leading-tight font-bold">{label}</span>
+                      <span
+                        className="block text-[10.5px] leading-tight"
+                        style={{ color: active ? 'rgba(255,255,255,0.72)' : 'var(--ink-3)' }}
+                      >
+                        {sub}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* DoorDash-style 3 Replacement Cards */}
         <div className="space-y-2.5 p-4 sm:p-5">
           {options.map((opt, idx) => {
             const isSelected = selectedReplacement === opt.name;
+            const sameScope = !showScopePicker || activeScope === effectiveScope;
             const optKey = canonicalName(opt.name) || opt.name.toLowerCase();
             const hasInKitchen = inKitchen ? inKitchen(optKey) : false;
 
@@ -100,7 +167,7 @@ export const SubstitutionModal: React.FC<SubstitutionModalProps> = ({
                 key={opt.name}
                 type="button"
                 onClick={() => {
-                  onSelect(isSelected ? null : opt.name);
+                  onSelect(isSelected && sameScope ? null : opt.name, effectiveScope);
                   onClose();
                 }}
                 aria-pressed={isSelected}
@@ -186,7 +253,7 @@ export const SubstitutionModal: React.FC<SubstitutionModalProps> = ({
             <button
               type="button"
               onClick={() => {
-                onSelect(null);
+                onSelect(null, effectiveScope);
                 onClose();
               }}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border-0 bg-transparent p-0 text-[13px] font-semibold"
@@ -197,7 +264,9 @@ export const SubstitutionModal: React.FC<SubstitutionModalProps> = ({
             </button>
           ) : (
             <span className="text-[12px]" style={{ color: 'var(--ink-3)' }}>
-              Pick a replacement to apply it across your recipe &amp; groceries
+              {effectiveScope === 'one-time'
+                ? 'Applies only to this recipe'
+                : 'Applies to all recipes & groceries'}
             </span>
           )}
           <button
