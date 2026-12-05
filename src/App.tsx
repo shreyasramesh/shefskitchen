@@ -321,7 +321,7 @@ export const App: React.FC = () => {
           res = await syncFromNotion();
         } catch (e) {
           if (e instanceof PasscodeError && manual) {
-            const code = window.prompt("Enter your Shef's passcode to sync from Notion");
+            const code = window.prompt("Enter your Shef's Kitchen passcode to sync from Notion");
             if (!code) return;
             setPasscode(code);
             res = await syncFromNotion();
@@ -375,7 +375,7 @@ export const App: React.FC = () => {
         await run();
       } catch (e) {
         if (e instanceof PasscodeError) {
-          const code = window.prompt("Enter your Shef's passcode to delete this recipe");
+          const code = window.prompt("Enter your Shef's Kitchen passcode to delete this recipe");
           if (!code) return;
           setPasscode(code);
           try {
@@ -911,7 +911,7 @@ export const App: React.FC = () => {
       kitchen: 'Kitchen',
       plan: 'Plan settings',
     };
-    document.title = `${titles[view]} · Shef's`;
+    document.title = `${titles[view]} · Shef's Kitchen`;
   }, [view, weekOffset, selectedCollection, bySlug, activeSlug]);
 
   // Changes when the user moves to a different page (not on in-page filtering), drives the page transition

@@ -225,7 +225,7 @@ export const AddRecipeModal: React.FC<AddRecipeModalProps> = ({ open, collection
           const { url: photoUrl } = await requestDishPhoto(recipe, { image: photo.data, mimeType: photo.mimeType });
           recipe = { ...recipe, photoUrl };
         } else if (photoChoice === 'generate') {
-          setSaveStep("Creating a photo in the Shef's style");
+          setSaveStep("Creating a photo in the Shef's Kitchen style");
           try {
             const { url: photoUrl } = await requestDishPhoto(recipe);
             recipe = { ...recipe, photoUrl };
@@ -347,7 +347,7 @@ export const AddRecipeModal: React.FC<AddRecipeModalProps> = ({ open, collection
                   {mode === 'name' && (
                     <>
                       <p className="m-0 text-[14px] leading-relaxed" style={{ color: 'var(--ink-2)' }}>
-                        Type any dish and Shef&apos;s writes the full recipe, makes a photo in the house style, and files it in the right
+                        Type any dish and Shef&apos;s Kitchen writes the full recipe, makes a photo in the house style, and files it in the right
                         collection. You review everything before it&apos;s saved.
                       </p>
                       <input
@@ -365,7 +365,7 @@ export const AddRecipeModal: React.FC<AddRecipeModalProps> = ({ open, collection
                   {mode === 'video' && (
                     <>
                       <p className="m-0 text-[14px] leading-relaxed" style={{ color: 'var(--ink-2)' }}>
-                        Paste a YouTube Short or a full-length video. Shef&apos;s watches it — what&apos;s shown and what&apos;s said — and writes
+                        Paste a YouTube Short or a full-length video. Shef&apos;s Kitchen watches it — what&apos;s shown and what&apos;s said — and writes
                         the ingredients and steps, each linked to its moment in the video.
                       </p>
                       <input
@@ -395,7 +395,7 @@ export const AddRecipeModal: React.FC<AddRecipeModalProps> = ({ open, collection
                   {mode === 'photo' && (
                     <>
                       <p className="m-0 text-[14px] leading-relaxed" style={{ color: 'var(--ink-2)' }}>
-                        Upload a photo of a dish (Shef&apos;s works out what it is and writes a recipe) or of a written recipe — a cookbook page,
+                        Upload a photo of a dish (Shef&apos;s Kitchen works out what it is and writes a recipe) or of a written recipe — a cookbook page,
                         recipe card or screenshot — and it&apos;s transcribed.
                       </p>
                       <input
@@ -475,7 +475,7 @@ export const AddRecipeModal: React.FC<AddRecipeModalProps> = ({ open, collection
                   <div className="flex items-start gap-3">
                     <KeyRound className="mt-0.5 h-5 w-5 shrink-0" style={{ color: 'var(--accent)' }} />
                     <p className="m-0 text-[14px] leading-relaxed" style={{ color: 'var(--ink-2)' }}>
-                      Adding recipes uses your Gemini credits and writes to your cloud library, so it&apos;s protected by your Shef&apos;s
+                      Adding recipes uses your Gemini credits and writes to your cloud library, so it&apos;s protected by your Shef&apos;s Kitchen
                       passcode. You only need to enter it once on each device.
                     </p>
                   </div>
@@ -614,7 +614,7 @@ export const AddRecipeModal: React.FC<AddRecipeModalProps> = ({ open, collection
                       <div className="flex flex-wrap gap-1.5">
                         {(
                           [
-                            ['generate', "Create one in Shef's style"],
+                            ['generate', "Create one in Shef's Kitchen style"],
                             ...(photo && extracted.origin === 'photo' ? [['own', 'Use my photo'] as const] : []),
                             ...(isVideo ? [['video', 'Use the video thumbnail'] as const] : []),
                           ] as Array<readonly [PhotoChoice, string]>

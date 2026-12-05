@@ -44,7 +44,7 @@ interface SidebarProps {
 }
 
 const ShefsWordmark: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <span className={`inline-flex items-baseline font-extrabold tracking-[-0.03em] leading-none select-none ${className}`}>
+  <span className={`inline-flex items-baseline font-extrabold tracking-[-0.03em] leading-none whitespace-nowrap select-none ${className}`}>
     <span>Shef</span>
     <svg
       viewBox="0 0 18 32"
@@ -68,7 +68,7 @@ const ShefsWordmark: React.FC<{ className?: string }> = ({ className = '' }) => 
       <circle cx="6.7" cy="7.9" r="0.95" fill="var(--surface)" />
       <circle cx="7.7" cy="11.1" r="0.95" fill="var(--surface)" />
     </svg>
-    <span>s</span>
+    <span>s Kitchen</span>
   </span>
 );
 
@@ -133,8 +133,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {!collapsed && (
             <button
               onClick={() => onViewChange('home')}
-              aria-label="Shef's Home"
-              className="font-display cursor-pointer border-0 bg-transparent p-0 text-[23px] leading-none"
+              aria-label="Shef's Kitchen Home"
+              className="font-display cursor-pointer border-0 bg-transparent p-0 text-[20px] leading-none"
               style={{ color: 'var(--ink)' }}
             >
               <ShefsWordmark />
@@ -316,8 +316,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       >
         <button
           onClick={() => onViewChange('home')}
-          aria-label="Shef's Home"
-          className="font-display cursor-pointer border-0 bg-transparent p-0 text-[22px] leading-none"
+          aria-label="Shef's Kitchen Home"
+          className="font-display cursor-pointer border-0 bg-transparent p-0 text-[19px] leading-none"
           style={{ color: 'var(--ink)' }}
         >
           <ShefsWordmark />
