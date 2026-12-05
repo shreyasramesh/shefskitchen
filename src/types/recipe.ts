@@ -64,7 +64,7 @@ export interface Recipe {
   tips?: string[];
 }
 
-export type ThemeId = 'atelier' | 'hairline' | 'hearth';
+export type ThemeId = 'atelier' | 'hearth';
 export type AppView = 'home' | 'library' | 'cook' | 'calendar' | 'grocery' | 'kitchen' | 'plan';
 export type CardMode = 'cook' | 'shop';
 export type RecipeKind = 'food' | 'dessert' | 'drink';

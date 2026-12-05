@@ -304,7 +304,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             style={{ color: 'var(--ink-2)' }}
           >
             <SunMoon className="h-4 w-4" />
-            {!collapsed && <span>{theme === 'atelier' ? 'Light' : theme === 'hairline' ? 'Slate' : 'Dark'}</span>}
+            {!collapsed && <span>{theme === 'atelier' ? 'Light' : 'Dark'}</span>}
           </button>
         </div>
       </motion.aside>

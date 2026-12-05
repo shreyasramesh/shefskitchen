@@ -49,10 +49,9 @@ const PERSISTED_STATE = (() => {
     return null;
   }
 })();
-const THEMES: ThemeId[] = ['atelier', 'hairline', 'hearth'];
+const THEMES: ThemeId[] = ['atelier', 'hearth'];
 const THEME_COLORS: Record<ThemeId, string> = {
   atelier: '#FFFFFF',
-  hairline: '#F8FAFC',
   hearth: '#0F0F10',
 };
 
@@ -944,7 +943,7 @@ export const App: React.FC = () => {
         onCycleTheme={() => {
           const next = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
           setTheme(next);
-          showToast(`Theme: ${next.charAt(0).toUpperCase() + next.slice(1)}`);
+          showToast(`Theme: ${next === 'atelier' ? 'Light' : 'Dark'}`);
         }}
         onOpenCmd={() => setCmdOpen(true)}
         onOpenAddVideo={() => setVideoModalOpen(true)}
