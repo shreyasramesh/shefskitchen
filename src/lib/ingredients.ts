@@ -29,6 +29,51 @@ export const AISLES: Aisle[] = [
   'Other',
 ];
 
+export type GroceryStore = 'trader-joes' | 'indian-store' | 'whole-foods' | 'sprouts';
+
+export interface StoreMeta {
+  id: GroceryStore;
+  label: string;
+  shortLabel: string;
+  dotColor: string;
+}
+
+export const GROCERY_STORES: StoreMeta[] = [
+  { id: 'trader-joes', label: "Trader Joe's", shortLabel: "Trader Joe's", dotColor: '#D93829' },
+  { id: 'indian-store', label: 'Indian Store', shortLabel: 'Indian Store', dotColor: '#E07A1F' },
+  { id: 'whole-foods', label: 'Whole Foods', shortLabel: 'Whole Foods', dotColor: '#1E7A4C' },
+  { id: 'sprouts', label: 'Sprouts', shortLabel: 'Sprouts', dotColor: '#4E8C2F' },
+];
+
+export const STORE_BY_ID: Record<GroceryStore, StoreMeta> = Object.fromEntries(
+  GROCERY_STORES.map(s => [s.id, s])
+) as Record<GroceryStore, StoreMeta>;
+
+/**
+ * Store priority rules:
+ * 1. Trader Joe's (default for everyday produce, dairy, grains, condiments, basics)
+ * 2. Indian Store (Indian spices, dals, flours, paneer, curry leaves, green chilli, Indian veg/snacks)
+ * 3. Whole Foods (only specialty/gourmet/artisan items not typically at TJ's or Indian Store)
+ * 4. Sprouts (only specialty produce/bulk grains/sprouts/natural-grocer items not typically at TJ's or Indian Store)
+ */
+const INDIAN_STORE_RE =
+  /\b(paneer|khoya|mawa|malai|ghee|hing|asafoetida|kasuri methi|kasturi methi|amchur|amchoor|chaat masala|garam masala|pav bhaji|sambar|rasam|chole masala|biryani masala|tandoori masala|kitchen king|kashmiri|byadgi|guntur|degi|dried red chilli|green chilli|curry leaves|curry leaf|ajwain|carom|fenugreek|methi|mustard seeds?|kalonji|nigella|fennel seeds?|saunf|cumin seeds?|coriander seeds?|shah jeera|poppy seeds?|khus khus|black cardamom|green cardamom|cardamom|star anise|mace|javitri|black salt|kala namak|sendha namak|rock salt|saffron|tamarind|imli|kokum|anardana|toor dal|urad dal|chana dal|moong dal|masoor dal|dal|green moong|black urad|rajma|kala chana|kabuli chana|besan|gram flour|chickpea flour|atta|semolina|rava|sooji|suji|poha|sabudana|sona masoori|idli rice|ponni rice|jowar|bajra|ragi|sattu|vermicelli|seviyan|mustard oil|gingelly|jaggery|gur|rose water|kewra|chutney|papad|sev|papdi|puri|kachori|farsan|pav|murmura|puffed rice|boondi|okra|bhindi|drumstick|lauki|bottle gourd|ridge gourd|bitter gourd|karela|tindora|ivy gourd|ash gourd|gourd|raw mango|raw banana|amla|banana leaf)\b/;
+
+const WHOLE_FOODS_RE =
+  /\b(halloumi|mascarpone|gruyere|pecorino|fontina|comte|creme fraiche|miso|mirin|sake|kombu|dashi|nori|doubanjiang|gochujang|hoisin|shaoxing|black vinegar|chinkiang|za'atar|sumac|harissa|pomegranate molasses|preserved lemon|truffle|capers|worcestershire|liquid smoke|tamari|coconut aminos|arrowroot|tapioca|vital wheat gluten|carnaroli|farro|freekeh|polenta|phyllo|filo|puff pastry|lavash|lemongrass|kaffir|galangal|thai basil|shiso|tarragon|chervil|marjoram|fennel bulb|leek|king oyster|shiitake|maitake|chanterelle|enoki|broccolini|kohlrabi|celeriac|parsnip|watercress|endive|radicchio|microgreens)\b/;
+
+const SPROUTS_RE =
+  /\b(flax|hemp|buckwheat|amaranth|teff|spelt|kamut|barley|millet|bulgur|wheat berries|sprouts?|alfalfa|pea shoots|daikon|jicama|tomatillo|poblano|anaheim|serrano|habanero|plantain|yuca|taro|dragon fruit|passion fruit|persimmon|starfruit|kumquat|guava|goji|mulberry|cacao nibs|carob|monk fruit|stevia|erythritol|coconut nectar|molasses)\b/;
+
+/** Default store assignment following TJ's → Indian Store → Whole Foods → Sprouts priority. */
+export function defaultStoreFor(key: string): GroceryStore {
+  const k = key.toLowerCase();
+  if (INDIAN_STORE_RE.test(k)) return 'indian-store';
+  if (WHOLE_FOODS_RE.test(k)) return 'whole-foods';
+  if (SPROUTS_RE.test(k)) return 'sprouts';
+  return 'trader-joes';
+}
+
 /** Same ingredient, different words → one name */
 const SYNONYMS: Array<[RegExp, string]> = [
   [/^(fresh )?(coriander|cilantro)( leaves| sprigs?| sprig)?$|^chopped coriander$|^fresh coriander$/, 'coriander leaves'],
@@ -243,6 +288,7 @@ export interface CartGroceryItem {
   key: string;
   name: string;
   aisle: Aisle;
+  store: GroceryStore;
   /** Amount needed by each recipe in the cart */
   uses: Array<{ slug: string; recipe: string; amount: string }>;
   manual?: boolean;
@@ -252,14 +298,22 @@ export interface CartGroceryItem {
 export function buildCartGroceries(
   cart: string[],
   bySlug: Record<string, Recipe>,
-  manual: Array<{ id: string; name: string }>
+  manual: Array<{ id: string; name: string }>,
+  storeOverrides: Record<string, GroceryStore> = {}
 ): CartGroceryItem[] {
+  const resolveStore = (key: string): GroceryStore => storeOverrides[key] || defaultStoreFor(key);
   const map = new Map<string, CartGroceryItem>();
   for (const slug of cart) {
     const r = bySlug[slug];
     if (!r) continue;
     for (const u of recipeIngredients(r)) {
-      const cur = map.get(u.key) || { key: u.key, name: u.name, aisle: aisleOf(u.key), uses: [] };
+      const cur = map.get(u.key) || {
+        key: u.key,
+        name: u.name,
+        aisle: aisleOf(u.key),
+        store: resolveStore(u.key),
+        uses: [],
+      };
       const existing = cur.uses.find(x => x.slug === slug);
       if (existing) existing.amount = [existing.amount, u.amount].filter(Boolean).join(' + ');
       else cur.uses.push({ slug, recipe: r.title, amount: u.amount });
@@ -270,7 +324,15 @@ export function buildCartGroceries(
     const key = canonicalName(m.name) || m.name.toLowerCase().trim();
     const cur = map.get(key);
     if (cur) cur.manual = true;
-    else map.set(key, { key, name: m.name.charAt(0).toUpperCase() + m.name.slice(1), aisle: aisleOf(key), uses: [], manual: true });
+    else
+      map.set(key, {
+        key,
+        name: m.name.charAt(0).toUpperCase() + m.name.slice(1),
+        aisle: aisleOf(key),
+        store: resolveStore(key),
+        uses: [],
+        manual: true,
+      });
   }
   return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
 }

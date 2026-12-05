@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeftRight, Check, Plus, ShoppingBasket, Trash2, X } from 'lucide-react';
+import { ArrowLeftRight, Check, ChevronDown, Plus, ShoppingBasket, Trash2, X } from 'lucide-react';
 import type { Recipe } from '../types/recipe';
-import { AISLES, type CartGroceryItem } from '../lib/ingredients';
+import { AISLES, GROCERY_STORES, STORE_BY_ID, type CartGroceryItem, type GroceryStore } from '../lib/ingredients';
 import { IngredientStudioIcon } from './IngredientStudioIcon';
 import { DishImage } from './DishImage';
 import { Button, PageFrame, PageHeader } from './ui';
+
+type StoreFilter = 'all' | GroceryStore;
 
 interface GroceryViewProps {
   items: CartGroceryItem[];
@@ -12,8 +14,9 @@ interface GroceryViewProps {
   checked: Set<string>;
   inKitchen: (key: string) => boolean;
   onToggleCheck: (key: string) => void;
-  onAddManual: (name: string) => void;
+  onAddManual: (name: string, store?: GroceryStore) => void;
   onRemoveManual: (key: string) => void;
+  onMoveStore: (key: string, name: string, store: GroceryStore) => void;
   onRemoveFromCart: (slug: string) => void;
   onOpenRecipe: (slug: string) => void;
   onClearCart: () => void;
@@ -31,6 +34,7 @@ export const GroceryView: React.FC<GroceryViewProps> = ({
   onToggleCheck,
   onAddManual,
   onRemoveManual,
+  onMoveStore,
   onRemoveFromCart,
   onOpenRecipe,
   onClearCart,
@@ -41,22 +45,43 @@ export const GroceryView: React.FC<GroceryViewProps> = ({
 }) => {
   const [newName, setNewName] = useState('');
   const [hideKitchen, setHideKitchen] = useState(true);
+  const [activeStore, setActiveStore] = useState<StoreFilter>('all');
 
   const kitchenCount = items.filter(i => inKitchen(i.key) && !i.manual).length;
-  const visible = hideKitchen ? items.filter(i => i.manual || !inKitchen(i.key)) : items;
-  const boughtCount = visible.filter(i => checked.has(i.key)).length;
+  const visible = useMemo(
+    () => (hideKitchen ? items.filter(i => i.manual || !inKitchen(i.key)) : items),
+    [items, hideKitchen, inKitchen]
+  );
+
+  const storeCounts = useMemo(() => {
+    const counts: Record<GroceryStore, number> = {
+      'trader-joes': 0,
+      'indian-store': 0,
+      'whole-foods': 0,
+      sprouts: 0,
+    };
+    for (const i of visible) counts[i.store] += 1;
+    return counts;
+  }, [visible]);
+
+  const filtered = useMemo(
+    () => (activeStore === 'all' ? visible : visible.filter(i => i.store === activeStore)),
+    [visible, activeStore]
+  );
+
+  const boughtCount = filtered.filter(i => checked.has(i.key)).length;
 
   const byAisle = useMemo(() => {
     const groups = new Map<string, CartGroceryItem[]>();
-    for (const i of visible) groups.set(i.aisle, [...(groups.get(i.aisle) || []), i]);
+    for (const i of filtered) groups.set(i.aisle, [...(groups.get(i.aisle) || []), i]);
     return AISLES.filter(a => groups.has(a)).map(a => ({ aisle: a, items: groups.get(a)! }));
-  }, [visible]);
+  }, [filtered]);
 
   const submitAdd = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = newName.trim();
     if (!trimmed) return;
-    onAddManual(trimmed);
+    onAddManual(trimmed, activeStore === 'all' ? undefined : activeStore);
     setNewName('');
   };
 
@@ -71,7 +96,9 @@ export const GroceryView: React.FC<GroceryViewProps> = ({
             'Your cart is empty'
           ) : (
             <>
-              {boughtCount} of {visible.length} checked · from {cartRecipes.length} {cartRecipes.length === 1 ? 'recipe' : 'recipes'}
+              {boughtCount} of {filtered.length} checked
+              {activeStore !== 'all' && <> at {STORE_BY_ID[activeStore].label}</>}
+              {' · '}from {cartRecipes.length} {cartRecipes.length === 1 ? 'recipe' : 'recipes'}
               {kitchenCount > 0 && <> · {kitchenCount} already in your Kitchen</>}
             </>
           )
@@ -149,19 +176,86 @@ export const GroceryView: React.FC<GroceryViewProps> = ({
             ))}
           </div>
 
-          {visible.length > 0 && (
+          {/* Store Tabs: All, Trader Joe's, Indian Store, Whole Foods, Sprouts */}
+          <div
+            role="tablist"
+            aria-label="Filter grocery list by store"
+            className="flex items-center gap-2 overflow-x-auto pb-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeStore === 'all'}
+              onClick={() => setActiveStore('all')}
+              className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-[13px] font-semibold transition-colors"
+              style={{
+                background: activeStore === 'all' ? 'var(--ink)' : 'var(--surface)',
+                borderColor: activeStore === 'all' ? 'var(--ink)' : 'var(--hairline-strong)',
+                color: activeStore === 'all' ? 'var(--bg)' : 'var(--ink-2)',
+              }}
+            >
+              <span>All</span>
+              <span
+                className="font-mono-num rounded-full px-1.5 py-px text-[11px] font-bold"
+                style={{
+                  background: activeStore === 'all' ? 'rgba(255,255,255,0.18)' : 'var(--surface-muted)',
+                  color: activeStore === 'all' ? 'var(--bg)' : 'var(--ink-3)',
+                }}
+              >
+                {visible.length}
+              </span>
+            </button>
+
+            {GROCERY_STORES.map(store => {
+              const selected = activeStore === store.id;
+              const count = storeCounts[store.id];
+              return (
+                <button
+                  key={store.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setActiveStore(store.id)}
+                  className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-[13px] font-semibold transition-colors"
+                  style={{
+                    background: selected ? 'var(--ink)' : 'var(--surface)',
+                    borderColor: selected ? 'var(--ink)' : 'var(--hairline-strong)',
+                    color: selected ? 'var(--bg)' : 'var(--ink-2)',
+                  }}
+                >
+                  <span
+                    aria-hidden
+                    className="h-2 w-2 rounded-full"
+                    style={{ background: store.dotColor }}
+                  />
+                  <span>{store.label}</span>
+                  <span
+                    className="font-mono-num rounded-full px-1.5 py-px text-[11px] font-bold"
+                    style={{
+                      background: selected ? 'rgba(255,255,255,0.18)' : 'var(--surface-muted)',
+                      color: selected ? 'var(--bg)' : 'var(--ink-3)',
+                    }}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {filtered.length > 0 && (
             <div
               className="h-1.5 w-full overflow-hidden rounded-full"
               style={{ background: 'var(--surface-muted)' }}
               role="progressbar"
               aria-valuemin={0}
-              aria-valuemax={visible.length}
+              aria-valuemax={filtered.length}
               aria-valuenow={boughtCount}
               aria-label="Groceries checked"
             >
               <div
                 className="h-full rounded-full transition-[width] duration-300"
-                style={{ width: `${(boughtCount / visible.length) * 100}%`, background: 'var(--herb-solid)' }}
+                style={{ width: `${(boughtCount / filtered.length) * 100}%`, background: 'var(--herb-solid)' }}
               />
             </div>
           )}
@@ -175,7 +269,11 @@ export const GroceryView: React.FC<GroceryViewProps> = ({
               type="text"
               value={newName}
               onChange={e => setNewName(e.target.value)}
-              placeholder="Add something else (e.g. Pistachio croissant)…"
+              placeholder={
+                activeStore === 'all'
+                  ? 'Add something else (e.g. Pistachio croissant)…'
+                  : `Add an item to ${STORE_BY_ID[activeStore].label}…`
+              }
               aria-label="New grocery item"
               className="min-w-0 flex-1 border-0 bg-transparent py-1.5 text-[15px] outline-none"
               style={{ color: 'var(--ink)' }}
@@ -258,6 +356,37 @@ export const GroceryView: React.FC<GroceryViewProps> = ({
                               )}
                             </div>
                           </button>
+                          {/* Move item between stores */}
+                          <div className="relative shrink-0">
+                            <span
+                              aria-hidden
+                              className="pointer-events-none absolute top-1/2 left-2.5 h-1.5 w-1.5 -translate-y-1/2 rounded-full"
+                              style={{ background: STORE_BY_ID[item.store].dotColor }}
+                            />
+                            <select
+                              aria-label={`Move ${item.name} to another store`}
+                              value={item.store}
+                              onChange={e => onMoveStore(item.key, item.name, e.target.value as GroceryStore)}
+                              className="h-8 cursor-pointer appearance-none rounded-full border py-0 pr-6 pl-5 text-[11.5px] font-semibold outline-none"
+                              style={{
+                                background: 'var(--surface-raised)',
+                                borderColor: 'var(--hairline-strong)',
+                                color: 'var(--ink-2)',
+                              }}
+                            >
+                              {GROCERY_STORES.map(s => (
+                                <option key={s.id} value={s.id}>
+                                  {s.label}
+                                </option>
+                              ))}
+                            </select>
+                            <ChevronDown
+                              aria-hidden
+                              className="pointer-events-none absolute top-1/2 right-2 h-3 w-3 -translate-y-1/2"
+                              style={{ color: 'var(--ink-3)' }}
+                            />
+                          </div>
+
                           {onOpenSubstitutions && (
                             <button
                               type="button"
@@ -294,11 +423,24 @@ export const GroceryView: React.FC<GroceryViewProps> = ({
             })}
           </div>
 
-          {visible.length === 0 && (
+          {visible.length === 0 ? (
             <div className="rounded-2xl border p-10 text-center text-[14px]" style={{ borderColor: 'var(--hairline)', color: 'var(--ink-3)' }}>
               Everything you need is already in your Kitchen.
             </div>
-          )}
+          ) : filtered.length === 0 && activeStore !== 'all' ? (
+            <div className="rounded-2xl border p-10 text-center text-[14px]" style={{ borderColor: 'var(--hairline)', background: 'var(--surface)', color: 'var(--ink-2)' }}>
+              No items in <b>{STORE_BY_ID[activeStore].label}</b> right now. Items are prioritized for Trader Joe&apos;s and Indian Store first — use the store selector on any item in{' '}
+              <button
+                type="button"
+                onClick={() => setActiveStore('all')}
+                className="cursor-pointer border-0 bg-transparent p-0 font-semibold underline"
+                style={{ color: 'var(--ink)' }}
+              >
+                All
+              </button>{' '}
+              to move it here.
+            </div>
+          ) : null}
         </>
       )}
     </PageFrame>

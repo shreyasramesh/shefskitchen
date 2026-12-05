@@ -15,7 +15,7 @@ import {
 import { parseBaseServings } from './lib/scaling';
 import { DayKey, DAYS, DEFAULT_PLAN_SETTINGS, enrichRecipe, generateWeekPlan, isMainCourseMeal, PlanSettings, SlotStatus, WeekPlan } from './lib/planner';
 import { computeStreakStats, dateKeyForWeekDay, toDateKey } from './lib/streaks';
-import { buildCartGroceries, buildCatalog, canonicalName, DEFAULT_STOCKED, type Aisle } from './lib/ingredients';
+import { buildCartGroceries, buildCatalog, canonicalName, DEFAULT_STOCKED, STORE_BY_ID, type Aisle, type GroceryStore } from './lib/ingredients';
 import { buildPath, currentUrl, findCollectionBySlug, getIsoWeekForOffset, parseRoute, slugify } from './lib/routes';
 import { YFL_CHANNEL, YFL_VIDEOS } from './data/yflVideos';
 import type { Route } from './lib/routes';
@@ -122,6 +122,10 @@ export const App: React.FC = () => {
   const [kitchenExtras, setKitchenExtras] = useState<Array<{ key: string; name: string; aisle: Aisle }>>([]);
   const [manualGroceries, setManualGroceries] = useState<Array<{ id: string; name: string }>>([]);
   const [checkedGroceryIds, setCheckedGroceryIds] = useState<string[]>([]);
+  const [groceryStoreOverrides, setGroceryStoreOverrides] = useState<Record<string, GroceryStore>>(() => {
+    const saved = PERSISTED_STATE?.groceryStoreOverrides;
+    return saved && typeof saved === 'object' ? saved : {};
+  });
   const [substitutions, setSubstitutions] = useState<Record<string, string>>(() => {
     const saved = PERSISTED_STATE?.substitutions;
     return saved && typeof saved === 'object' ? saved : {};
@@ -171,6 +175,7 @@ export const App: React.FC = () => {
               .map((m: { id: string; name: string }) => ({ id: m.id, name: m.name }))
           );
         if (Array.isArray(raw.checkedGroceryIds)) setCheckedGroceryIds(raw.checkedGroceryIds);
+        if (raw.groceryStoreOverrides && typeof raw.groceryStoreOverrides === 'object') setGroceryStoreOverrides(raw.groceryStoreOverrides);
         if (raw.substitutions && typeof raw.substitutions === 'object') setSubstitutions(raw.substitutions);
         if (raw.cookedLog && typeof raw.cookedLog === 'object') setCookedLog(raw.cookedLog);
         if (Array.isArray(raw.customRecipes)) setCustomRecipes(raw.customRecipes);
@@ -200,6 +205,7 @@ export const App: React.FC = () => {
           kitchenExtras,
           manualGroceries,
           checkedGroceryIds,
+          groceryStoreOverrides,
           substitutions,
           cookedLog,
           customRecipes,
@@ -208,7 +214,7 @@ export const App: React.FC = () => {
     } catch {
       // ignore
     }
-  }, [activeSlug, theme, progressMap, settings, weekPlans, cart, kitchenStock, kitchenExtras, manualGroceries, checkedGroceryIds, substitutions, cookedLog, customRecipes]);
+  }, [activeSlug, theme, progressMap, settings, weekPlans, cart, kitchenStock, kitchenExtras, manualGroceries, checkedGroceryIds, groceryStoreOverrides, substitutions, cookedLog, customRecipes]);
 
   // Load all 134 Notion recipes
   useEffect(() => {
@@ -419,7 +425,10 @@ export const App: React.FC = () => {
 
   /* ---------- Cart → Groceries, Kitchen catalog ---------- */
   const inKitchen = useCallback((key: string) => !!kitchenStock[key], [kitchenStock]);
-  const groceryItems = useMemo(() => buildCartGroceries(cart, bySlug, manualGroceries), [cart, bySlug, manualGroceries]);
+  const groceryItems = useMemo(
+    () => buildCartGroceries(cart, bySlug, manualGroceries, groceryStoreOverrides),
+    [cart, bySlug, manualGroceries, groceryStoreOverrides]
+  );
   const checkedSet = useMemo(() => new Set(checkedGroceryIds), [checkedGroceryIds]);
   const groceryRemaining = useMemo(
     () => groceryItems.filter(i => !checkedSet.has(i.key) && (i.manual || !inKitchen(i.key))).length,
@@ -1055,9 +1064,19 @@ export const App: React.FC = () => {
                 onToggleCheck={key =>
                   setCheckedGroceryIds(prev => (prev.includes(key) ? prev.filter(x => x !== key) : [...prev, key]))
                 }
-                onAddManual={name => {
+                onAddManual={(name, store) => {
                   setManualGroceries(prev => [...prev, { id: `man-${Date.now()}`, name }]);
-                  showToast(`Added "${name}"`);
+                  if (store) {
+                    const key = canonicalName(name) || name.toLowerCase().trim();
+                    setGroceryStoreOverrides(prev => ({ ...prev, [key]: store }));
+                    showToast(`Added "${name}" to ${STORE_BY_ID[store].label}`);
+                  } else {
+                    showToast(`Added "${name}"`);
+                  }
+                }}
+                onMoveStore={(key, name, store) => {
+                  setGroceryStoreOverrides(prev => ({ ...prev, [key]: store }));
+                  showToast(`Moved "${name}" to ${STORE_BY_ID[store].label}`);
                 }}
                 onRemoveManual={key =>
                   setManualGroceries(prev => prev.filter(m => (canonicalName(m.name) || m.name.toLowerCase().trim()) !== key))
