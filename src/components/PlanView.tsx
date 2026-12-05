@@ -116,37 +116,7 @@ export const PlanView: React.FC<PlanViewProps> = ({ settings, onUpdateSettings, 
           </div>
         </Panel>
 
-        <Panel title="Weekly grocery budget">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="text-[13px]" style={{ color: 'var(--ink-3)' }}>
-              $40 – $200
-            </span>
-            <span className="text-[20px] font-semibold tabular-nums" style={{ color: 'var(--ink)' }}>
-              ${settings.weeklyBudget}
-            </span>
-          </div>
-          <input
-            type="range"
-            min={40}
-            max={200}
-            step={5}
-            value={settings.weeklyBudget}
-            aria-label="Weekly grocery budget"
-            onChange={e => onUpdateSettings({ weeklyBudget: parseInt(e.target.value, 10) })}
-            className="w-full accent-[var(--ink)]"
-          />
-          <label className="mt-3 flex cursor-pointer items-center gap-2.5 text-[13.5px] font-medium" style={{ color: 'var(--ink)' }}>
-            <input
-              type="checkbox"
-              checked={settings.cheapestMode}
-              onChange={e => onUpdateSettings({ cheapestMode: e.target.checked })}
-              className="h-4 w-4 accent-[var(--ink)]"
-            />
-            Just build the cheapest week
-          </label>
-        </Panel>
-
-        <Panel title="What you can cook with">
+        <Panel title="What you can cook with" className="lg:col-span-2">
           <div className="flex flex-wrap gap-2">
             {EQUIPMENT_LIST.map(eq => (
               <Chip key={eq} active={settings.equipment.includes(eq)} onClick={() => toggleEquip(eq)}>

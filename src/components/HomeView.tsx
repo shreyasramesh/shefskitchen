@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import type { Recipe } from '../types/recipe';
 import type { DayKey, PlanSettings, SlotStatus, WeekPlan } from '../lib/planner';
-import { enrichRecipe, estimateWeekCost, getWeekDateLabel } from '../lib/planner';
+import { enrichRecipe, getWeekDateLabel } from '../lib/planner';
 import { getRecipeFreezeHint } from '../lib/ingredients';
 import { DishImage } from './DishImage';
 import { AirbnbCategoryBar } from './AirbnbIcons3D';
@@ -105,9 +105,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [selectedPill, setSelectedPill] = useState<string>('All');
   const [swapDay, setSwapDay] = useState<DayKey | null>(null);
 
-  const budget = estimateWeekCost(plan, bySlug, settings.people);
-  const overBudget = !settings.cheapestMode && budget.total > settings.weeklyBudget;
-
   // Planned dinners for TapCook list & Tonight card
   const plannedDinners = useMemo(() => {
     return plan.days
@@ -200,9 +197,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[12px] font-bold tracking-[0.09em] uppercase" style={{ color: 'var(--ink-2)' }}>
               THIS WEEK&apos;S DINNERS · {cookedCount}/{plannedDinners.length} COOKED
-            </span>
-            <span className="font-mono-num text-[12.5px] font-semibold" style={{ color: overBudget ? 'var(--accent)' : 'var(--herb)' }}>
-              ${budget.total.toFixed(0)} / ${settings.weeklyBudget} est. · ${budget.avgPerServ.toFixed(2)}/serv
             </span>
           </div>
         </div>
