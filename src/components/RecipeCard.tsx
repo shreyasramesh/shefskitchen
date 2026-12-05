@@ -707,12 +707,12 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                       style={{
                         gridColumn: c.col + 2,
                         gridRow: rowStyle,
-                        borderLeft: '1.5px solid var(--grid-line)',
+                        borderLeft: c.col === 0 ? 'none' : '1.5px solid var(--grid-line)',
                         borderRight: c.col === ncols - 1 ? 'none' : '1.5px solid var(--grid-line)',
                         borderTop: spanStart === 0 ? 'none' : '1.5px solid var(--grid-line)',
                         borderBottom: spanEnd === recipe.lines.length - 1 ? 'none' : '1.5px solid var(--grid-line)',
-                        marginLeft: '-1.5px',
-                        marginTop: spanStart === 0 ? 0 : '-1.5px',
+                        marginLeft: c.col === 0 ? 0 : '-1.5px',
+                        marginTop: 0,
                         background: 'transparent',
                       }}
                     >
