@@ -167,23 +167,19 @@ button {
   -webkit-user-select: none;
 }
 
-button:focus-visible, input:focus-visible, summary:focus-visible,
-a:focus-visible, select:focus-visible, [role="link"]:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+/* Keep clicked buttons, links, and controls free of bright red focus outlines */
+button:focus, button:focus-visible,
+summary:focus, summary:focus-visible,
+a:focus, a:focus-visible,
+select:focus, select:focus-visible,
+[role="link"]:focus, [role="link"]:focus-visible {
+  outline: none;
 }
 
 /* Borderless inputs sit inside a styled field: ring the field, not the bare text box */
 input.border-0:focus-visible { outline: none; }
 
-/* Interactive recipe flowchart cells already highlight via green fill + chef avatar */
-button[data-cell-idx]:focus,
-button[data-cell-idx]:focus-visible {
-  outline: none;
-}
-
-/* Bordered text fields: draw the focus ring on the field's own edge (inset), so it never
-   spills onto the text above or below */
+/* Bordered text fields: subtle neutral inset focus ring */
 input:not([type]):not(.border-0):focus-visible,
 input[type='text']:not(.border-0):focus-visible,
 input[type='url']:not(.border-0):focus-visible,
@@ -191,8 +187,8 @@ input[type='search']:not(.border-0):focus-visible,
 input[type='password']:not(.border-0):focus-visible,
 input[type='number']:not(.border-0):focus-visible,
 textarea:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+  outline: 1.5px solid color-mix(in srgb, var(--ink) 35%, transparent);
+  outline-offset: -1.5px;
 }
 :has(> input.border-0:focus-visible) {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 35%, transparent);
