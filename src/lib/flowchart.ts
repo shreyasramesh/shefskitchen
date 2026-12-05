@@ -259,6 +259,7 @@ export interface EmptyMaskCell {
   row: number;
   col: number;
   borderTop: boolean;
+  transparent?: boolean;
 }
 
 export function computeEmptyWhiteMasks(r: Recipe, doneSet: Set<number>, ncols: number): EmptyMaskCell[] {
@@ -312,11 +313,13 @@ export function computeEmptyWhiteMasks(r: Recipe, doneSet: Set<number>, ncols: n
     for (let col = 0; col < ncols; col++) {
       if (occupied[row][col]) continue;
       const isDoneBridge = fillUpTo > 0 && col < fillUpTo;
+      const borderTop =
+        row > 0 &&
+        (groupStartForCol[row][col] || isHeader || (row > 0 && occupied[row - 1][col]));
       if (!isDoneBridge) {
-        const borderTop =
-          row > 0 &&
-          (groupStartForCol[row][col] || isHeader || (row > 0 && occupied[row - 1][col]));
         masks.push({ row, col, borderTop });
+      } else if (borderTop) {
+        masks.push({ row, col, borderTop: true, transparent: true });
       }
     }
   }

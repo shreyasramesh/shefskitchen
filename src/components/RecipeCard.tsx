@@ -539,7 +539,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                     style={{
                       gridColumn: m.col + 2,
                       gridRow: m.row + 1,
-                      background: 'var(--surface)',
+                      background: m.transparent ? 'transparent' : 'var(--surface)',
                       borderTop: m.borderTop ? '1.5px solid var(--grid-line)' : 'none',
                     }}
                   />
@@ -720,7 +720,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                         borderLeft: c.col === 0 ? 'none' : '1.5px solid var(--grid-line)',
                         borderRight: c.col === ncols - 1 ? 'none' : '1.5px solid var(--grid-line)',
                         borderTop: spanStart === 0 ? 'none' : '1.5px solid var(--grid-line)',
-                        borderBottom: spanEnd === recipe.lines.length - 1 ? 'none' : '1.5px solid var(--grid-line)',
+                        borderBottom: 'none',
                         marginLeft: c.col === 0 ? 0 : '-1.5px',
                         marginTop: 0,
                         background: 'transparent',
