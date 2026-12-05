@@ -336,3 +336,201 @@ export function buildCartGroceries(
   }
   return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
+
+export interface StorageTip {
+  zone: 'Freeze' | 'Fridge' | 'Counter';
+  headline: string;
+  detail: string;
+  /** Short snowflake callout for Home dinner cards when a pack commonly has leftovers */
+  freezeHint?: string;
+}
+
+const STORAGE_RULES: Array<[RegExp, StorageTip]> = [
+  [
+    /\bpaneer\b/,
+    {
+      zone: 'Freeze',
+      headline: 'Freeze extra paneer cubes',
+      detail: 'Cube unused paneer, freeze flat on parchment, then bag. Soak in warm salted water 10 min before cooking so it stays pillowy.',
+      freezeHint: 'Freeze extra paneer',
+    },
+  ],
+  [
+    /\bcurry leaves?\b/,
+    {
+      zone: 'Freeze',
+      headline: 'Freeze extra curry leaves',
+      detail: 'Pat completely dry and freeze in a zip bag — drop straight from freezer into hot ghee for tadka with full aroma.',
+      freezeHint: 'Freeze extra curry leaves',
+    },
+  ],
+  [
+    /\bgreen chilli\b/,
+    {
+      zone: 'Freeze',
+      headline: 'Freeze extra green chillies',
+      detail: 'Remove stems, dry well, and freeze whole in a small bag. Slice straight from frozen whenever you need heat.',
+      freezeHint: 'Freeze extra green chillies',
+    },
+  ],
+  [
+    /\bcoconut milk\b/,
+    {
+      zone: 'Freeze',
+      headline: 'Freeze leftover coconut milk',
+      detail: 'Pour unused canned coconut milk into an ice cube tray, then bag the cubes for quick curries and soups.',
+      freezeHint: 'Freeze leftover coconut milk',
+    },
+  ],
+  [
+    /\bginger\b/,
+    {
+      zone: 'Freeze',
+      headline: 'Freeze whole ginger knob',
+      detail: 'Keep peeled or unpeeled ginger in the freezer — it microplanes effortlessly from frozen with zero fibrous strings.',
+      freezeHint: 'Freeze extra ginger',
+    },
+  ],
+  [
+    /\btofu\b/,
+    {
+      zone: 'Fridge',
+      headline: 'Submerge leftover tofu in fresh water',
+      detail: 'Store opened tofu in a covered container of cold water (change water every 2 days) or freeze cubed for a chewier, sauce-soaking texture.',
+      freezeHint: 'Freeze extra tofu',
+    },
+  ],
+  [
+    /\b(coriander leaves|cilantro)\b/,
+    {
+      zone: 'Fridge',
+      headline: 'Wrap cilantro in a damp paper towel',
+      detail: 'Trim stems and store upright in a jar with 1 inch of water loosely tented with a bag, or rolled in a barely damp towel — lasts 10+ days.',
+    },
+  ],
+  [
+    /\bmint\b/,
+    {
+      zone: 'Fridge',
+      headline: 'Keep mint stems in water',
+      detail: 'Stand mint upright in a glass with an inch of water in the fridge, loosely covered, to prevent blackening.',
+    },
+  ],
+  [
+    /\b(basil|thai basil)\b/,
+    {
+      zone: 'Counter',
+      headline: 'Keep basil at room temp (never fridge)',
+      detail: 'Cold turns basil leaves black — trim stems and keep in a glass of water on the counter away from direct sun.',
+    },
+  ],
+  [
+    /\b(parsley|dill)\b/,
+    {
+      zone: 'Fridge',
+      headline: 'Store herbs upright in water',
+      detail: 'Trim ends and refrigerate in a jar with 1 inch of water covered loosely with a produce bag.',
+    },
+  ],
+  [
+    /\b(spinach|palak|kale|arugula|greens|lettuce|methi leaves)\b/,
+    {
+      zone: 'Fridge',
+      headline: 'Line greens with a dry paper towel',
+      detail: 'Slip a folded paper towel inside the clamshell or bag to absorb condensation and stop wilting.',
+    },
+  ],
+  [
+    /\bmushroom\b/,
+    {
+      zone: 'Fridge',
+      headline: 'Move mushrooms to a paper bag',
+      detail: 'Plastic traps moisture and makes mushrooms slimy — transfer them to a brown paper bag in the fridge.',
+    },
+  ],
+  [
+    /\b(fresh cream|heavy cream|ricotta|mascarpone)\b/,
+    {
+      zone: 'Fridge',
+      headline: 'Store at the back of the fridge',
+      detail: 'Keep dairy off the fridge door where temperatures swing; freeze leftover heavy cream in 2-tbsp ice cubes for sauces.',
+      freezeHint: 'Freeze extra cream in cubes',
+    },
+  ],
+  [
+    /\b(feta|halloumi|goat cheese|mozzarella)\b/,
+    {
+      zone: 'Fridge',
+      headline: 'Keep cheese in its brine or parchment',
+      detail: 'Keep feta in its salted brine; wrap other opened cheeses in parchment + loose zip bag so they breathe without drying.',
+    },
+  ],
+  [
+    /\b(tomato paste|pesto|harissa|curry paste)\b/,
+    {
+      zone: 'Freeze',
+      headline: 'Freeze leftover paste in 1-tbsp dollops',
+      detail: 'Freeze unused tablespoons on parchment and transfer to a bag — no more moldy half-used jars.',
+      freezeHint: 'Freeze leftover paste',
+    },
+  ],
+  [
+    /\b(naan|pav|tortilla|pita|bagel|bread|bun)\b/,
+    {
+      zone: 'Freeze',
+      headline: 'Freeze extra bread or flatbreads',
+      detail: 'Separate slices/flatbreads with parchment and freeze — toast or warm directly on a skillet from frozen.',
+      freezeHint: 'Freeze extra flatbreads',
+    },
+  ],
+  [
+    /\b(avocado)\b/,
+    {
+      zone: 'Counter',
+      headline: 'Ripen on counter, then move to fridge',
+      detail: 'Once it yields slightly to gentle pressure, refrigerate immediately to hold peak ripeness for 3–4 extra days.',
+    },
+  ],
+  [
+    /\b(lemon|lime)\b/,
+    {
+      zone: 'Fridge',
+      headline: 'Refrigerate citrus in a sealed bag',
+      detail: 'Keeping lemons and limes in a sealed zip bag in the crisper triples their life compared to the fruit bowl.',
+    },
+  ],
+  [
+    /\b(okra|bhindi)\b/,
+    {
+      zone: 'Fridge',
+      headline: 'Keep okra bone-dry in paper',
+      detail: 'Do not wash until right before cooking — store unwashed in a paper bag in the crisper so it never turns slimy.',
+    },
+  ],
+  [
+    /\b(spring onion|scallion)\b/,
+    {
+      zone: 'Fridge',
+      headline: 'Stand scallions in a jar of water',
+      detail: 'Trim roots lightly and stand in 1 inch of water in the fridge — they stay crisp and even regrow.',
+    },
+  ],
+];
+
+/** Storage & freeze guidance for perishable / partial-pack ingredients. */
+export function getStorageTip(key: string): StorageTip | null {
+  const k = key.toLowerCase();
+  for (const [re, tip] of STORAGE_RULES) {
+    if (re.test(k)) return tip;
+  }
+  return null;
+}
+
+/** Highest-priority short freeze hint for a dinner card (e.g., "Freeze extra paneer"). */
+export function getRecipeFreezeHint(recipe: Pick<Recipe, 'lines'>): string | null {
+  for (const u of recipeIngredients(recipe)) {
+    const tip = getStorageTip(u.key);
+    if (tip?.freezeHint) return tip.freezeHint;
+  }
+  return null;
+}

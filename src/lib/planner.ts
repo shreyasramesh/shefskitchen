@@ -66,6 +66,9 @@ export interface RecipeEnrichment {
   accompaniment: 'Chapatis' | 'Rice' | 'Chapatis or rice' | 'Complete meal' | 'Add-on' | 'Dessert' | 'Cocktail';
   isWorkMeal: boolean;
   isMainCourse: boolean;
+  difficulty: 'Easy' | 'Moderate' | 'Involved';
+  itemCount: number;
+  cleanupLevel: 'Light' | 'Moderate' | 'Multi-pan';
 }
 
 /**
@@ -221,7 +224,40 @@ export function enrichRecipe(r: Recipe): RecipeEnrichment {
   const isWorkMeal = cols.includes('work meals');
   const isMainCourse = isMainCourseMeal(r);
 
-  return { cleanFat, costPerServing, timeMinutes, accompaniment, isWorkMeal, isMainCourse };
+  // Effort upfront stats: itemCount, difficulty, cleanupLevel
+  const itemCount = (r.lines || []).filter(l => !l.h).length;
+  const stepCount = (r.steps || []).length;
+  const tracks = r.tracks || 1;
+
+  let difficulty: RecipeEnrichment['difficulty'] = 'Moderate';
+  if (cols.includes('cocktail') || (timeMinutes <= 25 && stepCount <= 5 && tracks <= 1)) {
+    difficulty = 'Easy';
+  } else if (timeMinutes >= 50 || stepCount >= 9 || tracks >= 3 || /ferment|knead|deep-fry|deep fry|dum|biryani|clarify/.test(text)) {
+    difficulty = 'Involved';
+  }
+
+  let cleanupLevel: RecipeEnrichment['cleanupLevel'] = 'Moderate';
+  const usesBlender = /blend|puree|food processor|grind/.test(text);
+  const usesOven = /oven|bake|roast|broil/.test(text);
+  const usesDeepFry = /deep-fry|deep fry|fry in oil/.test(text);
+  const usesTadka = /tadka|tempering/.test(text);
+  if (cols.includes('cocktail') || (tracks <= 1 && !usesBlender && !usesDeepFry && stepCount <= 5)) {
+    cleanupLevel = 'Light';
+  } else if (tracks >= 3 || usesDeepFry || (usesBlender && (usesOven || usesTadka)) || stepCount >= 9) {
+    cleanupLevel = 'Multi-pan';
+  }
+
+  return {
+    cleanFat,
+    costPerServing,
+    timeMinutes,
+    accompaniment,
+    isWorkMeal,
+    isMainCourse,
+    difficulty,
+    itemCount,
+    cleanupLevel,
+  };
 }
 
 export function routeIngredientChannel(line: string): StoreChannel {

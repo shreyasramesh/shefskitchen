@@ -6,10 +6,12 @@ import {
   Shuffle,
   Clock,
   ShoppingBasket,
+  Snowflake,
 } from 'lucide-react';
 import type { Recipe } from '../types/recipe';
 import type { DayKey, PlanSettings, SlotStatus, WeekPlan } from '../lib/planner';
 import { enrichRecipe, estimateWeekCost, getWeekDateLabel } from '../lib/planner';
+import { getRecipeFreezeHint } from '../lib/ingredients';
 import { DishImage } from './DishImage';
 import { AirbnbCategoryBar } from './AirbnbIcons3D';
 import { Button, PageHeader } from './ui';
@@ -212,6 +214,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             const isCooked = item.slot.status === 'cooked';
             const cuisineLabel = r.collections[0] || 'Indian';
             const inCart = cartSlugs?.has(r.slug) ?? false;
+            const freezeHint = getRecipeFreezeHint(r);
 
             return (
               <div
@@ -275,6 +278,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         {cuisineLabel}
                         {enriched.isWorkMeal ? ' · Packs for office lunch' : ''}
                       </div>
+                      {freezeHint && !isCooked && (
+                        <div className="inline-flex items-center gap-1 text-[12px] font-semibold" style={{ color: '#C2592B' }}>
+                          <Snowflake className="h-3 w-3 shrink-0" />
+                          <span className="truncate">{freezeHint}</span>
+                        </div>
+                      )}
                     </div>
 
                     <div

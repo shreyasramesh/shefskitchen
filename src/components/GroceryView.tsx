@@ -1,12 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeftRight, Check, Plus, ShoppingBasket, Trash2, X } from 'lucide-react';
+import { ArrowLeftRight, Check, Plus, ShoppingBasket, Snowflake, Sun, ThermometerSnowflake, Trash2, X } from 'lucide-react';
 import type { Recipe } from '../types/recipe';
-import { AISLES, GROCERY_STORES, STORE_BY_ID, type CartGroceryItem, type GroceryStore } from '../lib/ingredients';
+import { AISLES, getStorageTip, GROCERY_STORES, STORE_BY_ID, type CartGroceryItem, type GroceryStore, type StorageTip } from '../lib/ingredients';
 import { IngredientStudioIcon } from './IngredientStudioIcon';
 import { DishImage } from './DishImage';
 import { Button, PageFrame, PageHeader, SelectPill } from './ui';
 
 type StoreFilter = 'all' | GroceryStore;
+type GroceryTab = 'shop' | 'store';
 
 interface GroceryViewProps {
   items: CartGroceryItem[];
@@ -22,6 +23,7 @@ interface GroceryViewProps {
   onClearCart: () => void;
   onAddWeekToCart: () => void;
   weekDinnerCount: number;
+  recipeDaysBySlug?: Record<string, string[]>;
   substitutions?: Record<string, string>;
   onOpenSubstitutions?: (ingredient: string) => void;
 }
@@ -40,18 +42,32 @@ export const GroceryView: React.FC<GroceryViewProps> = ({
   onClearCart,
   onAddWeekToCart,
   weekDinnerCount,
+  recipeDaysBySlug,
   substitutions,
   onOpenSubstitutions,
 }) => {
   const [newName, setNewName] = useState('');
   const [hideKitchen, setHideKitchen] = useState(true);
   const [activeStore, setActiveStore] = useState<StoreFilter>('all');
+  const [activeTab, setActiveTab] = useState<GroceryTab>('shop');
 
   const kitchenCount = items.filter(i => inKitchen(i.key) && !i.manual).length;
   const visible = useMemo(
     () => (hideKitchen ? items.filter(i => i.manual || !inKitchen(i.key)) : items),
     [items, hideKitchen, inKitchen]
   );
+
+  const storageItems = useMemo(() => {
+    const out: Array<{ item: CartGroceryItem; tip: StorageTip; nights: string[] }> = [];
+    for (const item of visible) {
+      const tip = getStorageTip(item.key);
+      if (!tip) continue;
+      const nights = [...new Set(item.uses.flatMap(u => recipeDaysBySlug?.[u.slug] || []))];
+      out.push({ item, tip, nights });
+    }
+    const order: Record<StorageTip['zone'], number> = { Freeze: 0, Fridge: 1, Counter: 2 };
+    return out.sort((a, b) => order[a.tip.zone] - order[b.tip.zone] || a.item.name.localeCompare(b.item.name));
+  }, [visible, recipeDaysBySlug]);
 
   const storeCounts = useMemo(() => {
     const counts: Record<GroceryStore, number> = {
@@ -176,6 +192,130 @@ export const GroceryView: React.FC<GroceryViewProps> = ({
             ))}
           </div>
 
+          {/* Segmented Control: Shopping list | Storing it (n) */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div
+              role="tablist"
+              aria-label="Grocery mode"
+              className="inline-flex rounded-full border p-1"
+              style={{ background: 'var(--surface-muted)', borderColor: 'var(--hairline)' }}
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'shop'}
+                onClick={() => setActiveTab('shop')}
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border-0 px-3.5 text-[13px] font-semibold transition-colors"
+                style={{
+                  background: activeTab === 'shop' ? 'var(--surface-raised)' : 'transparent',
+                  color: activeTab === 'shop' ? 'var(--ink)' : 'var(--ink-2)',
+                  boxShadow: activeTab === 'shop' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
+                }}
+              >
+                <ShoppingBasket className="h-3.5 w-3.5" />
+                <span>Shopping list</span>
+                <span className="font-mono-num text-[11.5px]" style={{ color: 'var(--ink-3)' }}>
+                  ({visible.length})
+                </span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'store'}
+                onClick={() => setActiveTab('store')}
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border-0 px-3.5 text-[13px] font-semibold transition-colors"
+                style={{
+                  background: activeTab === 'store' ? 'var(--surface-raised)' : 'transparent',
+                  color: activeTab === 'store' ? 'var(--ink)' : 'var(--ink-2)',
+                  boxShadow: activeTab === 'store' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
+                }}
+              >
+                <Snowflake className="h-3.5 w-3.5" />
+                <span>Storing it</span>
+                <span
+                  className="font-mono-num rounded-full px-1.5 py-px text-[11px] font-bold"
+                  style={{
+                    background: storageItems.length > 0 ? 'var(--accent-soft)' : 'var(--surface)',
+                    color: storageItems.length > 0 ? 'var(--accent)' : 'var(--ink-3)',
+                  }}
+                >
+                  {storageItems.length}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {activeTab === 'store' ? (
+            storageItems.length === 0 ? (
+              <div
+                className="rounded-2xl border p-10 text-center text-[14px]"
+                style={{ borderColor: 'var(--hairline)', background: 'var(--surface)', color: 'var(--ink-2)' }}
+              >
+                No special storage or freeze tips needed for the items in your current list.
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {(['Freeze', 'Fridge', 'Counter'] as const).map(zone => {
+                  const zoneItems = storageItems.filter(x => x.tip.zone === zone);
+                  if (zoneItems.length === 0) return null;
+                  const ZoneIcon = zone === 'Freeze' ? Snowflake : zone === 'Fridge' ? ThermometerSnowflake : Sun;
+                  return (
+                    <section
+                      key={zone}
+                      className="overflow-hidden rounded-2xl border"
+                      style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}
+                    >
+                      <h2
+                        className="m-0 flex items-center gap-2 border-b px-5 py-3.5 text-[15px] font-semibold"
+                        style={{ color: 'var(--ink)', borderColor: 'var(--hairline)' }}
+                      >
+                        <ZoneIcon
+                          className="h-4 w-4"
+                          style={{ color: zone === 'Freeze' ? '#C2592B' : zone === 'Fridge' ? 'var(--herb-deep)' : 'var(--ink-2)' }}
+                        />
+                        <span>{zone === 'Freeze' ? 'Freeze extras' : zone === 'Fridge' ? 'Fridge care' : 'Countertop'}</span>
+                        <span className="font-mono-num text-[12.5px] font-medium" style={{ color: 'var(--ink-3)' }}>
+                          {zoneItems.length}
+                        </span>
+                      </h2>
+                      <div className="divide-y" style={{ borderColor: 'var(--hairline)' }}>
+                        {zoneItems.map(({ item, tip, nights }) => (
+                          <div key={item.key} className="flex items-start gap-3 px-4 py-3.5 sm:px-5" style={{ borderColor: 'var(--hairline)' }}>
+                            <IngredientStudioIcon ingredient={item.name} size={34} className="mt-0.5 shrink-0" />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-[14.5px] font-bold" style={{ color: 'var(--ink)' }}>
+                                  {item.name}
+                                </span>
+                                <span
+                                  className="rounded-full px-2 py-0.5 text-[11px] font-bold"
+                                  style={{
+                                    background: zone === 'Freeze' ? 'rgba(194, 89, 43, 0.12)' : 'var(--surface-muted)',
+                                    color: zone === 'Freeze' ? '#C2592B' : 'var(--ink-2)',
+                                  }}
+                                >
+                                  {tip.headline}
+                                </span>
+                                {nights.length > 0 && (
+                                  <span className="font-mono-num text-[11.5px] font-semibold" style={{ color: 'var(--ink-3)' }}>
+                                    For {nights.join(' · ')}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="mt-1 mb-0 text-[13px] leading-relaxed" style={{ color: 'var(--ink-2)' }}>
+                                {tip.detail}
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  );
+                })}
+              </div>
+            )
+          ) : (
+            <>
           {/* Store Tabs: All, Trader Joe's, Indian Store, Whole Foods, Sprouts */}
           <div
             role="tablist"
@@ -344,11 +484,24 @@ export const GroceryView: React.FC<GroceryViewProps> = ({
                                   → Replace with {activeSub}
                                 </div>
                               )}
-                              {item.uses.length > 0 && (
-                                <div className="truncate text-[12.5px]" style={{ color: 'var(--ink-3)' }}>
-                                  {item.uses.map(u => (u.amount ? `${u.amount} · ${u.recipe}` : u.recipe)).join('  ·  ')}
-                                </div>
-                              )}
+                              {item.uses.length > 0 && (() => {
+                                const nights = [...new Set(item.uses.flatMap(u => recipeDaysBySlug?.[u.slug] || []))];
+                                return (
+                                  <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12.5px]" style={{ color: 'var(--ink-3)' }}>
+                                    {nights.length > 0 && (
+                                      <span
+                                        className="font-mono-num inline-flex items-center rounded-md px-1.5 py-px text-[10.5px] font-bold uppercase"
+                                        style={{ background: 'var(--surface-muted)', color: '#C2592B' }}
+                                      >
+                                        {nights.join(' · ')}
+                                      </span>
+                                    )}
+                                    <span className="truncate">
+                                      {item.uses.map(u => (u.amount ? `${u.amount} · ${u.recipe}` : u.recipe)).join('  ·  ')}
+                                    </span>
+                                  </div>
+                                );
+                              })()}
                               {item.manual && item.uses.length === 0 && (
                                 <div className="text-[12.5px]" style={{ color: 'var(--ink-3)' }}>
                                   Added by you
@@ -423,6 +576,8 @@ export const GroceryView: React.FC<GroceryViewProps> = ({
               to move it here.
             </div>
           ) : null}
+            </>
+          )}
         </>
       )}
     </PageFrame>

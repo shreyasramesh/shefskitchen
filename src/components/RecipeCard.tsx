@@ -73,7 +73,23 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
   const [scrubbing, setScrubbing] = useState(false);
   const [displayServ, setDisplayServ] = useState(progress.serv);
   const [flashQty, setFlashQty] = useState(false);
-  const [dirFontIdx, setDirFontIdx] = useState<number>(1);
+  const [dirFontIdx, setDirFontIdx] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem('yesschef-dir-font-idx'));
+      return Number.isInteger(saved) && saved >= 0 && saved <= 3 ? saved : 1;
+    } catch {
+      return 1;
+    }
+  });
+  const handleDirFontChange = (next: number) => {
+    setDirFontIdx(next);
+    try {
+      localStorage.setItem('yesschef-dir-font-idx', String(next));
+    } catch {
+      // ignore
+    }
+  };
+  const headerEnriched = useMemo(() => enrichRecipe(recipe), [recipe]);
   const [videoStart, setVideoStart] = useState<{ t: number; n: number } | null>(null);
   const videoRef = useRef<HTMLDivElement>(null);
   const seekVideo = (t: number) => {
@@ -395,6 +411,28 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
               {pct}%
             </span>
           </div>
+        </div>
+
+        {/* Effort Upfront Strip (Make in · Difficulty · Items · Cleanup) */}
+        <div
+          className="grid grid-cols-4 divide-x border-b"
+          style={{ borderColor: 'var(--hairline)', background: 'var(--surface)' }}
+        >
+          {[
+            { label: 'Make in', value: `${headerEnriched.timeMinutes}m` },
+            { label: 'Difficulty', value: headerEnriched.difficulty },
+            { label: 'Items', value: `${headerEnriched.itemCount}` },
+            { label: 'Cleanup', value: headerEnriched.cleanupLevel },
+          ].map(stat => (
+            <div key={stat.label} className="px-2.5 py-2 text-center sm:px-5 sm:py-2.5" style={{ borderColor: 'var(--hairline)' }}>
+              <div className="text-[10px] font-bold tracking-[0.06em] uppercase sm:text-[10.5px]" style={{ color: 'var(--ink-3)' }}>
+                {stat.label}
+              </div>
+              <div className="font-mono-num mt-0.5 text-[12.5px] font-extrabold sm:text-[14px]" style={{ color: 'var(--ink)' }}>
+                {stat.value}
+              </div>
+            </div>
+          ))}
         </div>
 
         {/* Row 2: Single Unified Controls Strip (Servings + Quiet Stage Breadcrumb + Reset) */}
@@ -1240,13 +1278,20 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                   role="group"
                   aria-label="Direction text size"
                 >
-                  {[12, 14, 16, 19].map((px, idx) => {
+                  {[
+                    { px: 12, label: 'Small text' },
+                    { px: 14, label: 'Medium text' },
+                    { px: 16, label: 'Large text' },
+                    { px: 19, label: 'Extra large text' },
+                  ].map(({ px, label }, idx) => {
                     const active = dirFontIdx === idx;
                     return (
                       <button
                         key={px}
                         type="button"
-                        onClick={() => setDirFontIdx(idx)}
+                        aria-label={label}
+                        aria-pressed={active}
+                        onClick={() => handleDirFontChange(idx)}
                         className="grid h-8 w-8 cursor-pointer place-items-center rounded-full border-0 font-bold transition-all"
                         style={{
                           fontSize: `${px}px`,

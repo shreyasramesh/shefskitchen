@@ -1124,6 +1124,18 @@ export const App: React.FC = () => {
                   showToast('Cart cleared');
                 }}
                 weekDinnerCount={weekDinnerSlugs.length}
+                recipeDaysBySlug={(() => {
+                  const map: Record<string, string[]> = {};
+                  if (currentPlan) {
+                    for (const d of currentPlan.days) {
+                      const slug = d.slots.dinner.recipeSlug;
+                      if (slug) {
+                        map[slug] = [...(map[slug] || []), d.day];
+                      }
+                    }
+                  }
+                  return map;
+                })()}
                 onAddWeekToCart={() => {
                   setCart(prev => [...new Set([...prev, ...weekDinnerSlugs])]);
                   showToast(`Added ${weekDinnerSlugs.length} dinners to cart`);
