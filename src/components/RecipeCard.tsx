@@ -285,6 +285,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
       {/* Hero Interactive Recipe Card */}
       <article
         ref={cardRef}
+        data-card-sound
         onPointerMove={e => {
           const el = cardRef.current;
           if (!el) return;

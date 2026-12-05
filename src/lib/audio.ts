@@ -649,9 +649,10 @@ class CulinaryAudioEngine {
 export const sound = new CulinaryAudioEngine();
 
 /**
- * Global tap feedback: every button / link / tab press unlocks audio (required on mobile),
- * plays a crisp tap and a light vibration. Elements inside [data-rich-sound] (the cooking grid,
- * the servings stepper) have their own richer sounds, so they only unlock audio.
+ * Card-scoped tap feedback: any pointer press unlocks audio (required on mobile),
+ * while the subtle tactile tap sound plays ONLY for interactive controls inside a
+ * recipe card ([data-card-sound]). Elements inside [data-rich-sound] (the cooking
+ * grid, the servings stepper) already play their own richer sounds.
  */
 export function installTapFeedback() {
   if (typeof document === 'undefined') return () => {};
@@ -661,6 +662,7 @@ export function installTapFeedback() {
     const target = e.target as Element | null;
     const el = target?.closest?.(SELECTOR) as HTMLElement | null;
     if (!el || (el as HTMLButtonElement).disabled || el.getAttribute('aria-disabled') === 'true') return;
+    if (!el.closest('[data-card-sound]')) return;
     if (el.closest('[data-rich-sound]')) return;
     sound.tap();
     sound.haptic(8);
