@@ -532,21 +532,28 @@ export const App: React.FC = () => {
   }, [allRecipes, settings, ratings, weekOffset, showToast]);
 
   const handleSwapSlot = useCallback(
-    (day: DayKey, slotType: 'lunch' | 'dinner') => {
+    (day: DayKey, slotType: 'lunch' | 'dinner', targetSlug?: string) => {
       const cur = weekPlans[weekOffset] || currentPlan;
-      const inWeek = new Set<string>();
-      cur.days.forEach(d => {
-        if (d.slots.lunch.recipeSlug) inWeek.add(d.slots.lunch.recipeSlug);
-        if (d.slots.dinner.recipeSlug) inWeek.add(d.slots.dinner.recipeSlug);
-      });
-      const eligible = allRecipes.filter(r => {
-        if (!isMainCourseMeal(r) || ratings[r.slug] === 'down') return false;
-        if (settings.maxTimeMinutes && enrichRecipe(r).timeMinutes > settings.maxTimeMinutes) return false;
-        return true;
-      });
-      const fresh = eligible.filter(r => !inWeek.has(r.slug));
-      const pool = fresh.length ? fresh : eligible.length ? eligible : allRecipes.filter(r => isMainCourseMeal(r));
-      const pick = pool[Math.floor(Math.random() * pool.length)];
+      let pick: Recipe | undefined;
+      if (targetSlug) {
+        pick = bySlug[targetSlug];
+      } else {
+        const inWeek = new Set<string>();
+        cur.days.forEach(d => {
+          if (d.slots.lunch.recipeSlug) inWeek.add(d.slots.lunch.recipeSlug);
+          if (d.slots.dinner.recipeSlug) inWeek.add(d.slots.dinner.recipeSlug);
+        });
+        const currentSlotSlug = cur.days.find(d => d.day === day)?.slots[slotType]?.recipeSlug;
+        const eligible = allRecipes.filter(r => {
+          if (!isMainCourseMeal(r) || ratings[r.slug] === 'down') return false;
+          if (settings.maxTimeMinutes && enrichRecipe(r).timeMinutes > settings.maxTimeMinutes) return false;
+          return true;
+        });
+        const fresh = eligible.filter(r => !inWeek.has(r.slug));
+        const different = eligible.filter(r => r.slug !== currentSlotSlug);
+        const pool = fresh.length ? fresh : different.length ? different : eligible.length ? eligible : allRecipes.filter(r => isMainCourseMeal(r));
+        pick = pool[Math.floor(Math.random() * pool.length)];
+      }
       if (!pick) return;
       setWeekPlans(prev => {
         const base = prev[weekOffset] || currentPlan;
@@ -556,7 +563,7 @@ export const App: React.FC = () => {
                 ...d,
                 slots: {
                   ...d.slots,
-                  [slotType]: { type: slotType, recipeSlug: pick.slug, status: 'planned' as SlotStatus, locked: false },
+                  [slotType]: { type: slotType, recipeSlug: pick!.slug, status: 'planned' as SlotStatus, locked: false },
                 },
               }
             : d
@@ -565,7 +572,7 @@ export const App: React.FC = () => {
       });
       showToast(`Swapped ${day} ${slotType} to ${pick.title}`);
     },
-    [allRecipes, ratings, settings.maxTimeMinutes, weekPlans, weekOffset, currentPlan, showToast]
+    [allRecipes, bySlug, ratings, settings.maxTimeMinutes, weekPlans, weekOffset, currentPlan, showToast]
   );
 
   const handleToggleLock = useCallback(

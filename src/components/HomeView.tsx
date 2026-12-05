@@ -14,6 +14,7 @@ import { DishImage } from './DishImage';
 import { AirbnbCategoryBar } from './AirbnbIcons3D';
 import { Button, PageHeader } from './ui';
 import { AirbnbRecipeCard, AirbnbRecipeShelf } from './AirbnbRecipeShelf';
+import { SwapDishModal } from './SwapDishModal';
 
 interface HomeViewProps {
   plan: WeekPlan;
@@ -23,7 +24,7 @@ interface HomeViewProps {
   bySlug: Record<string, Recipe>;
   onShiftWeek: (delta: number) => void;
   onRebuildWeek: () => void;
-  onSwapSlot: (day: DayKey, slot: 'lunch' | 'dinner') => void;
+  onSwapSlot: (day: DayKey, slot: 'lunch' | 'dinner', targetSlug?: string) => void;
   onToggleLock: (day: DayKey, slot: 'lunch' | 'dinner') => void;
   onSetSlotStatus: (day: DayKey, slot: 'lunch' | 'dinner', status: SlotStatus) => void;
   onOpenRecipe: (slug: string) => void;
@@ -100,6 +101,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onToggleCart,
 }) => {
   const [selectedPill, setSelectedPill] = useState<string>('All');
+  const [swapDay, setSwapDay] = useState<DayKey | null>(null);
 
   const budget = estimateWeekCost(plan, bySlug, settings.people);
   const overBudget = !settings.cheapestMode && budget.total > settings.weeklyBudget;
@@ -290,7 +292,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
                       <button
                         type="button"
-                        onClick={() => onSwapSlot(item.day, 'dinner')}
+                        onClick={() => setSwapDay(item.day)}
                         className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-bold shadow-xs transition-transform active:scale-95"
                         style={{
                           background: 'var(--surface-raised)',
@@ -385,6 +387,27 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
         )}
       </section>
+
+      {(() => {
+        const swapItem = swapDay ? plannedDinners.find(d => d.day === swapDay) : null;
+        const inWeekSlugs = new Set(plannedDinners.map(d => d.recipe?.slug).filter(Boolean) as string[]);
+        return (
+          <SwapDishModal
+            open={Boolean(swapDay)}
+            dayLabel={swapItem ? `${swapItem.day} ${swapItem.dayNum}` : swapDay || ''}
+            currentRecipe={swapItem?.recipe ?? null}
+            recipes={recipes}
+            inWeekSlugs={inWeekSlugs}
+            onPickRecipe={slug => {
+              if (swapDay) onSwapSlot(swapDay, 'dinner', slug);
+            }}
+            onSurpriseMe={() => {
+              if (swapDay) onSwapSlot(swapDay, 'dinner');
+            }}
+            onClose={() => setSwapDay(null)}
+          />
+        );
+      })()}
     </motion.div>
   );
 };
