@@ -125,14 +125,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   }, [plan, bySlug]);
 
   const cookedCount = plannedDinners.filter(d => d.slot.status === 'cooked').length;
-  const tonight = useMemo(() => {
-    const todayIdx = (new Date().getDay() + 6) % 7;
-    return (
-      plannedDinners.find(d => d.dayIndex >= todayIdx && d.slot.status !== 'cooked') ||
-      plannedDinners.find(d => d.slot.status !== 'cooked') ||
-      plannedDinners[0]
-    );
-  }, [plannedDinners]);
 
   const filteredByPill = useMemo(() => {
     if (selectedPill === 'All') return [];
@@ -246,7 +238,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <div className="border-b pb-2.5" style={{ borderColor: 'var(--ink)' }}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[12px] font-bold tracking-[0.09em] uppercase" style={{ color: 'var(--ink-2)' }}>
-              THIS WEEK&apos;S DINNERS
+              THIS WEEK&apos;S DINNERS · {cookedCount}/{plannedDinners.length} COOKED
             </span>
             <span className="font-mono-num text-[12.5px] font-semibold" style={{ color: overBudget ? 'var(--accent)' : 'var(--herb)' }}>
               ${budget.total.toFixed(0)} / ${settings.weeklyBudget} est. · ${budget.avgPerServ.toFixed(2)}/serv
@@ -255,108 +247,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
 
         {planMode === 'tapcook' ? (
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
-            {/* Left / Top: TapCook TONIGHT Hero Card + Progress */}
-            {tonight && tonight.recipe && (
-              <div className="space-y-6 lg:sticky lg:top-6 lg:col-span-5">
-                <div
-                  className="rounded-[28px] p-6 sm:p-7"
-                  style={{ background: 'var(--surface-muted)' }}
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="min-w-0 flex-1 space-y-2">
-                      <span
-                        className="block text-[12px] font-extrabold tracking-[0.09em] uppercase"
-                        style={{ color: 'var(--accent)' }}
-                      >
-                        {plan.weekOffset === 0 && tonight.dayIndex === (new Date().getDay() + 6) % 7 ? 'TONIGHT' : 'UP NEXT'} · {tonight.day.toUpperCase()} {tonight.dayNum}
-                      </span>
-                      <h2
-                        className="m-0 text-[28px] leading-[1.12] font-extrabold tracking-[-0.03em] sm:text-[32px]"
-                        style={{ color: 'var(--ink)' }}
-                      >
-                        {tonight.recipe.title}
-                      </h2>
-                      <div className="flex items-center gap-2 pt-1 text-[14.5px] font-medium" style={{ color: 'var(--ink-2)' }}>
-                        <Clock className="h-4 w-4 shrink-0" />
-                        <span>{enrichRecipe(tonight.recipe).timeMinutes} min</span>
-                        <span>·</span>
-                        <span className="font-mono-num">${enrichRecipe(tonight.recipe).costPerServing.toFixed(2)}/serv</span>
-                      </div>
-                    </div>
-
-                    {/* Circular Framed Dish Photo */}
-                    <button
-                      type="button"
-                      onClick={() => onOpenRecipe(tonight.recipe!.slug)}
-                      className="h-[88px] w-[88px] shrink-0 cursor-pointer overflow-hidden rounded-full border-[3px] p-0 shadow-md transition-transform hover:scale-105 sm:h-[96px] sm:w-[96px]"
-                      style={{ borderColor: '#FFFFFF' }}
-                    >
-                      <DishImage recipe={tonight.recipe} eager />
-                    </button>
-                  </div>
-
-                  {/* Start Cooking Pill CTA + Cooked Checkmark */}
-                  <div className="mt-6 flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => onOpenRecipe(tonight.recipe!.slug)}
-                      className="flex-1 cursor-pointer rounded-full border-0 py-3.5 text-[15.5px] font-bold tracking-[-0.01em] transition-transform active:scale-[0.98]"
-                      style={{ background: 'var(--ink)', color: 'var(--surface)' }}
-                    >
-                      Start Cooking
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onSetSlotStatus(
-                          tonight.day,
-                          'dinner',
-                          tonight.slot.status === 'cooked' ? 'planned' : 'cooked'
-                        )
-                      }
-                      aria-label="Mark tonight's meal cooked"
-                      title={tonight.slot.status === 'cooked' ? 'Marked cooked' : 'Mark as cooked'}
-                      className="grid h-[52px] w-[52px] shrink-0 cursor-pointer place-items-center rounded-full border transition-all active:scale-95"
-                      style={{
-                        background: tonight.slot.status === 'cooked' ? 'var(--herb)' : 'var(--surface-raised)',
-                        borderColor: tonight.slot.status === 'cooked' ? 'var(--herb)' : 'var(--hairline-strong)',
-                        color: tonight.slot.status === 'cooked' ? '#FFFFFF' : 'var(--ink-2)',
-                      }}
-                    >
-                      <Check className="h-5 w-5" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* TapCook Weekly Progress Bar */}
-                <div className="space-y-2 px-1">
-                  <div className="text-[11.5px] font-bold tracking-[0.08em] uppercase" style={{ color: 'var(--ink-3)' }}>
-                    THIS WEEK
-                  </div>
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-[16px] font-bold" style={{ color: 'var(--ink)' }}>
-                      {cookedCount} of {plannedDinners.length} dinners cooked
-                    </span>
-                    <span className="text-[12.5px]" style={{ color: 'var(--ink-3)' }}>
-                      Office days: {settings.officeDays.join(' & ')}
-                    </span>
-                  </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full" style={{ background: 'var(--surface-muted)' }}>
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: `${plannedDinners.length ? (cookedCount / plannedDinners.length) * 100 : 0}%` }}
-                      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                      className="h-full rounded-full"
-                      style={{ background: 'var(--herb)' }}
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Right / Main: TapCook Vertical Dinner Rows */}
-            <div className="divide-y lg:col-span-7" style={{ borderColor: 'var(--hairline)' }}>
+          <div className="divide-y" style={{ borderColor: 'var(--hairline)' }}>
               {plannedDinners.map(item => {
                 const r = item.recipe!;
                 const enriched = enrichRecipe(r);
@@ -464,7 +355,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   </div>
                 );
               })}
-            </div>
           </div>
         ) : (
           /* Mon–Sun 2-Slot Grid matching the exact TapCook Dinners UI/UX */
