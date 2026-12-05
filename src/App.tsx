@@ -1207,10 +1207,11 @@ export const App: React.FC = () => {
           const slug = subTarget.recipeSlug;
           if (slug) {
             if (recipeOneTimeSubs[slug]?.[key]) return 'one-time';
-            if (recipeAlwaysSubs[slug]?.[key]) return 'always';
+            if (recipeAlwaysSubs[slug]?.[key]) return 'recipe-always';
+            if (substitutions[key]) return 'all-always';
             return null;
           }
-          return substitutions[key] ? 'always' : null;
+          return substitutions[key] ? 'all-always' : null;
         })()}
         inKitchen={inKitchen}
         onSelect={(replacement, scope) => {
@@ -1235,8 +1236,16 @@ export const App: React.FC = () => {
 
           if (!replacement) {
             if (slug) {
+              const hadRecipeSub = Boolean(recipeOneTimeSubs[slug]?.[key] || recipeAlwaysSubs[slug]?.[key]);
               removeFromMap(setRecipeOneTimeSubs, slug);
               removeFromMap(setRecipeAlwaysSubs, slug);
+              if (!hadRecipeSub && substitutions[key]) {
+                setSubstitutions(prev => {
+                  const next = { ...prev };
+                  delete next[key];
+                  return next;
+                });
+              }
             } else if (substitutions[key]) {
               setSubstitutions(prev => {
                 const next = { ...prev };
@@ -1248,25 +1257,27 @@ export const App: React.FC = () => {
             return;
           }
 
-          if (slug) {
-            if (scope === 'one-time') {
-              setRecipeOneTimeSubs(prev => ({
-                ...prev,
-                [slug]: { ...(prev[slug] || {}), [key]: replacement },
-              }));
-              removeFromMap(setRecipeAlwaysSubs, slug);
-              showToast(`Replaced with ${replacement} (one time for this recipe)`);
-            } else {
-              setRecipeAlwaysSubs(prev => ({
-                ...prev,
-                [slug]: { ...(prev[slug] || {}), [key]: replacement },
-              }));
-              removeFromMap(setRecipeOneTimeSubs, slug);
-              showToast(`Always use ${replacement} for this recipe`);
-            }
+          if (scope === 'one-time' && slug) {
+            setRecipeOneTimeSubs(prev => ({
+              ...prev,
+              [slug]: { ...(prev[slug] || {}), [key]: replacement },
+            }));
+            removeFromMap(setRecipeAlwaysSubs, slug);
+            showToast(`Replaced with ${replacement} (one time)`);
+          } else if (scope === 'recipe-always' && slug) {
+            setRecipeAlwaysSubs(prev => ({
+              ...prev,
+              [slug]: { ...(prev[slug] || {}), [key]: replacement },
+            }));
+            removeFromMap(setRecipeOneTimeSubs, slug);
+            showToast(`Always use ${replacement} for this recipe`);
           } else {
             setSubstitutions(prev => ({ ...prev, [key]: replacement }));
-            showToast(`Replaced with ${replacement}`);
+            if (slug) {
+              removeFromMap(setRecipeOneTimeSubs, slug);
+              removeFromMap(setRecipeAlwaysSubs, slug);
+            }
+            showToast(`Always use ${replacement} for all recipes`);
           }
         }}
         onClose={() => setSubTarget(null)}

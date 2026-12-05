@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeftRight, Check, Clock, Repeat, RotateCcw, Sparkles, X } from 'lucide-react';
+import { ArrowLeftRight, Check, Clock, Globe, Repeat, RotateCcw, Sparkles, X } from 'lucide-react';
 import { getSubstitutions, type SubstitutionOption } from '../lib/substitutions';
 import { canonicalName, displayName as displayIngName } from '../lib/ingredients';
 import { IngredientStudioIcon } from './IngredientStudioIcon';
 
-export type SubstitutionScope = 'one-time' | 'always';
+export type SubstitutionScope = 'one-time' | 'recipe-always' | 'all-always';
 
 interface SubstitutionModalProps {
   /** Raw ingredient line or canonical name; null when closed */
@@ -35,7 +35,7 @@ export const SubstitutionModal: React.FC<SubstitutionModalProps> = ({
 
   useEffect(() => {
     if (!ingredient) return;
-    setScope(activeScope || (recipeTitle ? 'one-time' : 'always'));
+    setScope(activeScope || (recipeTitle ? 'one-time' : 'all-always'));
   }, [ingredient, activeScope, recipeTitle]);
 
   useEffect(() => {
@@ -52,7 +52,7 @@ export const SubstitutionModal: React.FC<SubstitutionModalProps> = ({
   const canon = canonicalName(ingredient);
   const displayName = canon ? displayIngName(canon) : ingredient.trim();
   const options: SubstitutionOption[] = getSubstitutions(ingredient);
-  const effectiveScope: SubstitutionScope = showScopePicker ? scope : 'always';
+  const effectiveScope: SubstitutionScope = showScopePicker ? scope : 'all-always';
 
   return (
     <div
@@ -105,7 +105,7 @@ export const SubstitutionModal: React.FC<SubstitutionModalProps> = ({
           </button>
         </div>
 
-        {/* Scope Picker (One time vs Always) when opened from a recipe */}
+        {/* Scope Picker (One time vs Always for this recipe vs Always for all recipes) */}
         {showScopePicker && (
           <div
             className="border-b px-4 py-3 sm:px-5"
@@ -113,14 +113,15 @@ export const SubstitutionModal: React.FC<SubstitutionModalProps> = ({
           >
             <div
               role="radiogroup"
-              aria-label="Substitution frequency"
-              className="grid grid-cols-2 gap-1.5 rounded-2xl border p-1"
+              aria-label="Substitution scope"
+              className="grid grid-cols-3 gap-1 rounded-2xl border p-1"
               style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}
             >
               {(
                 [
-                  { id: 'one-time' as const, label: 'One time', sub: 'Just this cook', Icon: Clock },
-                  { id: 'always' as const, label: 'Always', sub: 'Always for this recipe', Icon: Repeat },
+                  { id: 'one-time' as const, label: 'One time', sub: 'This cook', Icon: Clock },
+                  { id: 'recipe-always' as const, label: 'This recipe', sub: 'Always', Icon: Repeat },
+                  { id: 'all-always' as const, label: 'All recipes', sub: 'Always', Icon: Globe },
                 ] as const
               ).map(({ id, label, sub, Icon }) => {
                 const active = scope === id;
@@ -131,21 +132,21 @@ export const SubstitutionModal: React.FC<SubstitutionModalProps> = ({
                     role="radio"
                     aria-checked={active}
                     onClick={() => setScope(id)}
-                    className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-0 px-3 py-2 text-left transition-colors"
+                    className="flex cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border-0 px-2 py-2 text-center transition-colors"
                     style={{
                       background: active ? 'var(--ink)' : 'transparent',
                       color: active ? 'var(--bg)' : 'var(--ink-2)',
                     }}
                   >
-                    <Icon className="h-3.5 w-3.5 shrink-0" />
-                    <span className="min-w-0">
-                      <span className="block text-[12.5px] leading-tight font-bold">{label}</span>
-                      <span
-                        className="block text-[10.5px] leading-tight"
-                        style={{ color: active ? 'rgba(255,255,255,0.72)' : 'var(--ink-3)' }}
-                      >
-                        {sub}
-                      </span>
+                    <span className="flex items-center gap-1 text-[12px] leading-tight font-bold">
+                      <Icon className="h-3 w-3 shrink-0" />
+                      <span>{label}</span>
+                    </span>
+                    <span
+                      className="text-[10.5px] leading-tight"
+                      style={{ color: active ? 'rgba(255,255,255,0.72)' : 'var(--ink-3)' }}
+                    >
+                      {sub}
                     </span>
                   </button>
                 );
@@ -267,8 +268,10 @@ export const SubstitutionModal: React.FC<SubstitutionModalProps> = ({
               {showScopePicker
                 ? effectiveScope === 'one-time'
                   ? 'Just for this cook — clears when you finish or reset'
-                  : 'Saved permanently for this recipe'
-                : 'Pick a replacement to apply it to your groceries & Kitchen'}
+                  : effectiveScope === 'recipe-always'
+                    ? 'Saved permanently for this recipe only'
+                    : 'Saved permanently across all recipes & groceries'
+                : 'Pick a replacement to apply across all recipes & groceries'}
             </span>
           )}
           <button
