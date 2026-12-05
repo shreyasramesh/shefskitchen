@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeftRight, Check, ChevronDown, Plus, ShoppingBasket, Trash2, X } from 'lucide-react';
+import { ArrowLeftRight, Check, Plus, ShoppingBasket, Trash2, X } from 'lucide-react';
 import type { Recipe } from '../types/recipe';
 import { AISLES, GROCERY_STORES, STORE_BY_ID, type CartGroceryItem, type GroceryStore } from '../lib/ingredients';
 import { IngredientStudioIcon } from './IngredientStudioIcon';
 import { DishImage } from './DishImage';
-import { Button, PageFrame, PageHeader } from './ui';
+import { Button, PageFrame, PageHeader, SelectPill } from './ui';
 
 type StoreFilter = 'all' | GroceryStore;
 
@@ -357,35 +357,17 @@ export const GroceryView: React.FC<GroceryViewProps> = ({
                             </div>
                           </button>
                           {/* Move item between stores */}
-                          <div className="relative shrink-0">
-                            <span
-                              aria-hidden
-                              className="pointer-events-none absolute top-1/2 left-2.5 h-1.5 w-1.5 -translate-y-1/2 rounded-full"
-                              style={{ background: STORE_BY_ID[item.store].dotColor }}
-                            />
-                            <select
-                              aria-label={`Move ${item.name} to another store`}
-                              value={item.store}
-                              onChange={e => onMoveStore(item.key, item.name, e.target.value as GroceryStore)}
-                              className="h-8 cursor-pointer appearance-none rounded-full border py-0 pr-6 pl-5 text-[11.5px] font-semibold outline-none"
-                              style={{
-                                background: 'var(--surface-raised)',
-                                borderColor: 'var(--hairline-strong)',
-                                color: 'var(--ink-2)',
-                              }}
-                            >
-                              {GROCERY_STORES.map(s => (
-                                <option key={s.id} value={s.id}>
-                                  {s.label}
-                                </option>
-                              ))}
-                            </select>
-                            <ChevronDown
-                              aria-hidden
-                              className="pointer-events-none absolute top-1/2 right-2 h-3 w-3 -translate-y-1/2"
-                              style={{ color: 'var(--ink-3)' }}
-                            />
-                          </div>
+                          <SelectPill
+                            size="sm"
+                            label={`Move ${item.name} to another store`}
+                            value={item.store}
+                            onChange={store => onMoveStore(item.key, item.name, store)}
+                            options={GROCERY_STORES.map(s => ({
+                              value: s.id,
+                              label: s.label,
+                              dotColor: s.dotColor,
+                            }))}
+                          />
 
                           {onOpenSubstitutions && (
                             <button

@@ -1,6 +1,7 @@
-import React from 'react';
-import { motion } from 'motion/react';
-import { ChevronDown } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { AnimatePresence, motion } from 'motion/react';
+import { Check, ChevronDown } from 'lucide-react';
 
 /**
  * Shared page primitives so every top-level view has the same frame:
@@ -91,8 +92,9 @@ export const Button: React.FC<
 );
 
 /**
- * Pill dropdown. The visible pill is ours; a transparent native <select> sits on top so the
- * OS picker, keyboard and screen-reader behavior stay native but the look is identical everywhere.
+ * Custom pill dropdown with a floating portal listbox that matches the app's design system.
+ * Never clips inside overflow-hidden cards or CSS multi-column layouts, flips automatically
+ * near the bottom of the viewport, and supports keyboard navigation and Escape/click-outside.
  */
 export function SelectPill<T extends string>({
   value,
@@ -104,39 +106,185 @@ export function SelectPill<T extends string>({
 }: {
   value: T;
   onChange: (v: T) => void;
-  options: Array<{ value: T; label: string; short?: string }>;
+  options: Array<{ value: T; label: string; short?: string; dotColor?: string }>;
   label: string;
   size?: 'sm' | 'md';
   className?: string;
 }) {
+  const [open, setOpen] = useState(false);
+  const [activeIdx, setActiveIdx] = useState<number>(() => Math.max(0, options.findIndex(o => o.value === value)));
+  const [pos, setPos] = useState<{ top?: number; bottom?: number; left: number; minWidth: number; flip: boolean } | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
   const current = options.find(o => o.value === value);
   const sm = size === 'sm';
+
+  const computePos = () => {
+    const el = triggerRef.current;
+    if (!el) return null;
+    const rect = el.getBoundingClientRect();
+    const menuWidth = Math.max(rect.width, 176);
+    const estHeight = Math.min(options.length * 38 + 12, 300);
+    const spaceBelow = window.innerHeight - rect.bottom - 12;
+    const flip = spaceBelow < estHeight && rect.top > estHeight;
+    const rawLeft = rect.right - menuWidth;
+    const left = Math.min(Math.max(rawLeft, 12), window.innerWidth - menuWidth - 12);
+    return flip
+      ? { bottom: window.innerHeight - rect.top + 6, left, minWidth: menuWidth, flip }
+      : { top: rect.bottom + 6, left, minWidth: menuWidth, flip };
+  };
+
+  const toggleOpen = () => {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    setActiveIdx(Math.max(0, options.findIndex(o => o.value === value)));
+    setPos(computePos());
+    setOpen(true);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (triggerRef.current?.contains(target) || menuRef.current?.contains(target)) return;
+      setOpen(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setOpen(false);
+        triggerRef.current?.focus();
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setActiveIdx(i => (i + 1) % options.length);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setActiveIdx(i => (i - 1 + options.length) % options.length);
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        const opt = options[activeIdx];
+        if (opt) {
+          onChange(opt.value);
+          setOpen(false);
+          triggerRef.current?.focus();
+        }
+      }
+    };
+    const onScrollOrResize = () => setOpen(false);
+
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('keydown', onKeyDown);
+    window.addEventListener('scroll', onScrollOrResize, true);
+    window.addEventListener('resize', onScrollOrResize);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('scroll', onScrollOrResize, true);
+      window.removeEventListener('resize', onScrollOrResize);
+    };
+  }, [open, activeIdx, options, onChange]);
+
   return (
-    <span
-      className={`relative inline-flex shrink-0 items-center gap-1.5 rounded-full border font-semibold whitespace-nowrap ${
-        sm ? 'h-[30px] pr-2 pl-2.5 text-[12px]' : 'h-[38px] pr-3 pl-3.5 text-[13px]'
-      } ${className}`}
-      style={{
-        borderColor: sm ? 'var(--hairline)' : 'var(--hairline-strong)',
-        background: sm ? 'transparent' : 'var(--surface-raised)',
-        color: sm ? 'var(--ink-2)' : 'var(--ink)',
-      }}
-    >
-      {(sm && current?.short) || current?.label}
-      <ChevronDown className={sm ? 'h-3 w-3' : 'h-3.5 w-3.5'} style={{ color: 'var(--ink-3)' }} />
-      <select
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={open}
         aria-label={label}
-        value={value}
-        onChange={e => onChange(e.target.value as T)}
-        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+        onClick={toggleOpen}
+        className={`relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border font-semibold whitespace-nowrap transition-colors outline-none ${
+          sm ? 'h-8 pr-2 pl-2.5 text-[11.5px]' : 'h-[38px] pr-3 pl-3.5 text-[13px]'
+        } ${className}`}
+        style={{
+          borderColor: open ? 'var(--ink)' : 'var(--hairline-strong)',
+          background: 'var(--surface-raised)',
+          color: sm ? 'var(--ink-2)' : 'var(--ink)',
+        }}
       >
-        {options.map(o => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </span>
+        {current?.dotColor && (
+          <span
+            aria-hidden
+            className="h-1.5 w-1.5 shrink-0 rounded-full"
+            style={{ background: current.dotColor }}
+          />
+        )}
+        <span>{(sm && current?.short) || current?.label}</span>
+        <ChevronDown
+          className={`${sm ? 'h-3 w-3' : 'h-3.5 w-3.5'} transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
+          style={{ color: 'var(--ink-3)' }}
+        />
+      </button>
+
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {open && pos && (
+              <motion.div
+                ref={menuRef}
+                role="listbox"
+                aria-label={label}
+                initial={{ opacity: 0, y: pos.flip ? 4 : -4, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: pos.flip ? 4 : -4, scale: 0.97 }}
+                transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                className="fixed z-[80] max-h-[300px] overflow-y-auto rounded-2xl border p-1.5 shadow-xl"
+                style={{
+                  ...(pos.flip ? { bottom: pos.bottom } : { top: pos.top }),
+                  left: pos.left,
+                  minWidth: pos.minWidth,
+                  transformOrigin: pos.flip ? 'bottom right' : 'top right',
+                  background: 'var(--surface-raised)',
+                  borderColor: 'var(--hairline-strong)',
+                }}
+              >
+                {options.map((opt, idx) => {
+                  const selected = opt.value === value;
+                  const highlighted = idx === activeIdx;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      onMouseEnter={() => setActiveIdx(idx)}
+                      onClick={() => {
+                        onChange(opt.value);
+                        setOpen(false);
+                      }}
+                      className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border-0 px-3 py-2 text-left text-[13px] transition-colors"
+                      style={{
+                        background: selected || highlighted ? 'var(--surface-muted)' : 'transparent',
+                        color: selected ? 'var(--ink)' : 'var(--ink-2)',
+                        fontWeight: selected ? 650 : 500,
+                      }}
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        {opt.dotColor && (
+                          <span
+                            aria-hidden
+                            className="h-2 w-2 shrink-0 rounded-full"
+                            style={{ background: opt.dotColor }}
+                          />
+                        )}
+                        <span className="truncate">{opt.label}</span>
+                      </span>
+                      {selected && (
+                        <Check className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--ink)' }} />
+                      )}
+                    </button>
+                  );
+                })}
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body,
+        )}
+    </>
   );
 }
 
