@@ -83,6 +83,11 @@ SUBJECTS = {
     'bagel': 'one golden-brown freshly baked sesame bagel sliced slightly at an angle, cute glossy 3D food icon style',
     'pesto': 'a tiny white ceramic bowl filled with vibrant emerald-green basil pesto sauce drizzled with olive oil, glossy 3D icon style',
     'nuts': 'a small neat cluster of green pistachios, a walnut half, and golden pine nuts together, glossy 3D food icon style',
+    'urad-dal': 'a cute small dark-terracotta ceramic bowl brimming with creamy ivory-white split urad dal lentils (distinctive pale white lentils), glossy 3D food icon style',
+    'black-urad-dal': 'a cute small white ceramic bowl brimming with glossy charcoal-black whole urad dal lentils (kaali dal), glossy 3D food icon style',
+    'masoor-dal': 'a cute small white ceramic bowl brimming with vibrant coral-orange red masoor dal split lentils, glossy 3D food icon style',
+    'chana-dal': 'a cute small warm wooden bowl brimming with large plump bright-yellow split chana dal chickpeas, glossy 3D food icon style',
+    'green-moong': 'a cute small white ceramic bowl brimming with fresh olive-green whole moong beans and tiny white sprouts, glossy 3D food icon style',
 }
 
 

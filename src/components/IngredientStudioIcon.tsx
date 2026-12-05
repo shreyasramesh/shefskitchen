@@ -100,7 +100,12 @@ export function detectCute3DKey(text: string): string {
   if (/noodle|soba|ramen|udon|chow mein|hakka|vermicelli/.test(t)) return 'noodles';
   if (/pasta|spaghetti|penne|rigatoni|gnocchi|tortellini|lasagna/.test(t)) return 'pasta';
   if (/chickpea|chole|garbanzo/.test(t)) return 'chickpeas';
-  if (/\bdal\b|lentil|moong|\btoor\b|\btur\b|urad|chana|masoor/.test(t)) return 'dal';
+  if (/black urad|urad gota|kaali dal|whole urad/.test(t)) return 'black-urad-dal';
+  if (/urad/.test(t)) return 'urad-dal';
+  if (/masoor|red lentil/.test(t)) return 'masoor-dal';
+  if (/chana dal/.test(t)) return 'chana-dal';
+  if (/green moong|moong sprout|whole moong/.test(t)) return 'green-moong';
+  if (/\bdal\b|lentil|moong|\btoor\b|\btur\b/.test(t)) return 'dal';
   if (/hummus|tahini/.test(t)) return 'tahini';
   if (/bean|rajma|edamame|cannellini/.test(t)) return 'beans';
 
