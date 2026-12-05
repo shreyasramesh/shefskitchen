@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { ChevronLeft, ChevronRight, Flame, Plus, Search, Trash2, Trophy, X } from 'lucide-react';
 import type { CookedLog, Recipe } from '../types/recipe';
-import type { WeekPlan } from '../lib/planner';
+import { enrichRecipe, generateWeekPlan, type PlanSettings, type WeekPlan } from '../lib/planner';
 import { computeStreakStats, dateKeyForWeekDay, parseDateKey, toDateKey } from '../lib/streaks';
 import { DishImage } from './DishImage';
 import { PageFrame, PageHeader } from './ui';
@@ -12,6 +12,7 @@ interface CalendarViewProps {
   recipes: Recipe[];
   bySlug: Record<string, Recipe>;
   weekPlans: Record<number, WeekPlan>;
+  settings: PlanSettings;
   onLogCooked: (dateKey: string, recipe: Recipe) => void;
   onRemoveCooked: (dateKey: string, slug: string) => void;
   onOpenRecipe: (slug: string) => void;
@@ -24,6 +25,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   recipes,
   bySlug,
   weekPlans,
+  settings,
   onLogCooked,
   onRemoveCooked,
   onOpenRecipe,
@@ -36,23 +38,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   const [pickerQuery, setPickerQuery] = useState('');
 
   const stats = useMemo(() => computeStreakStats(cookedLog), [cookedLog]);
-
-  // Map planned dinners from weekPlans to YYYY-MM-DD so upcoming meals appear subtly on the calendar
-  const plannedByDate = useMemo(() => {
-    const map: Record<string, Recipe> = {};
-    for (const [offStr, plan] of Object.entries(weekPlans)) {
-      const off = Number(offStr);
-      if (!Number.isFinite(off) || !plan?.days) continue;
-      plan.days.forEach((d, idx) => {
-        const slot = d.slots.dinner;
-        if (!slot?.recipeSlug || slot.status === 'eat-out' || slot.status === 'away') return;
-        const r = bySlug[slot.recipeSlug];
-        if (!r) return;
-        map[dateKeyForWeekDay(off, idx)] = r;
-      });
-    }
-    return map;
-  }, [weekPlans, bySlug]);
 
   // Build Monday-aligned calendar cells for cursorMonth
   const calendarDays = useMemo(() => {
@@ -78,6 +63,40 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     }
     return cells;
   }, [cursorMonth]);
+
+  // Map planned dinners for every week visible in the displayed month (uses saved weekPlans first,
+  // and deterministically fills any remaining weeks in the month so the calendar is always rich).
+  const plannedByDate = useMemo(() => {
+    const map: Record<string, Recipe> = {};
+    const curDow = (now.getDay() + 6) % 7;
+    const curMonUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() - curDow);
+
+    const offsets = new Set<number>();
+    for (const offStr of Object.keys(weekPlans)) {
+      const n = Number(offStr);
+      if (Number.isFinite(n)) offsets.add(n);
+    }
+    for (let i = 0; i < calendarDays.length; i += 7) {
+      const d = calendarDays[i].date;
+      const utc = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+      offsets.add(Math.round((utc - curMonUtc) / (7 * 86400000)));
+    }
+
+    for (const off of offsets) {
+      const plan =
+        weekPlans[off] ||
+        (recipes.length >= 10 ? generateWeekPlan(recipes, settings, {}, off) : null);
+      if (!plan?.days) continue;
+      plan.days.forEach((d, idx) => {
+        const slot = d.slots.dinner;
+        if (!slot?.recipeSlug || slot.status === 'eat-out' || slot.status === 'away') return;
+        const r = bySlug[slot.recipeSlug];
+        if (!r) return;
+        map[dateKeyForWeekDay(off, idx)] = r;
+      });
+    }
+    return map;
+  }, [weekPlans, calendarDays, recipes, settings, bySlug]);
 
   const monthLabel = cursorMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   const selectedEntries = cookedLog[selectedDate] || [];
@@ -273,6 +292,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             const primaryEntry = entries[0];
             const cookedRecipe = primaryEntry ? bySlug[primaryEntry.slug] : undefined;
             const plannedRecipe = !isCooked ? plannedByDate[cell.key] : undefined;
+            const displayRecipe = cookedRecipe || plannedRecipe;
+            const enriched = displayRecipe ? enrichRecipe(displayRecipe) : null;
             const isToday = cell.key === todayKey;
             const isSelected = cell.key === selectedDate;
             const inStreak = stats.currentStreakDates.has(cell.key);
@@ -285,31 +306,28 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   setSelectedDate(cell.key);
                   setPickerOpen(false);
                 }}
-                className="group relative flex min-h-[78px] cursor-pointer flex-col justify-between overflow-hidden border-0 p-1.5 text-left transition-colors sm:min-h-[112px] sm:p-2"
+                className="group relative flex min-h-[88px] cursor-pointer flex-col justify-between overflow-hidden border-0 p-1.5 text-left transition-colors sm:min-h-[126px] sm:p-2"
                 style={{
-                  background: isSelected
-                    ? 'color-mix(in srgb, var(--accent-soft) 55%, var(--surface))'
-                    : cell.inMonth
-                      ? 'var(--surface)'
-                      : 'var(--surface-muted)',
-                  boxShadow: isSelected ? 'inset 0 0 0 2px var(--accent)' : 'none',
-                  opacity: cell.inMonth ? 1 : 0.45,
+                  background: cell.inMonth ? 'var(--surface)' : 'var(--surface-muted)',
+                  boxShadow: isSelected ? 'inset 0 0 0 2.5px var(--accent)' : 'none',
+                  opacity: cell.inMonth ? 1 : 0.48,
                 }}
               >
-                {/* Dish Photo Background when cooked */}
-                {isCooked && cookedRecipe && (
-                  <>
-                    <div className="pointer-events-none absolute inset-0 overflow-hidden">
-                      <DishImage recipe={cookedRecipe} />
-                      <div
-                        className="absolute inset-0"
-                        style={{
-                          background:
-                            'linear-gradient(180deg, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.18) 45%, rgba(0,0,0,0.72) 100%)',
-                        }}
-                      />
+                {/* Dish Photo Background for both Cooked AND Planned days */}
+                {displayRecipe && (
+                  <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                    <div className={isCooked ? 'h-full w-full' : 'h-full w-full opacity-90'}>
+                      <DishImage recipe={displayRecipe} />
                     </div>
-                  </>
+                    <div
+                      className="absolute inset-0"
+                      style={{
+                        background: isCooked
+                          ? 'linear-gradient(180deg, rgba(0,0,0,0.24) 0%, rgba(0,0,0,0.16) 40%, rgba(0,0,0,0.78) 100%)'
+                          : 'linear-gradient(180deg, rgba(0,0,0,0.16) 0%, rgba(0,0,0,0.10) 42%, rgba(0,0,0,0.72) 100%)',
+                      }}
+                    />
+                  </div>
                 )}
 
                 {/* Overlapping Bold Marker X when cooked */}
@@ -317,12 +335,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   <svg
                     viewBox="0 0 100 100"
                     aria-label="Cooked"
-                    className="pointer-events-none absolute inset-0 z-[2] h-full w-full p-2 sm:p-3"
+                    className="pointer-events-none absolute inset-0 z-[2] h-full w-full p-2 sm:p-3.5"
                   >
                     <motion.path
                       d="M 18 18 L 82 82"
                       fill="none"
-                      stroke="rgba(255,255,255,0.85)"
+                      stroke="rgba(255,255,255,0.88)"
                       strokeWidth="12"
                       strokeLinecap="round"
                       initial={false}
@@ -331,7 +349,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     <motion.path
                       d="M 82 18 L 18 82"
                       fill="none"
-                      stroke="rgba(255,255,255,0.85)"
+                      stroke="rgba(255,255,255,0.88)"
                       strokeWidth="12"
                       strokeLinecap="round"
                       initial={false}
@@ -358,44 +376,50 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   </svg>
                 )}
 
-                {/* Top row: Day Number + Multi-dish count */}
+                {/* Top row: Day Number + Cook Time / Multi-dish badge */}
                 <div className="relative z-[3] flex items-center justify-between gap-1">
                   <span
                     className="font-mono-num inline-flex h-6 min-w-[24px] items-center justify-center rounded-full px-1 text-[11.5px] font-bold sm:text-[12px]"
                     style={{
                       background: isToday
                         ? 'var(--accent)'
-                        : isCooked
+                        : displayRecipe
                           ? 'rgba(0,0,0,0.52)'
                           : 'transparent',
-                      color: isToday || isCooked ? '#FFFFFF' : 'var(--ink-2)',
+                      color: isToday || displayRecipe ? '#FFFFFF' : 'var(--ink-2)',
                     }}
                   >
                     {cell.date.getDate()}
                   </span>
-                  {entries.length > 1 && (
+                  {entries.length > 1 ? (
                     <span
                       className="rounded-full px-1.5 py-px text-[10px] font-bold"
-                      style={{ background: 'rgba(0,0,0,0.62)', color: '#FFFFFF' }}
+                      style={{ background: 'rgba(0,0,0,0.65)', color: '#FFFFFF' }}
                     >
                       +{entries.length - 1}
                     </span>
-                  )}
+                  ) : enriched ? (
+                    <span
+                      className="font-mono-num hidden rounded-full px-1.5 py-px text-[10px] font-semibold sm:inline-flex"
+                      style={{ background: 'rgba(0,0,0,0.48)', color: 'rgba(255,255,255,0.92)' }}
+                    >
+                      {enriched.timeMinutes}m
+                    </span>
+                  ) : null}
                 </div>
 
-                {/* Bottom label: Dish made (or planned preview) */}
-                {isCooked && primaryEntry ? (
-                  <div className="relative z-[3] mt-auto line-clamp-2 text-[10px] leading-[1.15] font-bold text-white drop-shadow-xs sm:text-[11.5px]">
-                    {primaryEntry.title}
+                {/* Bottom label: Dish title + collection/status */}
+                {displayRecipe && (
+                  <div className="relative z-[3] mt-auto space-y-0.5">
+                    <div className="line-clamp-2 text-[10px] leading-[1.15] font-bold text-white drop-shadow-xs sm:text-[12px]">
+                      {primaryEntry?.title || displayRecipe.title}
+                    </div>
+                    <div className="hidden truncate text-[10px] font-medium text-white/80 sm:block">
+                      {displayRecipe.collections[0] || 'Meal'}
+                      {isCooked ? ' · Cooked' : ' · Planned'}
+                    </div>
                   </div>
-                ) : plannedRecipe ? (
-                  <div
-                    className="relative z-[1] mt-auto line-clamp-2 rounded-md px-1 py-0.5 text-[9.5px] leading-[1.15] font-medium sm:text-[11px]"
-                    style={{ background: 'var(--surface-muted)', color: 'var(--ink-3)' }}
-                  >
-                    {plannedRecipe.title}
-                  </div>
-                ) : null}
+                )}
               </button>
             );
           })}

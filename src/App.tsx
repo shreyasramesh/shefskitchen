@@ -1038,6 +1038,7 @@ export const App: React.FC = () => {
                 recipes={allRecipes}
                 bySlug={bySlug}
                 weekPlans={weekPlans}
+                settings={settings}
                 onLogCooked={(dateKey, r) => logCookedDish(dateKey, r)}
                 onRemoveCooked={removeCookedDish}
                 onOpenRecipe={openRecipe}
