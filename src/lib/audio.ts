@@ -48,13 +48,40 @@ class CulinaryAudioEngine {
     }
   }
 
-  /** Short, crisp UI tap — audible on phone speakers */
+  /** Classy micro-acoustic tactile detent (Apple/Leica-style damped wood-ceramic tick, zero tonal beep) */
   tap() {
     if (!this.enabled) return;
     this.ensure();
     if (!this.ctx || !this.bus) return;
-    this.warmPluck(this.phone ? 1320 : 880, 0.07, this.phone ? 0.09 : 0.035, 0);
-    this.pinkBurst(0.018, 'bandpass', 2400, 1800, 2.4, this.phone ? 0.11 : 0.05, 0);
+    const t = this.ctx.currentTime;
+    const jitter = 0.96 + Math.random() * 0.08;
+
+    // 1. Tight 14ms damped physical detent (pitch drops fast so it reads as a tactile click, not a note)
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sine';
+    const startHz = (this.phone ? 460 : 320) * jitter;
+    const endHz = (this.phone ? 160 : 105) * jitter;
+    osc.frequency.setValueAtTime(startHz, t);
+    osc.frequency.exponentialRampToValueAtTime(endHz, t + 0.014);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(this.phone ? 0.14 : 0.075, t + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.018);
+    osc.connect(g);
+    g.connect(this.bus);
+    osc.start(t);
+    osc.stop(t + 0.022);
+
+    // 2. Crisp 9ms silk-ceramic micro-transient so it's clean and audible on phone speakers
+    this.pinkBurst(
+      0.009,
+      'bandpass',
+      (this.phone ? 2900 : 1950) * jitter,
+      (this.phone ? 1700 : 1150) * jitter,
+      1.9,
+      this.phone ? 0.085 : 0.036,
+      0
+    );
   }
 
   private loadTimerClip(): Promise<AudioBuffer | null> {
