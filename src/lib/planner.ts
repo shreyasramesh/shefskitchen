@@ -65,6 +65,58 @@ export interface RecipeEnrichment {
   timeMinutes: number;
   accompaniment: 'Chapatis' | 'Rice' | 'Chapatis or rice' | 'Complete meal' | 'Add-on' | 'Dessert' | 'Cocktail';
   isWorkMeal: boolean;
+  isMainCourse: boolean;
+}
+
+/**
+ * Categories that are never scheduled as Lunch / Dinner main courses in the weekly planner.
+ * (Snacks, chaats, desserts, cocktails, chutneys/sides, and breakfast/brunch items.)
+ */
+export const NON_MEAL_COLLECTIONS = new Set([
+  'desserts',
+  'cocktails',
+  'cocktails & drinks',
+  'chutneys, raitas & sides',
+  'indian breakfast & snacks',
+  'brunch',
+]);
+
+/**
+ * Categories eligible for Lunch / Dinner main courses (subject to dish-level guards below
+ * for starters, dips, vadas, plain breads, plain rice, and side salads).
+ */
+export const MEAL_COLLECTIONS = new Set([
+  'north indian',
+  'paneer',
+  'south indian',
+  'asian',
+  'italian & mediterranean',
+  'mexican',
+  'work meals',
+  'breads & rice',
+  'recipes to try',
+]);
+
+/**
+ * Dish-level guard for items inside meal-eligible categories that aren't standalone
+ * lunch/dinner main courses (e.g. Medu Vada, Maddur Vada, Paneer Tikka, Garlic Naan,
+ * Phulka, Jeera Rice, Hummus, Guacamole, Miso Soup, Momo Pockets, Sweet Potato Fries).
+ */
+const NON_MEAL_TITLE_RE =
+  /\b(vadas?|pakoras?|pakode|samosas?|chaat|dhokla|kebabs?|kaap|fries|momos?|dumplings?|spring rolls?|bhalla|papdi|bhel|kachori|chutneys?|raita|dips?|baba ganoush|guacamole|silken tofu|naan|phulkas?|rotis?|chapatis?|bagels?|jeera rice|paneer tikka|miso soup|kachumber|greek salad|pear & blue cheese salad|rava upma|upma|shakshuka|omelettes?|poha|cheela|laddus?|halwa|cheesecakes?|brownies?|cookies?|gulab jamun|kheer|shrikhand|mysore pak|roll cake|martinis?|margaritas?|mojitos?|negronis?|cocktails?|mocktails?|lassi)\b/i;
+
+export function isMainCourseMeal(r: Recipe): boolean {
+  const cols = (r.collections || []).map(c => c.trim().toLowerCase());
+  if (cols.some(c => NON_MEAL_COLLECTIONS.has(c))) return false;
+
+  const title = r.title.trim().toLowerCase();
+  // Plain hummus dip is an add-on, but "Hummus & Roasted Vegetable Wraps" is a Work Meal
+  if (title === 'hummus' || (/\bhummus\b/.test(title) && !/\b(wraps?|bowls?|sandwich(?:es)?|plates?)\b/.test(title))) {
+    return false;
+  }
+  if (NON_MEAL_TITLE_RE.test(title)) return false;
+
+  return true;
 }
 
 const JAI_HO_KEYWORDS = [
@@ -167,8 +219,9 @@ export function enrichRecipe(r: Recipe): RecipeEnrichment {
   }
 
   const isWorkMeal = cols.includes('work meals');
+  const isMainCourse = isMainCourseMeal(r);
 
-  return { cleanFat, costPerServing, timeMinutes, accompaniment, isWorkMeal };
+  return { cleanFat, costPerServing, timeMinutes, accompaniment, isWorkMeal, isMainCourse };
 }
 
 export function routeIngredientChannel(line: string): StoreChannel {
@@ -220,6 +273,7 @@ export function generateWeekPlan(
   existing?: WeekPlan
 ): WeekPlan {
   const mainPool = recipes.filter(r => {
+    if (!isMainCourseMeal(r)) return false;
     const e = enrichRecipe(r);
     if (e.accompaniment === 'Dessert' || e.accompaniment === 'Cocktail' || e.accompaniment === 'Add-on') return false;
     if (ratings[r.slug] === 'down') return false;

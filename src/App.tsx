@@ -13,7 +13,7 @@ import {
   sanitizeDoneIndices,
 } from './lib/flowchart';
 import { parseBaseServings } from './lib/scaling';
-import { DayKey, DEFAULT_PLAN_SETTINGS, generateWeekPlan, PlanSettings, SlotStatus, WeekPlan } from './lib/planner';
+import { DayKey, DEFAULT_PLAN_SETTINGS, enrichRecipe, generateWeekPlan, isMainCourseMeal, PlanSettings, SlotStatus, WeekPlan } from './lib/planner';
 import { buildCartGroceries, buildCatalog, canonicalName, DEFAULT_STOCKED, type Aisle } from './lib/ingredients';
 import { buildPath, currentUrl, findCollectionBySlug, parseRoute, slugify } from './lib/routes';
 import { YFL_CHANNEL, YFL_VIDEOS } from './data/yflVideos';
@@ -368,17 +368,33 @@ export const App: React.FC = () => {
     return map;
   }, [allRecipes]);
 
-  // Auto-seed current week plan once recipes load
+  // Auto-seed current week plan once recipes load, and auto-heal cached plans that contain
+  // non-meal items (snacks, desserts, vadas, chutneys, cocktails, brunch) in unlocked planned slots.
   useEffect(() => {
     if (allRecipes.length < 10) return;
     setWeekPlans(prev => {
-      if (prev[weekOffset]) return prev;
+      const existing = prev[weekOffset];
+      if (!existing) {
+        return {
+          ...prev,
+          [weekOffset]: generateWeekPlan(allRecipes, settings, ratings, weekOffset),
+        };
+      }
+      const hasInvalidMeal = existing.days.some(d =>
+        (['lunch', 'dinner'] as const).some(sk => {
+          const slot = d.slots[sk];
+          if (slot.locked || slot.status !== 'planned' || !slot.recipeSlug) return false;
+          const r = bySlug[slot.recipeSlug];
+          return r ? !isMainCourseMeal(r) : false;
+        })
+      );
+      if (!hasInvalidMeal) return prev;
       return {
         ...prev,
-        [weekOffset]: generateWeekPlan(allRecipes, settings, ratings, weekOffset),
+        [weekOffset]: generateWeekPlan(allRecipes, settings, ratings, weekOffset, existing),
       };
     });
-  }, [allRecipes, weekOffset, settings, ratings]);
+  }, [allRecipes, bySlug, weekOffset, settings, ratings]);
 
   const currentPlan = useMemo(() => {
     return weekPlans[weekOffset] || generateWeekPlan(allRecipes, settings, ratings, weekOffset);
@@ -501,12 +517,24 @@ export const App: React.FC = () => {
 
   const handleSwapSlot = useCallback(
     (day: DayKey, slotType: 'lunch' | 'dinner') => {
-      const pool = allRecipes.filter(r => ratings[r.slug] !== 'down');
+      const cur = weekPlans[weekOffset] || currentPlan;
+      const inWeek = new Set<string>();
+      cur.days.forEach(d => {
+        if (d.slots.lunch.recipeSlug) inWeek.add(d.slots.lunch.recipeSlug);
+        if (d.slots.dinner.recipeSlug) inWeek.add(d.slots.dinner.recipeSlug);
+      });
+      const eligible = allRecipes.filter(r => {
+        if (!isMainCourseMeal(r) || ratings[r.slug] === 'down') return false;
+        if (settings.maxTimeMinutes && enrichRecipe(r).timeMinutes > settings.maxTimeMinutes) return false;
+        return true;
+      });
+      const fresh = eligible.filter(r => !inWeek.has(r.slug));
+      const pool = fresh.length ? fresh : eligible.length ? eligible : allRecipes.filter(r => isMainCourseMeal(r));
       const pick = pool[Math.floor(Math.random() * pool.length)];
       if (!pick) return;
       setWeekPlans(prev => {
-        const cur = prev[weekOffset] || currentPlan;
-        const nextDays = cur.days.map(d =>
+        const base = prev[weekOffset] || currentPlan;
+        const nextDays = base.days.map(d =>
           d.day === day
             ? {
                 ...d,
@@ -517,11 +545,11 @@ export const App: React.FC = () => {
               }
             : d
         );
-        return { ...prev, [weekOffset]: { ...cur, days: nextDays } };
+        return { ...prev, [weekOffset]: { ...base, days: nextDays } };
       });
       showToast(`Swapped ${day} ${slotType} to ${pick.title}`);
     },
-    [allRecipes, ratings, weekOffset, currentPlan, showToast]
+    [allRecipes, ratings, settings.maxTimeMinutes, weekPlans, weekOffset, currentPlan, showToast]
   );
 
   const handleToggleLock = useCallback(
