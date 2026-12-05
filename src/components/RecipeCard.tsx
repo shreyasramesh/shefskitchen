@@ -20,7 +20,7 @@ import { IngredientStudioIcon } from './IngredientStudioIcon';
 import { RecipeVideoPanel } from './RecipeVideoPanel';
 import { fmtTimestamp } from '../lib/videoImport';
 import { enrichRecipe } from '../lib/planner';
-import { ArrowLeftRight, CheckCircle2, Image as ImageIcon, RotateCcw, ShoppingBasket, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, CheckCircle2, Image as ImageIcon, RotateCcw, ShoppingBasket, Trash2 } from 'lucide-react';
 import { OriginalCardModal } from './OriginalCardModal';
 import { canonicalName } from '../lib/ingredients';
 
@@ -29,6 +29,7 @@ interface RecipeCardProps {
   progress: RecipeProgress;
   timers: Record<number, ActiveTimer>;
   onBackToLibrary: () => void;
+  backLabel?: string;
   onModeChange: (mode: CardMode) => void;
   onServingsChange: (nextServ: number) => void;
   onTapCell: (cellIndex: number, clientX: number, clientY: number) => void;
@@ -51,6 +52,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
   progress,
   timers,
   onBackToLibrary,
+  backLabel = 'Back',
   onDelete,
   inCart,
   onToggleCart,
@@ -212,13 +214,21 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
       transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
     >
       {/* Top Action Bar */}
-      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 sm:mb-4 sm:gap-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 sm:mb-4 sm:gap-3">
         <button
+          type="button"
           onClick={onBackToLibrary}
-          className="cursor-pointer border-0 bg-transparent p-0 text-[13.5px] font-semibold transition-colors hover:opacity-75"
-          style={{ color: 'var(--ink-2)' }}
+          aria-label={backLabel}
+          className="group inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border pr-3.5 pl-2.5 text-[13px] font-semibold transition-all hover:opacity-90 active:scale-[0.97] sm:min-h-[38px] sm:pr-4 sm:pl-3"
+          style={{
+            background: 'var(--surface-raised)',
+            borderColor: 'var(--hairline-strong)',
+            color: 'var(--ink)',
+          }}
         >
-          ← Back
+          <ArrowLeft className="h-4 w-4 shrink-0 transition-transform group-hover:-translate-x-0.5" />
+          <span className="sm:hidden">Back</span>
+          <span className="hidden sm:inline">{backLabel}</span>
         </button>
         <div className="ml-auto flex flex-wrap items-center gap-1.5 sm:gap-2">
           <button

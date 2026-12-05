@@ -95,6 +95,7 @@ export const App: React.FC = () => {
   // Initial state comes from the URL so deep links (/recipe/:slug, /library/:collection, …) work on first paint
   const [initialRoute] = useState(() => parseRoute(window.location.pathname, window.location.search));
   const [view, setView] = useState<AppView>(initialRoute.route.view);
+  const [returnView, setReturnView] = useState<AppView>('home');
   const [selectedCollection, setSelectedCollection] = useState<string>('All');
   const [activeSlug, setActiveSlug] = useState<string>(initialRoute.route.slug ?? 'maharashtrian-baingan');
   const [libraryQuery, setLibraryQuery] = useState<string>(initialRoute.route.q);
@@ -518,8 +519,11 @@ export const App: React.FC = () => {
   }, []);
 
   const openRecipe = useCallback((slug: string) => {
+    setView(cur => {
+      if (cur !== 'cook') setReturnView(cur);
+      return 'cook';
+    });
     setActiveSlug(slug);
-    setView('cook');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -977,7 +981,18 @@ export const App: React.FC = () => {
                 recipe={activeRecipe}
                 progress={activeProgress}
                 timers={activeRecipeTimers}
-                onBackToLibrary={() => setView('home')}
+                onBackToLibrary={() => setView(returnView)}
+                backLabel={
+                  returnView === 'library'
+                    ? selectedCollection !== 'All'
+                      ? `Back to ${selectedCollection}`
+                      : 'Back to Library'
+                    : returnView === 'calendar'
+                      ? 'Back to Calendar'
+                      : returnView === 'grocery'
+                        ? 'Back to Groceries'
+                        : 'Back to Home'
+                }
                 onModeChange={mode => updateProgress(activeRecipe, p => ({ ...p, mode }))}
                 onServingsChange={nextServ => {
                   sound.hazeScrub(nextServ >= activeProgress.serv ? 'up' : 'down');
