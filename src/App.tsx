@@ -15,7 +15,7 @@ import {
 import { parseBaseServings } from './lib/scaling';
 import { DayKey, DEFAULT_PLAN_SETTINGS, enrichRecipe, generateWeekPlan, isMainCourseMeal, PlanSettings, SlotStatus, WeekPlan } from './lib/planner';
 import { buildCartGroceries, buildCatalog, canonicalName, DEFAULT_STOCKED, type Aisle } from './lib/ingredients';
-import { buildPath, currentUrl, findCollectionBySlug, parseRoute, slugify } from './lib/routes';
+import { buildPath, currentUrl, findCollectionBySlug, getIsoWeekForOffset, parseRoute, slugify } from './lib/routes';
 import { YFL_CHANNEL, YFL_VIDEOS } from './data/yflVideos';
 import type { Route } from './lib/routes';
 import { classifyAction } from './components/Icons';
@@ -800,7 +800,7 @@ export const App: React.FC = () => {
   // Page titles
   useEffect(() => {
     const titles: Record<AppView, string> = {
-      home: weekOffset ? `Week ${weekOffset > 0 ? '+' : ''}${weekOffset}` : 'This week',
+      home: weekOffset ? `Week ${getIsoWeekForOffset(weekOffset)}` : 'This week',
       library: selectedCollection === 'All' ? 'Library' : selectedCollection,
       cook: bySlug[activeSlug]?.title ?? 'Recipe',
       grocery: 'Groceries',

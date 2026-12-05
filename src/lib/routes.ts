@@ -6,7 +6,7 @@ import type { AppView, CardMode } from '../types/recipe';
  *
  * Canonical routes
  *   /                              Home (this week's plan)
- *   /week/:offset                  Home for another week   (/week/1 = next, /week/-1 = last)
+ *   /week/:weekNumber              Home for an ISO week of the current year (e.g. /week/50)
  *   /library                       Recipe library (all)
  *   /library/:collection           Library filtered to a collection (slugified, e.g. /library/north-indian)
  *   /library?q=paneer              Library search (works with or without a collection)
@@ -76,6 +76,51 @@ export function findCollectionBySlug(collections: string[], slug: string): strin
   return collections.find(c => slugify(c) === slug);
 }
 
+/** Local Monday (00:00) of the week at `offset` weeks from today. */
+function mondayForOffset(offset: number, now = new Date()): Date {
+  const day = now.getDay();
+  const diffToMon = (day === 0 ? -6 : 1 - day) + offset * 7;
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon);
+}
+
+/** ISO-8601 week number (1..53) and ISO week-year for a local Date. */
+export function getIsoWeek(date: Date): { year: number; week: number } {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = d.getUTCDay() || 7; // Mon=1 .. Sun=7
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum); // Thursday of the same ISO week
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+  return { year: d.getUTCFullYear(), week };
+}
+
+/** Absolute ISO week number (1..53) for `offset` weeks from the current week. */
+export function getIsoWeekForOffset(offset: number, now = new Date()): number {
+  return getIsoWeek(mondayForOffset(offset, now)).week;
+}
+
+/** Local Monday (00:00) of ISO week `weekNum` (1..53) in `isoYear`. */
+function mondayOfIsoWeek(isoYear: number, weekNum: number): Date {
+  // Jan 4 is always in ISO week 1
+  const jan4 = new Date(isoYear, 0, 4);
+  const jan4Dow = jan4.getDay() || 7; // Mon=1 .. Sun=7
+  const week1Mon = new Date(isoYear, 0, 4 - (jan4Dow - 1));
+  return new Date(week1Mon.getFullYear(), week1Mon.getMonth(), week1Mon.getDate() + (weekNum - 1) * 7);
+}
+
+/** Convert an absolute ISO week number (1..53) in the current year into a weekOffset relative to today. */
+export function weekNumberToOffset(weekNum: number, now = new Date()): number {
+  const curMon = mondayForOffset(0, now);
+  const cur = getIsoWeek(curMon);
+  // Handle year-boundary wrap smoothly (e.g. viewing /week/1 in late December -> next year's week 1)
+  let targetYear = cur.year;
+  if (cur.week >= 48 && weekNum <= 4) targetYear += 1;
+  else if (cur.week <= 4 && weekNum >= 49) targetYear -= 1;
+  const targetMon = mondayOfIsoWeek(targetYear, weekNum);
+  const utcCur = Date.UTC(curMon.getFullYear(), curMon.getMonth(), curMon.getDate());
+  const utcTarget = Date.UTC(targetMon.getFullYear(), targetMon.getMonth(), targetMon.getDate());
+  return Math.round((utcTarget - utcCur) / (7 * 86400000));
+}
+
 const seg = (s: string) => {
   try {
     return decodeURIComponent(s);
@@ -99,8 +144,11 @@ export function parseRoute(pathname: string, search = ''): { route: Route; notFo
 
   switch (a) {
     case 'week': {
-      const n = Number.parseInt(b ?? '0', 10);
-      return { route: { ...base, week: Number.isFinite(n) ? n : 0 }, notFound: !Number.isFinite(n) };
+      const n = Number.parseInt(b ?? '', 10);
+      if (!Number.isFinite(n) || n < 1 || n > 53) {
+        return { route: { ...base, week: 0 }, notFound: true };
+      }
+      return { route: { ...base, week: weekNumberToOffset(n) }, notFound: false };
     }
     case 'library':
     case 'recipes':
@@ -152,7 +200,7 @@ export function buildPath(r: Partial<Route>): string {
 
   switch (route.view) {
     case 'home':
-      path = route.week ? `/week/${route.week}` : '/';
+      path = route.week ? `/week/${getIsoWeekForOffset(route.week)}` : '/';
       break;
     case 'library':
       path = route.collection ? `/library/${encodeURIComponent(route.collection)}` : '/library';
