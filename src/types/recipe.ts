@@ -65,9 +65,18 @@ export interface Recipe {
 }
 
 export type ThemeId = 'atelier' | 'hairline' | 'hearth';
-export type AppView = 'home' | 'library' | 'cook' | 'grocery' | 'kitchen' | 'plan';
+export type AppView = 'home' | 'library' | 'cook' | 'calendar' | 'grocery' | 'kitchen' | 'plan';
 export type CardMode = 'cook' | 'shop';
 export type RecipeKind = 'food' | 'dessert' | 'drink';
+
+export interface CookedEntry {
+  slug: string;
+  title: string;
+  cookedAt: string;
+}
+
+/** Local YYYY-MM-DD -> dishes cooked on that date */
+export type CookedLog = Record<string, CookedEntry[]>;
 
 export interface ActiveTimer {
   slug: string;

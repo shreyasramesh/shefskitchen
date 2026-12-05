@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import type { ActiveTimer, AppView, CardMode, Recipe, RecipeProgress, ThemeId } from './types/recipe';
+import type { ActiveTimer, AppView, CardMode, CookedLog, Recipe, RecipeProgress, ThemeId } from './types/recipe';
 import { CRAFT_COCKTAILS } from './data/cocktails';
 import { installTapFeedback, sound } from './lib/audio';
 import {
@@ -13,7 +13,8 @@ import {
   sanitizeDoneIndices,
 } from './lib/flowchart';
 import { parseBaseServings } from './lib/scaling';
-import { DayKey, DEFAULT_PLAN_SETTINGS, enrichRecipe, generateWeekPlan, isMainCourseMeal, PlanSettings, SlotStatus, WeekPlan } from './lib/planner';
+import { DayKey, DAYS, DEFAULT_PLAN_SETTINGS, enrichRecipe, generateWeekPlan, isMainCourseMeal, PlanSettings, SlotStatus, WeekPlan } from './lib/planner';
+import { computeStreakStats, dateKeyForWeekDay, toDateKey } from './lib/streaks';
 import { buildCartGroceries, buildCatalog, canonicalName, DEFAULT_STOCKED, type Aisle } from './lib/ingredients';
 import { buildPath, currentUrl, findCollectionBySlug, getIsoWeekForOffset, parseRoute, slugify } from './lib/routes';
 import { YFL_CHANNEL, YFL_VIDEOS } from './data/yflVideos';
@@ -25,6 +26,7 @@ import { LibraryView } from './components/LibraryView';
 import { RecipeCard } from './components/RecipeCard';
 import { GroceryView } from './components/GroceryView';
 import { KitchenView } from './components/KitchenView';
+import { CalendarView } from './components/CalendarView';
 import { PlanView } from './components/PlanView';
 import { TimerDock } from './components/TimerDock';
 import { CommandPalette } from './components/CommandPalette';
@@ -123,6 +125,10 @@ export const App: React.FC = () => {
     const saved = PERSISTED_STATE?.substitutions;
     return saved && typeof saved === 'object' ? saved : {};
   });
+  const [cookedLog, setCookedLog] = useState<CookedLog>(() => {
+    const saved = PERSISTED_STATE?.cookedLog;
+    return saved && typeof saved === 'object' ? saved : {};
+  });
   const [subTarget, setSubTarget] = useState<string | null>(null);
   const [timers, setTimers] = useState<ActiveTimer[]>([]);
   const [theme, setTheme] = useState<ThemeId>('atelier');
@@ -165,6 +171,7 @@ export const App: React.FC = () => {
           );
         if (Array.isArray(raw.checkedGroceryIds)) setCheckedGroceryIds(raw.checkedGroceryIds);
         if (raw.substitutions && typeof raw.substitutions === 'object') setSubstitutions(raw.substitutions);
+        if (raw.cookedLog && typeof raw.cookedLog === 'object') setCookedLog(raw.cookedLog);
         if (Array.isArray(raw.customRecipes)) setCustomRecipes(raw.customRecipes);
       }
     } catch {
@@ -193,13 +200,14 @@ export const App: React.FC = () => {
           manualGroceries,
           checkedGroceryIds,
           substitutions,
+          cookedLog,
           customRecipes,
         })
       );
     } catch {
       // ignore
     }
-  }, [activeSlug, theme, progressMap, settings, weekPlans, cart, kitchenStock, kitchenExtras, manualGroceries, checkedGroceryIds, substitutions, customRecipes]);
+  }, [activeSlug, theme, progressMap, settings, weekPlans, cart, kitchenStock, kitchenExtras, manualGroceries, checkedGroceryIds, substitutions, cookedLog, customRecipes]);
 
   // Load all 134 Notion recipes
   useEffect(() => {
@@ -575,11 +583,64 @@ export const App: React.FC = () => {
     [weekOffset, currentPlan]
   );
 
+  const streakStats = useMemo(() => computeStreakStats(cookedLog), [cookedLog]);
+
+  const logCookedDish = useCallback(
+    (dateKey: string, recipe: Recipe, silent = false) => {
+      setCookedLog(prev => {
+        const list = prev[dateKey] || [];
+        if (list.some(e => e.slug === recipe.slug)) return prev;
+        const next: CookedLog = {
+          ...prev,
+          [dateKey]: [{ slug: recipe.slug, title: recipe.title, cookedAt: new Date().toISOString() }, ...list],
+        };
+        if (!silent) {
+          const prevStats = computeStreakStats(prev);
+          const nextStats = computeStreakStats(next);
+          const newlyUnlocked = nextStats.badges.find(
+            (b, i) => b.unlocked && !prevStats.badges[i]?.unlocked
+          );
+          if (newlyUnlocked) {
+            sound.dishComplete();
+            showToast(`${newlyUnlocked.emoji} Reward unlocked: ${newlyUnlocked.label}!`);
+          } else {
+            sound.stepDone(Math.min(6, Math.max(1, nextStats.currentStreak)));
+            showToast(`Marked ${recipe.title} cooked · ${nextStats.currentStreak}-day streak!`);
+          }
+        }
+        return next;
+      });
+    },
+    [showToast]
+  );
+
+  const removeCookedDish = useCallback(
+    (dateKey: string, slug: string) => {
+      setCookedLog(prev => {
+        const list = (prev[dateKey] || []).filter(e => e.slug !== slug);
+        const next = { ...prev };
+        if (list.length) next[dateKey] = list;
+        else delete next[dateKey];
+        return next;
+      });
+    },
+    []
+  );
+
   const handleSetSlotStatus = useCallback(
     (day: DayKey, slotType: 'lunch' | 'dinner', status: SlotStatus) => {
+      const cur = weekPlans[weekOffset] || currentPlan;
+      const dayIdx = DAYS.indexOf(day);
+      const slot = cur.days[dayIdx]?.slots[slotType];
+      const r = slot?.recipeSlug ? bySlug[slot.recipeSlug] : undefined;
+      if (r && dayIdx >= 0) {
+        const dateKey = dateKeyForWeekDay(weekOffset, dayIdx);
+        if (status === 'cooked') logCookedDish(dateKey, r);
+        else removeCookedDish(dateKey, r.slug);
+      }
       setWeekPlans(prev => {
-        const cur = prev[weekOffset] || currentPlan;
-        const nextDays = cur.days.map(d =>
+        const base = prev[weekOffset] || currentPlan;
+        const nextDays = base.days.map(d =>
           d.day === day
             ? {
                 ...d,
@@ -594,10 +655,10 @@ export const App: React.FC = () => {
               }
             : d
         );
-        return { ...prev, [weekOffset]: { ...cur, days: nextDays } };
+        return { ...prev, [weekOffset]: { ...base, days: nextDays } };
       });
     },
-    [weekOffset, currentPlan]
+    [weekPlans, weekOffset, currentPlan, bySlug, logCookedDish, removeCookedDish]
   );
 
   const handleTapCell = useCallback(
@@ -635,6 +696,7 @@ export const App: React.FC = () => {
           setTimeout(() => sound.dishComplete(), 220);
           spawnDopamineBurst(cx, cy, `+${earned + 50} READY!`);
           updateProgress(r, p => ({ ...p, done: [...doneSet], streak: nextStreak, pts: p.pts + earned + 50, prevUnlocked: nowUnlocked }));
+          logCookedDish(toDateKey(new Date()), r, true);
         } else {
           sound.playAction(actionKey, nextStreak);
           spawnDopamineBurst(cx, cy, nextStreak >= 2 ? `+${earned} · ${nextStreak}×` : `+${earned}`);
@@ -802,6 +864,7 @@ export const App: React.FC = () => {
     const titles: Record<AppView, string> = {
       home: weekOffset ? `Week ${getIsoWeekForOffset(weekOffset)}` : 'This week',
       library: selectedCollection === 'All' ? 'Library' : selectedCollection,
+      calendar: 'Calendar',
       cook: bySlug[activeSlug]?.title ?? 'Recipe',
       grocery: 'Groceries',
       kitchen: 'Kitchen',
@@ -824,6 +887,7 @@ export const App: React.FC = () => {
         onSelectCollection={setSelectedCollection}
         totalCount={allRecipes.length}
         groceryRemaining={groceryRemaining}
+        currentStreak={streakStats.currentStreak}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed(c => !c)}
         soundOn={soundOn}
@@ -932,6 +996,7 @@ export const App: React.FC = () => {
                 onGoToCart={() => setView('grocery')}
                 substitutions={substitutions}
                 onOpenSubstitutions={ing => setSubTarget(ing)}
+                onMarkCooked={() => logCookedDish(toDateKey(new Date()), activeRecipe)}
                 onReset={() => {
                   updateProgress(activeRecipe, p => ({ ...p, done: [], shop: [], streak: 0, pts: 0, prevUnlocked: false }));
                   setTimers(prev => prev.filter(t => t.slug !== activeRecipe.slug));
@@ -941,6 +1006,19 @@ export const App: React.FC = () => {
                   const idx = allRecipes.findIndex(x => x.slug === activeRecipe.slug);
                   openRecipe(allRecipes[(idx + 1) % allRecipes.length].slug);
                 }}
+              />
+            )}
+
+            {view === 'calendar' && (
+              <CalendarView
+                key="calendar"
+                cookedLog={cookedLog}
+                recipes={allRecipes}
+                bySlug={bySlug}
+                weekPlans={weekPlans}
+                onLogCooked={(dateKey, r) => logCookedDish(dateKey, r)}
+                onRemoveCooked={removeCookedDish}
+                onOpenRecipe={openRecipe}
               />
             )}
 

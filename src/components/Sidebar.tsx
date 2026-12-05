@@ -4,6 +4,7 @@ import {
   BookOpen,
   CalendarDays,
   Flame,
+  Home,
   PanelLeftClose,
   PanelLeftOpen,
   Refrigerator,
@@ -29,6 +30,7 @@ interface SidebarProps {
   onSelectCollection: (col: string) => void;
   totalCount: number;
   groceryRemaining: number;
+  currentStreak?: number;
   collapsed: boolean;
   onToggleCollapse: () => void;
   soundOn: boolean;
@@ -50,6 +52,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectCollection,
   totalCount,
   groceryRemaining,
+  currentStreak = 0,
   collapsed,
   onToggleCollapse,
   soundOn,
@@ -74,15 +77,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ];
 
   const primaryItems: Array<{ id: AppView; label: string; icon: React.ReactNode; count?: number }> = [
-    { id: 'home', label: 'Home', icon: <CalendarDays className="h-[17px] w-[17px] shrink-0" /> },
+    { id: 'home', label: 'Home', icon: <Home className="h-[17px] w-[17px] shrink-0" /> },
     { id: 'library', label: 'Library', icon: <BookOpen className="h-[17px] w-[17px] shrink-0" />, count: totalCount },
+    { id: 'calendar', label: 'Calendar', icon: <CalendarDays className="h-[17px] w-[17px] shrink-0" />, count: currentStreak || undefined },
     { id: 'cook', label: 'Cook', icon: <Flame className="h-[17px] w-[17px] shrink-0" /> },
     { id: 'grocery', label: 'Grocery', icon: <ShoppingBasket className="h-[17px] w-[17px] shrink-0" />, count: groceryRemaining || undefined },
     { id: 'kitchen', label: 'Kitchen', icon: <Refrigerator className="h-[17px] w-[17px] shrink-0" /> },
     { id: 'plan', label: 'Plan', icon: <SlidersHorizontal className="h-[17px] w-[17px] shrink-0" /> },
   ];
 
-  const mobileTabs = primaryItems.filter(p => p.id !== 'cook');
+  const mobileTabs = primaryItems.filter(p => p.id !== 'cook' && p.id !== 'plan');
 
   return (
     <>

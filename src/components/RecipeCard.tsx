@@ -42,6 +42,7 @@ interface RecipeCardProps {
   onGoToCart?: () => void;
   substitutions?: Record<string, string>;
   onOpenSubstitutions?: (ingredient: string) => void;
+  onMarkCooked?: () => void;
   onNextRecipe: () => void;
 }
 
@@ -56,6 +57,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
   onGoToCart,
   substitutions,
   onOpenSubstitutions,
+  onMarkCooked,
   onModeChange,
   onServingsChange,
   onTapCell,
@@ -1379,6 +1381,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
                 onClick={() => {
                   setCookedBanner(true);
                   setCheckedSteps(new Set(steps.map((_, i) => i)));
+                  onMarkCooked?.();
                 }}
                 className="flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border-0 py-4 text-[16px] font-bold tracking-[-0.01em] transition-transform active:scale-[0.985]"
                 style={{

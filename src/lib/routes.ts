@@ -173,6 +173,11 @@ export function parseRoute(pathname: string, search = ''): { route: Route; notFo
     case 'shopping':
     case 'list':
       return { route: { ...base, view: 'grocery' }, notFound: false };
+    case 'calendar':
+    case 'streak':
+    case 'streaks':
+    case 'log':
+      return { route: { ...base, view: 'calendar' }, notFound: false };
     case 'kitchen':
     case 'pantry':
       return { route: { ...base, view: 'kitchen' }, notFound: false };
@@ -210,6 +215,9 @@ export function buildPath(r: Partial<Route>): string {
       path = route.slug
         ? `/recipe/${encodeURIComponent(route.slug)}${route.mode === 'shop' ? '/shop' : ''}`
         : '/library';
+      break;
+    case 'calendar':
+      path = '/calendar';
       break;
     case 'grocery':
       path = '/grocery';
