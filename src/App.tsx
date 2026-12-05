@@ -871,6 +871,7 @@ export const App: React.FC = () => {
                 }}
                 onUpdateNotes={notes => setWeekPlans(prev => ({ ...prev, [weekOffset]: { ...currentPlan, notes } }))}
                 onGoGrocery={() => setView('grocery')}
+                inKitchen={inKitchen}
               />
             )}
 
