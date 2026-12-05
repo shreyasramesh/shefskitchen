@@ -130,9 +130,14 @@ export const App: React.FC = () => {
     const saved = PERSISTED_STATE?.substitutions;
     return saved && typeof saved === 'object' ? saved : {};
   });
-  /** One-time per-recipe substitutions: recipeSlug -> { canonicalIngredientKey -> replacement } */
-  const [recipeSubstitutions, setRecipeSubstitutions] = useState<Record<string, Record<string, string>>>(() => {
-    const saved = PERSISTED_STATE?.recipeSubstitutions;
+  /** One-time per-recipe substitutions (cleared on card reset or cook completion) */
+  const [recipeOneTimeSubs, setRecipeOneTimeSubs] = useState<Record<string, Record<string, string>>>(() => {
+    const saved = PERSISTED_STATE?.recipeOneTimeSubs ?? PERSISTED_STATE?.recipeSubstitutions;
+    return saved && typeof saved === 'object' ? saved : {};
+  });
+  /** Permanent per-recipe substitutions ("Always" for a specific recipe) */
+  const [recipeAlwaysSubs, setRecipeAlwaysSubs] = useState<Record<string, Record<string, string>>>(() => {
+    const saved = PERSISTED_STATE?.recipeAlwaysSubs;
     return saved && typeof saved === 'object' ? saved : {};
   });
   const [cookedLog, setCookedLog] = useState<CookedLog>(() => {
@@ -182,7 +187,9 @@ export const App: React.FC = () => {
         if (Array.isArray(raw.checkedGroceryIds)) setCheckedGroceryIds(raw.checkedGroceryIds);
         if (raw.groceryStoreOverrides && typeof raw.groceryStoreOverrides === 'object') setGroceryStoreOverrides(raw.groceryStoreOverrides);
         if (raw.substitutions && typeof raw.substitutions === 'object') setSubstitutions(raw.substitutions);
-        if (raw.recipeSubstitutions && typeof raw.recipeSubstitutions === 'object') setRecipeSubstitutions(raw.recipeSubstitutions);
+        if (raw.recipeOneTimeSubs && typeof raw.recipeOneTimeSubs === 'object') setRecipeOneTimeSubs(raw.recipeOneTimeSubs);
+        else if (raw.recipeSubstitutions && typeof raw.recipeSubstitutions === 'object') setRecipeOneTimeSubs(raw.recipeSubstitutions);
+        if (raw.recipeAlwaysSubs && typeof raw.recipeAlwaysSubs === 'object') setRecipeAlwaysSubs(raw.recipeAlwaysSubs);
         if (raw.cookedLog && typeof raw.cookedLog === 'object') setCookedLog(raw.cookedLog);
         if (Array.isArray(raw.customRecipes)) setCustomRecipes(raw.customRecipes);
       }
@@ -213,7 +220,8 @@ export const App: React.FC = () => {
           checkedGroceryIds,
           groceryStoreOverrides,
           substitutions,
-          recipeSubstitutions,
+          recipeOneTimeSubs,
+          recipeAlwaysSubs,
           cookedLog,
           customRecipes,
         })
@@ -221,7 +229,7 @@ export const App: React.FC = () => {
     } catch {
       // ignore
     }
-  }, [activeSlug, theme, progressMap, settings, weekPlans, cart, kitchenStock, kitchenExtras, manualGroceries, checkedGroceryIds, groceryStoreOverrides, substitutions, recipeSubstitutions, cookedLog, customRecipes]);
+  }, [activeSlug, theme, progressMap, settings, weekPlans, cart, kitchenStock, kitchenExtras, manualGroceries, checkedGroceryIds, groceryStoreOverrides, substitutions, recipeOneTimeSubs, recipeAlwaysSubs, cookedLog, customRecipes]);
 
   // Load all 134 Notion recipes
   useEffect(() => {
@@ -637,6 +645,13 @@ export const App: React.FC = () => {
         }
         return next;
       });
+      // Clear any one-time substitutions for this recipe now that the cook is done
+      setRecipeOneTimeSubs(prev => {
+        if (!prev[recipe.slug]) return prev;
+        const next = { ...prev };
+        delete next[recipe.slug];
+        return next;
+      });
     },
     [showToast]
   );
@@ -1032,7 +1047,11 @@ export const App: React.FC = () => {
                 inCart={cartSet.has(activeRecipe.slug)}
                 onToggleCart={() => toggleCart(activeRecipe.slug)}
                 onGoToCart={() => setView('grocery')}
-                substitutions={{ ...substitutions, ...(recipeSubstitutions[activeRecipe.slug] || {}) }}
+                substitutions={{
+                  ...substitutions,
+                  ...(recipeAlwaysSubs[activeRecipe.slug] || {}),
+                  ...(recipeOneTimeSubs[activeRecipe.slug] || {}),
+                }}
                 onOpenSubstitutions={ing =>
                   setSubTarget({ ingredient: ing, recipeSlug: activeRecipe.slug, recipeTitle: activeRecipe.title })
                 }
@@ -1040,7 +1059,7 @@ export const App: React.FC = () => {
                 onReset={() => {
                   updateProgress(activeRecipe, p => ({ ...p, done: [], shop: [], streak: 0, pts: 0, prevUnlocked: false }));
                   setTimers(prev => prev.filter(t => t.slug !== activeRecipe.slug));
-                  setRecipeSubstitutions(prev => {
+                  setRecipeOneTimeSubs(prev => {
                     if (!prev[activeRecipe.slug]) return prev;
                     const next = { ...prev };
                     delete next[activeRecipe.slug];
@@ -1111,7 +1130,13 @@ export const App: React.FC = () => {
                 }}
                 substitutions={{
                   ...substitutions,
-                  ...Object.assign({}, ...cart.map(slug => recipeSubstitutions[slug] || {})),
+                  ...Object.assign(
+                    {},
+                    ...cart.map(slug => ({
+                      ...(recipeAlwaysSubs[slug] || {}),
+                      ...(recipeOneTimeSubs[slug] || {}),
+                    }))
+                  ),
                 }}
                 onOpenSubstitutions={ing => setSubTarget({ ingredient: ing })}
               />
@@ -1170,15 +1195,22 @@ export const App: React.FC = () => {
         selectedReplacement={(() => {
           if (!subTarget) return null;
           const key = canonicalName(subTarget.ingredient) || subTarget.ingredient.toLowerCase().trim();
-          const oneTime = subTarget.recipeSlug ? recipeSubstitutions[subTarget.recipeSlug]?.[key] : undefined;
-          return oneTime ?? substitutions[key] ?? null;
+          const slug = subTarget.recipeSlug;
+          if (slug) {
+            return recipeOneTimeSubs[slug]?.[key] ?? recipeAlwaysSubs[slug]?.[key] ?? substitutions[key] ?? null;
+          }
+          return substitutions[key] ?? null;
         })()}
         activeScope={(() => {
           if (!subTarget) return null;
           const key = canonicalName(subTarget.ingredient) || subTarget.ingredient.toLowerCase().trim();
-          if (subTarget.recipeSlug && recipeSubstitutions[subTarget.recipeSlug]?.[key]) return 'one-time';
-          if (substitutions[key]) return 'always';
-          return null;
+          const slug = subTarget.recipeSlug;
+          if (slug) {
+            if (recipeOneTimeSubs[slug]?.[key]) return 'one-time';
+            if (recipeAlwaysSubs[slug]?.[key]) return 'always';
+            return null;
+          }
+          return substitutions[key] ? 'always' : null;
         })()}
         inKitchen={inKitchen}
         onSelect={(replacement, scope) => {
@@ -1186,19 +1218,26 @@ export const App: React.FC = () => {
           const key = canonicalName(subTarget.ingredient) || subTarget.ingredient.toLowerCase().trim();
           const slug = subTarget.recipeSlug;
 
+          const removeFromMap = (
+            setter: React.Dispatch<React.SetStateAction<Record<string, Record<string, string>>>>,
+            targetSlug: string
+          ) => {
+            setter(prev => {
+              if (!prev[targetSlug]?.[key]) return prev;
+              const copy = { ...prev[targetSlug] };
+              delete copy[key];
+              const next = { ...prev };
+              if (Object.keys(copy).length === 0) delete next[targetSlug];
+              else next[targetSlug] = copy;
+              return next;
+            });
+          };
+
           if (!replacement) {
             if (slug) {
-              setRecipeSubstitutions(prev => {
-                if (!prev[slug]?.[key]) return prev;
-                const copy = { ...prev[slug] };
-                delete copy[key];
-                const next = { ...prev };
-                if (Object.keys(copy).length === 0) delete next[slug];
-                else next[slug] = copy;
-                return next;
-              });
-            }
-            if (substitutions[key]) {
+              removeFromMap(setRecipeOneTimeSubs, slug);
+              removeFromMap(setRecipeAlwaysSubs, slug);
+            } else if (substitutions[key]) {
               setSubstitutions(prev => {
                 const next = { ...prev };
                 delete next[key];
@@ -1209,25 +1248,25 @@ export const App: React.FC = () => {
             return;
           }
 
-          if (scope === 'one-time' && slug) {
-            setRecipeSubstitutions(prev => ({
-              ...prev,
-              [slug]: { ...(prev[slug] || {}), [key]: replacement },
-            }));
-            showToast(`Replaced with ${replacement} (one time)`);
+          if (slug) {
+            if (scope === 'one-time') {
+              setRecipeOneTimeSubs(prev => ({
+                ...prev,
+                [slug]: { ...(prev[slug] || {}), [key]: replacement },
+              }));
+              removeFromMap(setRecipeAlwaysSubs, slug);
+              showToast(`Replaced with ${replacement} (one time for this recipe)`);
+            } else {
+              setRecipeAlwaysSubs(prev => ({
+                ...prev,
+                [slug]: { ...(prev[slug] || {}), [key]: replacement },
+              }));
+              removeFromMap(setRecipeOneTimeSubs, slug);
+              showToast(`Always use ${replacement} for this recipe`);
+            }
           } else {
             setSubstitutions(prev => ({ ...prev, [key]: replacement }));
-            if (slug && recipeSubstitutions[slug]?.[key]) {
-              setRecipeSubstitutions(prev => {
-                const copy = { ...prev[slug] };
-                delete copy[key];
-                const next = { ...prev };
-                if (Object.keys(copy).length === 0) delete next[slug];
-                else next[slug] = copy;
-                return next;
-              });
-            }
-            showToast(`Always replace with ${replacement}`);
+            showToast(`Replaced with ${replacement}`);
           }
         }}
         onClose={() => setSubTarget(null)}

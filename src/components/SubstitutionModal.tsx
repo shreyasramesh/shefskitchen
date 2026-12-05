@@ -119,8 +119,8 @@ export const SubstitutionModal: React.FC<SubstitutionModalProps> = ({
             >
               {(
                 [
-                  { id: 'one-time' as const, label: 'One time', sub: 'This recipe only', Icon: Clock },
-                  { id: 'always' as const, label: 'Always', sub: 'All recipes', Icon: Repeat },
+                  { id: 'one-time' as const, label: 'One time', sub: 'Just this cook', Icon: Clock },
+                  { id: 'always' as const, label: 'Always', sub: 'Always for this recipe', Icon: Repeat },
                 ] as const
               ).map(({ id, label, sub, Icon }) => {
                 const active = scope === id;
@@ -264,9 +264,11 @@ export const SubstitutionModal: React.FC<SubstitutionModalProps> = ({
             </button>
           ) : (
             <span className="text-[12px]" style={{ color: 'var(--ink-3)' }}>
-              {effectiveScope === 'one-time'
-                ? 'Applies only to this recipe'
-                : 'Applies to all recipes & groceries'}
+              {showScopePicker
+                ? effectiveScope === 'one-time'
+                  ? 'Just for this cook — clears when you finish or reset'
+                  : 'Saved permanently for this recipe'
+                : 'Pick a replacement to apply it to your groceries & Kitchen'}
             </span>
           )}
           <button
