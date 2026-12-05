@@ -40,6 +40,38 @@ SUBJECTS = {
     'chickpeas': 'a small clustered pile of plump golden-beige chickpeas, cute glossy 3D food icon style',
     'okra': 'two fresh bright green okra (bhindi) pods angled slightly side by side, cute glossy 3D food icon style',
     'curry-leaves': 'one fresh glossy dark green sprig of Indian curry leaves on a thin stem, cute vibrant 3D icon style',
+    'cinnamon': 'two warm brown rolled cinnamon sticks resting neatly crossed, cute glossy 3D food icon style',
+    'cardamom': 'three plump fresh pale-green cardamom pods clustered together, cute glossy 3D food icon style',
+    'clove': 'a small neat cluster of five aromatic dark brown whole cloves, glossy 3D food icon style',
+    'bay-leaf': 'two smooth glossy olive-green bay leaves overlapping slightly, cute 3D food icon style',
+    'star-anise': 'one sculptural warm reddish-brown eight-pointed star anise spice pod, glossy 3D food icon style',
+    'saffron': 'a tiny white porcelain pinch dish holding vibrant crimson-red saffron threads, glossy 3D icon style',
+    'mustard-seeds': 'a tiny wooden scoop filled with glossy dark brown-black mustard seeds, 3D food icon style',
+    'chilli-powder': 'a tiny white ceramic pinch bowl mounded with vibrant bright crimson Kashmiri red chilli powder, glossy 3D icon style',
+    'coriander-powder': 'a tiny white ceramic pinch bowl mounded with warm golden-tan ground coriander powder, glossy 3D icon style',
+    'hing': 'a cute tiny round yellow-label spice jar filled with pale golden asafoetida (hing) powder, glossy 3D icon style',
+    'vinegar': 'a sleek miniature clear glass bottle of rich ruby-amber vinegar with a cork stopper, glossy 3D icon style',
+    'sriracha': 'a cute miniature glossy bright red sriracha hot sauce squeeze bottle with a green nozzle cap, 3D icon style',
+    'mayo': 'a cute miniature glass jar of creamy white mayonnaise with a clean white lid, glossy 3D icon style',
+    'ketchup': 'a cute miniature glossy bright red tomato ketchup bottle with a classic cap, 3D icon style',
+    'miso': 'a tiny round wooden bowl filled with rich dark amber Japanese miso paste, glossy 3D icon style',
+    'cilantro': 'a fresh lush bright-green leafy bunch of cilantro coriander tied gently at the stems, glossy 3D icon style',
+    'mint': 'a fresh glossy vibrant-green sprig of garden mint leaves, cute 3D food icon style',
+    'basil': 'three glossy deep-green cupped sweet Italian basil leaves on a short stem, cute 3D food icon style',
+    'cabbage': 'one crisp round glossy pale-green cabbage head with layered outer leaves, cute 3D food icon style',
+    'broccoli': 'one lush cute bright-green broccoli crown floret, glossy 3D food icon style',
+    'pumpkin': 'a cute plump glossy orange pumpkin with a little curved green stem, 3D food icon style',
+    'radish': 'a crisp glossy ruby-pink radish with a white tip and tiny fresh green leafy top, 3D food icon style',
+    'pomegranate': 'a half-cut glossy ruby-red pomegranate showing sparkling jewel-like red seeds, cute 3D icon style',
+    'spring-onion': 'two crisp fresh green-and-white spring onions (scallions) angled neatly together, glossy 3D icon style',
+    'flour': 'a cute miniature rolled-top kraft paper bag of fine white flour with a tiny wooden scoop, glossy 3D icon style',
+    'milk': 'a cute miniature clear glass milk bottle filled with fresh white milk and a light blue cap, glossy 3D icon style',
+    'coconut-milk': 'a small ceramic bowl filled with silky white coconut milk beside a small fresh coconut wedge, glossy 3D icon style',
+    'jaggery': 'two warm golden-brown rustic cubes of Indian jaggery (gur), cute glossy 3D food icon style',
+    'cashew': 'three plump curved creamy-golden whole cashew nuts clustered neatly, glossy 3D food icon style',
+    'peanut': 'two roasted peanuts, one in a textured golden shell and one shelled, cute glossy 3D food icon style',
+    'almond': 'three glossy warm-brown whole almonds clustered neatly together, cute 3D food icon style',
+    'salmon': 'two neatly folded vibrant coral-pink smoked salmon slices with a tiny green dill sprig, glossy 3D icon style',
 }
 
 
@@ -144,7 +176,7 @@ def main():
 
     ok = 0
     failed = []
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=6) as pool:
         futs = {pool.submit(worker, n): n for n in names}
         for fut in as_completed(futs):
             n = futs[fut]
