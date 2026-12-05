@@ -228,7 +228,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
       {/* Month Calendar Grid */}
       <section
-        className="overflow-hidden rounded-[24px] border"
+        className="rounded-[24px] border"
         style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}
       >
         {/* Month Header */}
@@ -285,8 +285,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         </div>
 
         {/* Day Cells */}
-        <div className="grid grid-cols-7 gap-px" style={{ background: 'var(--hairline)' }}>
-          {calendarDays.map(cell => {
+        <div className="grid grid-cols-7 gap-px rounded-b-[24px]" style={{ background: 'var(--hairline)' }}>
+          {calendarDays.map((cell, cellIdx) => {
             const entries = cookedLog[cell.key] || [];
             const isCooked = entries.length > 0;
             const primaryEntry = entries[0];
@@ -297,130 +297,182 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             const isToday = cell.key === todayKey;
             const isSelected = cell.key === selectedDate;
             const inStreak = stats.currentStreakDates.has(cell.key);
+            const colIdx = cellIdx % 7;
+            const rowIdx = Math.floor(cellIdx / 7);
+            const isBottomLeft = cellIdx === calendarDays.length - 7;
+            const isBottomRight = cellIdx === calendarDays.length - 1;
 
             return (
-              <button
-                key={cell.key}
-                type="button"
-                onClick={() => {
-                  setSelectedDate(cell.key);
-                  setPickerOpen(false);
-                }}
-                className="group relative flex min-h-[88px] cursor-pointer flex-col justify-between overflow-hidden border-0 p-1.5 text-left transition-colors sm:min-h-[126px] sm:p-2"
-                style={{
-                  background: cell.inMonth ? 'var(--surface)' : 'var(--surface-muted)',
-                  boxShadow: isSelected ? 'inset 0 0 0 2.5px var(--accent)' : 'none',
-                  opacity: cell.inMonth ? 1 : 0.48,
-                }}
-              >
-                {/* Dish Photo Background for both Cooked AND Planned days */}
-                {displayRecipe && (
-                  <div className="pointer-events-none absolute inset-0 overflow-hidden">
-                    <div className={isCooked ? 'h-full w-full' : 'h-full w-full opacity-90'}>
-                      <DishImage recipe={displayRecipe} />
+              <div key={cell.key} className="group relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedDate(cell.key);
+                    setPickerOpen(false);
+                    if (displayRecipe) {
+                      onOpenRecipe(displayRecipe.slug);
+                    }
+                  }}
+                  className={`relative flex min-h-[78px] w-full cursor-pointer flex-col justify-between overflow-hidden border-0 p-1.5 text-left transition-colors sm:min-h-[112px] sm:p-2 ${
+                    isBottomLeft ? 'rounded-bl-[23px]' : ''
+                  } ${isBottomRight ? 'rounded-br-[23px]' : ''}`}
+                  style={{
+                    background: isSelected
+                      ? 'color-mix(in srgb, var(--accent-soft) 55%, var(--surface))'
+                      : cell.inMonth
+                        ? 'var(--surface)'
+                        : 'var(--surface-muted)',
+                    boxShadow: isSelected ? 'inset 0 0 0 2px var(--accent)' : 'none',
+                    opacity: cell.inMonth ? 1 : 0.45,
+                  }}
+                >
+                  {/* Dish Photo Background ONLY when cooked */}
+                  {isCooked && cookedRecipe && (
+                    <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                      <DishImage recipe={cookedRecipe} />
+                      <div
+                        className="absolute inset-0"
+                        style={{
+                          background:
+                            'linear-gradient(180deg, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.18) 45%, rgba(0,0,0,0.72) 100%)',
+                        }}
+                      />
                     </div>
-                    <div
-                      className="absolute inset-0"
+                  )}
+
+                  {/* Overlapping Bold Marker X when cooked */}
+                  {isCooked && (
+                    <svg
+                      viewBox="0 0 100 100"
+                      aria-label="Cooked"
+                      className="pointer-events-none absolute inset-0 z-[2] h-full w-full p-2 sm:p-3"
+                    >
+                      <motion.path
+                        d="M 18 18 L 82 82"
+                        fill="none"
+                        stroke="rgba(255,255,255,0.85)"
+                        strokeWidth="12"
+                        strokeLinecap="round"
+                        initial={false}
+                        animate={{ pathLength: 1 }}
+                      />
+                      <motion.path
+                        d="M 82 18 L 18 82"
+                        fill="none"
+                        stroke="rgba(255,255,255,0.85)"
+                        strokeWidth="12"
+                        strokeLinecap="round"
+                        initial={false}
+                        animate={{ pathLength: 1 }}
+                      />
+                      <motion.path
+                        d="M 18 18 L 82 82"
+                        fill="none"
+                        stroke={inStreak ? '#FF385C' : '#16A34A'}
+                        strokeWidth="7.5"
+                        strokeLinecap="round"
+                        initial={false}
+                        animate={{ pathLength: 1 }}
+                      />
+                      <motion.path
+                        d="M 82 18 L 18 82"
+                        fill="none"
+                        stroke={inStreak ? '#FF385C' : '#16A34A'}
+                        strokeWidth="7.5"
+                        strokeLinecap="round"
+                        initial={false}
+                        animate={{ pathLength: 1 }}
+                      />
+                    </svg>
+                  )}
+
+                  {/* Top row: Day Number + Multi-dish count */}
+                  <div className="relative z-[3] flex items-center justify-between gap-1">
+                    <span
+                      className="font-mono-num inline-flex h-6 min-w-[24px] items-center justify-center rounded-full px-1 text-[11.5px] font-bold sm:text-[12px]"
                       style={{
-                        background: isCooked
-                          ? 'linear-gradient(180deg, rgba(0,0,0,0.24) 0%, rgba(0,0,0,0.16) 40%, rgba(0,0,0,0.78) 100%)'
-                          : 'linear-gradient(180deg, rgba(0,0,0,0.16) 0%, rgba(0,0,0,0.10) 42%, rgba(0,0,0,0.72) 100%)',
+                        background: isToday
+                          ? 'var(--accent)'
+                          : isCooked
+                            ? 'rgba(0,0,0,0.52)'
+                            : 'transparent',
+                        color: isToday || isCooked ? '#FFFFFF' : 'var(--ink-2)',
                       }}
-                    />
+                    >
+                      {cell.date.getDate()}
+                    </span>
+                    {entries.length > 1 && (
+                      <span
+                        className="rounded-full px-1.5 py-px text-[10px] font-bold"
+                        style={{ background: 'rgba(0,0,0,0.62)', color: '#FFFFFF' }}
+                      >
+                        +{entries.length - 1}
+                      </span>
+                    )}
                   </div>
-                )}
 
-                {/* Overlapping Bold Marker X when cooked */}
-                {isCooked && (
-                  <svg
-                    viewBox="0 0 100 100"
-                    aria-label="Cooked"
-                    className="pointer-events-none absolute inset-0 z-[2] h-full w-full p-2 sm:p-3.5"
-                  >
-                    <motion.path
-                      d="M 18 18 L 82 82"
-                      fill="none"
-                      stroke="rgba(255,255,255,0.88)"
-                      strokeWidth="12"
-                      strokeLinecap="round"
-                      initial={false}
-                      animate={{ pathLength: 1 }}
-                    />
-                    <motion.path
-                      d="M 82 18 L 18 82"
-                      fill="none"
-                      stroke="rgba(255,255,255,0.88)"
-                      strokeWidth="12"
-                      strokeLinecap="round"
-                      initial={false}
-                      animate={{ pathLength: 1 }}
-                    />
-                    <motion.path
-                      d="M 18 18 L 82 82"
-                      fill="none"
-                      stroke={inStreak ? '#FF385C' : '#16A34A'}
-                      strokeWidth="7.5"
-                      strokeLinecap="round"
-                      initial={false}
-                      animate={{ pathLength: 1 }}
-                    />
-                    <motion.path
-                      d="M 82 18 L 18 82"
-                      fill="none"
-                      stroke={inStreak ? '#FF385C' : '#16A34A'}
-                      strokeWidth="7.5"
-                      strokeLinecap="round"
-                      initial={false}
-                      animate={{ pathLength: 1 }}
-                    />
-                  </svg>
-                )}
+                  {/* Bottom label: Dish made (or clean planned pill) */}
+                  {isCooked && primaryEntry ? (
+                    <div className="relative z-[3] mt-auto line-clamp-2 text-[10px] leading-[1.15] font-bold text-white drop-shadow-xs sm:text-[11.5px]">
+                      {primaryEntry.title}
+                    </div>
+                  ) : plannedRecipe ? (
+                    <div
+                      className="relative z-[1] mt-auto line-clamp-2 rounded-md px-1.5 py-0.5 text-[9.5px] leading-[1.15] font-medium sm:text-[11px]"
+                      style={{ background: 'var(--surface-muted)', color: 'var(--ink-3)' }}
+                    >
+                      {plannedRecipe.title}
+                    </div>
+                  ) : null}
+                </button>
 
-                {/* Top row: Day Number + Cook Time / Multi-dish badge */}
-                <div className="relative z-[3] flex items-center justify-between gap-1">
-                  <span
-                    className="font-mono-num inline-flex h-6 min-w-[24px] items-center justify-center rounded-full px-1 text-[11.5px] font-bold sm:text-[12px]"
+                {/* Hover Preview Card (desktop hover: dish image + basic info) */}
+                {displayRecipe && enriched && (
+                  <div
+                    className={`pointer-events-none absolute z-30 hidden w-[228px] overflow-hidden rounded-2xl border opacity-0 shadow-xl transition-all duration-150 group-hover:opacity-100 sm:block ${
+                      rowIdx === 0 ? 'top-full mt-2' : 'bottom-full mb-2'
+                    } ${
+                      colIdx === 0
+                        ? 'left-0'
+                        : colIdx === 6
+                          ? 'right-0'
+                          : 'left-1/2 -translate-x-1/2'
+                    }`}
                     style={{
-                      background: isToday
-                        ? 'var(--accent)'
-                        : displayRecipe
-                          ? 'rgba(0,0,0,0.52)'
-                          : 'transparent',
-                      color: isToday || displayRecipe ? '#FFFFFF' : 'var(--ink-2)',
+                      background: 'var(--surface)',
+                      borderColor: 'var(--hairline-strong)',
                     }}
                   >
-                    {cell.date.getDate()}
-                  </span>
-                  {entries.length > 1 ? (
-                    <span
-                      className="rounded-full px-1.5 py-px text-[10px] font-bold"
-                      style={{ background: 'rgba(0,0,0,0.65)', color: '#FFFFFF' }}
-                    >
-                      +{entries.length - 1}
-                    </span>
-                  ) : enriched ? (
-                    <span
-                      className="font-mono-num hidden rounded-full px-1.5 py-px text-[10px] font-semibold sm:inline-flex"
-                      style={{ background: 'rgba(0,0,0,0.48)', color: 'rgba(255,255,255,0.92)' }}
-                    >
-                      {enriched.timeMinutes}m
-                    </span>
-                  ) : null}
-                </div>
-
-                {/* Bottom label: Dish title + collection/status */}
-                {displayRecipe && (
-                  <div className="relative z-[3] mt-auto space-y-0.5">
-                    <div className="line-clamp-2 text-[10px] leading-[1.15] font-bold text-white drop-shadow-xs sm:text-[12px]">
-                      {primaryEntry?.title || displayRecipe.title}
+                    <div className="relative h-[120px] w-full overflow-hidden">
+                      <DishImage recipe={displayRecipe} />
+                      <span
+                        className="absolute top-2 right-2 rounded-full px-2 py-0.5 text-[10.5px] font-bold"
+                        style={{
+                          background: isCooked ? 'var(--herb-solid)' : 'rgba(0,0,0,0.62)',
+                          color: '#FFFFFF',
+                        }}
+                      >
+                        {isCooked ? 'Cooked ✓' : 'Planned'}
+                      </span>
                     </div>
-                    <div className="hidden truncate text-[10px] font-medium text-white/80 sm:block">
-                      {displayRecipe.collections[0] || 'Meal'}
-                      {isCooked ? ' · Cooked' : ' · Planned'}
+                    <div className="space-y-1 p-3">
+                      <div className="line-clamp-2 text-[14px] leading-snug font-bold" style={{ color: 'var(--ink)' }}>
+                        {primaryEntry?.title || displayRecipe.title}
+                      </div>
+                      <div className="flex items-center gap-1.5 text-[12px]" style={{ color: 'var(--ink-2)' }}>
+                        <span className="truncate">{displayRecipe.collections[0] || 'Meal'}</span>
+                        <span>·</span>
+                        <span className="font-mono-num shrink-0">{enriched.timeMinutes}m</span>
+                        <span>·</span>
+                        <span className="font-mono-num shrink-0">${enriched.costPerServing.toFixed(2)}</span>
+                      </div>
+                      <div className="text-[11px] font-medium" style={{ color: 'var(--ink-3)' }}>
+                        Click to open recipe →
+                      </div>
                     </div>
                   </div>
                 )}
-              </button>
+              </div>
             );
           })}
         </div>
