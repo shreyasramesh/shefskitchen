@@ -216,13 +216,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
             return (
               <div
                 key={`${item.day}-${r.slug}`}
-                className="flex items-center gap-4 py-5 first:pt-1"
+                role="link"
+                tabIndex={0}
+                onClick={() => onOpenRecipe(r.slug)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onOpenRecipe(r.slug);
+                  }
+                }}
+                className="group -mx-2 flex cursor-pointer items-center gap-4 rounded-2xl px-2 py-5 transition-colors first:pt-2 hover:bg-black/[0.025]"
               >
                 {/* Square Rounded-2xl Dish Photo */}
-                <button
-                  type="button"
-                  onClick={() => onOpenRecipe(r.slug)}
-                  className="relative h-[96px] w-[96px] shrink-0 cursor-pointer overflow-hidden rounded-[20px] border-0 p-0 shadow-sm transition-transform hover:scale-[1.03] sm:h-[112px] sm:w-[112px]"
+                <div
+                  className="relative h-[96px] w-[96px] shrink-0 overflow-hidden rounded-[20px] shadow-sm transition-transform group-hover:scale-[1.03] sm:h-[112px] sm:w-[112px]"
                   style={{ background: 'var(--surface-muted)' }}
                 >
                   <DishImage recipe={r} />
@@ -234,7 +241,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       <Check className="h-7 w-7 text-white" strokeWidth={2.8} />
                     </span>
                   )}
-                </button>
+                </div>
 
                 {/* Details Column */}
                 <div className="min-w-0 flex-1 space-y-1.5">
@@ -245,17 +252,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   </div>
 
                   {/* Bold Dish Title */}
-                  <button
-                    type="button"
-                    onClick={() => onOpenRecipe(r.slug)}
-                    className="m-0 block cursor-pointer border-0 bg-transparent p-0 text-left text-[18px] leading-[1.2] font-extrabold tracking-[-0.02em] hover:underline sm:text-[20px]"
+                  <div
+                    className="m-0 block text-left text-[18px] leading-[1.2] font-extrabold tracking-[-0.02em] group-hover:underline sm:text-[20px]"
                     style={{
                       color: isCooked ? 'var(--ink-3)' : 'var(--ink)',
                       textDecoration: isCooked ? 'line-through' : 'none',
                     }}
                   >
                     {r.title}
-                  </button>
+                  </div>
 
                   {/* Bottom Row: Price/Time/Cuisine + Action Pills */}
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -272,11 +277,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div
+                      className="flex flex-wrap items-center gap-2"
+                      onClick={e => e.stopPropagation()}
+                    >
                       {onToggleCart && (
                         <button
                           type="button"
-                          onClick={() => onToggleCart(r.slug)}
+                          onClick={e => {
+                            e.stopPropagation();
+                            onToggleCart(r.slug);
+                          }}
                           aria-pressed={inCart}
                           className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-bold shadow-xs transition-transform active:scale-95"
                           style={{
@@ -292,7 +303,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
                       <button
                         type="button"
-                        onClick={() => setSwapDay(item.day)}
+                        onClick={e => {
+                          e.stopPropagation();
+                          setSwapDay(item.day);
+                        }}
                         className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-bold shadow-xs transition-transform active:scale-95"
                         style={{
                           background: 'var(--surface-raised)',
@@ -306,7 +320,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
                       <button
                         type="button"
-                        onClick={() => onSetSlotStatus(item.day, 'dinner', isCooked ? 'planned' : 'cooked')}
+                        onClick={e => {
+                          e.stopPropagation();
+                          onSetSlotStatus(item.day, 'dinner', isCooked ? 'planned' : 'cooked');
+                        }}
                         aria-pressed={isCooked}
                         className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 text-[13px] font-bold shadow-xs transition-transform active:scale-95"
                         style={{
