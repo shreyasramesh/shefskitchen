@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Shef\'s Kitchen</string>
+    <string name="title_activity_main">Shef\'s Kitchen</string>
+    <string name="package_name">app.shefskitchen.android</string>
+    <string name="custom_url_scheme">app.shefskitchen.android</string>
+</resources>

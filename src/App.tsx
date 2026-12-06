@@ -4,6 +4,14 @@ import type { ActiveTimer, AppView, CardMode, CookedLog, Recipe, RecipeProgress,
 import { CRAFT_COCKTAILS } from './data/cocktails';
 import { installTapFeedback, sound } from './lib/audio';
 import {
+  cancelTimerNotification,
+  installAndroidBackHandler,
+  scheduleTimerNotification,
+  setScreenWakeLock,
+  syncPlanReminders,
+  syncStatusBarTheme,
+} from './lib/native';
+import {
   getBlockingDownstreamLabel,
   getPriorCells,
   isCellLocked,
@@ -200,7 +208,13 @@ export const App: React.FC = () => {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     document.getElementById('themeColorMeta')?.setAttribute('content', THEME_COLORS[theme]);
+    syncStatusBarTheme(theme);
   }, [theme]);
+
+  // Keep Android reminders synced with Plan settings (cooking days + office-lunch packing)
+  useEffect(() => {
+    void syncPlanReminders(settings.cookingDays, settings.officeDays);
+  }, [settings.cookingDays, settings.officeDays]);
 
   useEffect(() => {
     try {
@@ -523,6 +537,41 @@ export const App: React.FC = () => {
     return () => window.clearInterval(id);
   }, [hasRunningTimer, showToast]);
 
+  // Keep screen awake while in Cook Mode or while a timer is running
+  useEffect(() => {
+    void setScreenWakeLock(view === 'cook' || hasRunningTimer);
+    return () => {
+      void setScreenWakeLock(false);
+    };
+  }, [view, hasRunningTimer]);
+
+  // Android hardware / gesture Back button: close modals -> exit cook -> return Home -> exit app
+  useEffect(() => {
+    return installAndroidBackHandler(() => {
+      if (subTarget) {
+        setSubTarget(null);
+        return true;
+      }
+      if (cmdOpen) {
+        setCmdOpen(false);
+        return true;
+      }
+      if (videoModalOpen) {
+        setVideoModalOpen(false);
+        return true;
+      }
+      if (view === 'cook') {
+        setView(returnView);
+        return true;
+      }
+      if (view !== 'home') {
+        setView('home');
+        return true;
+      }
+      return false;
+    });
+  }, [subTarget, cmdOpen, videoModalOpen, view, returnView]);
+
   const countsByCollection = useMemo(() => {
     const counts: Record<string, number> = {};
     allRecipes.forEach(r => {
@@ -816,16 +865,23 @@ export const App: React.FC = () => {
         return;
       }
       const totalSec = (c.timer || 5) * 60;
+      const timerKey = `${r.slug}:${ci}`;
       setTimers(prev => {
         const idx = prev.findIndex(t => t.slug === r.slug && t.cellIndex === ci);
         if (idx === -1) {
           sound.timerStart();
           showToast(`Timer started: ${c.timer || 5} min for "${c.label}"`);
+          void scheduleTimerNotification(timerKey, r.title, c.label, totalSec);
           return [...prev, { slug: r.slug, cellIndex: ci, recipeTitle: r.title, stepLabel: c.label, totalSec, remainingSec: totalSec, running: true, finished: false }];
         }
         const willRun = !prev[idx].running;
-        if (willRun) sound.timerStart();
-        else sound.undo();
+        if (willRun) {
+          sound.timerStart();
+          void scheduleTimerNotification(timerKey, r.title, c.label, prev[idx].remainingSec);
+        } else {
+          sound.undo();
+          void cancelTimerNotification(timerKey);
+        }
         return prev.map((t, i) => (i === idx ? { ...t, running: willRun } : t));
       });
     },
@@ -1353,25 +1409,38 @@ export const App: React.FC = () => {
       <TimerDock
         timers={timers}
         onToggle={(slug, ci) =>
-          setTimers(prev => prev.map(t => (t.slug === slug && t.cellIndex === ci ? { ...t, running: !t.running } : t)))
+          setTimers(prev =>
+            prev.map(t => {
+              if (t.slug !== slug || t.cellIndex !== ci) return t;
+              const willRun = !t.running;
+              if (willRun) void scheduleTimerNotification(`${slug}:${ci}`, t.recipeTitle, t.stepLabel, t.remainingSec);
+              else void cancelTimerNotification(`${slug}:${ci}`);
+              return { ...t, running: willRun };
+            })
+          )
         }
         onAddMinute={(slug, ci) =>
           setTimers(prev =>
-            prev.map(t =>
-              t.slug === slug && t.cellIndex === ci
-                ? { ...t, totalSec: t.totalSec + 60, remainingSec: t.remainingSec + 60, finished: false, running: true }
-                : t
-            )
+            prev.map(t => {
+              if (t.slug !== slug || t.cellIndex !== ci) return t;
+              const nextSec = t.remainingSec + 60;
+              void scheduleTimerNotification(`${slug}:${ci}`, t.recipeTitle, t.stepLabel, nextSec);
+              return { ...t, totalSec: t.totalSec + 60, remainingSec: nextSec, finished: false, running: true };
+            })
           )
         }
         onDone={(slug, ci, e) => {
+          void cancelTimerNotification(`${slug}:${ci}`);
           setTimers(prev => prev.filter(t => !(t.slug === slug && t.cellIndex === ci)));
           const r = bySlug[slug];
           if (r && !getProgress(r).done.includes(ci)) {
             handleTapCell(r, ci, e.clientX, e.clientY);
           }
         }}
-        onDismiss={(slug, ci) => setTimers(prev => prev.filter(t => !(t.slug === slug && t.cellIndex === ci)))}
+        onDismiss={(slug, ci) => {
+          void cancelTimerNotification(`${slug}:${ci}`);
+          setTimers(prev => prev.filter(t => !(t.slug === slug && t.cellIndex === ci)));
+        }}
       />
 
       <AnimatePresence>

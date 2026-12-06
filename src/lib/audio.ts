@@ -1,3 +1,5 @@
+import { nativeHaptic, type HapticKind } from './native';
+
 /**
  * Warm Acoustic Culinary Foley & Tactile Confirmation Engine (Web Audio API).
  *
@@ -38,14 +40,23 @@ class CulinaryAudioEngine {
     }
   }
 
-  /** Vibration (Android Chrome & most Chromium browsers; silently ignored elsewhere, e.g. iOS) */
-  haptic(pattern: number | number[]) {
+  /** Crisp native Android haptics via Capacitor (falls back to navigator.vibrate on mobile web) */
+  haptic(pattern: number | number[], kind?: HapticKind) {
     if (!this.enabled) return;
-    try {
-      navigator.vibrate?.(pattern);
-    } catch {
-      /* not supported */
-    }
+    const inferred: HapticKind =
+      kind ??
+      (Array.isArray(pattern)
+        ? pattern[0] >= 100
+          ? 'warning'
+          : pattern.length >= 4
+            ? 'success'
+            : 'medium'
+        : pattern <= 10
+          ? 'light'
+          : pattern <= 20
+            ? 'medium'
+            : 'heavy');
+    nativeHaptic(inferred, pattern);
   }
 
   /** Classy micro-acoustic tactile detent (Apple/Leica-style damped wood-ceramic tick, zero tonal beep) */
