@@ -290,6 +290,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     <span>·</span>
                     <span style={{ color: 'var(--ink-3)' }}>{recipe.collections[0] || 'Meal'}</span>
                   </div>
+                  {enriched.pairingLabel && (
+                    <div className="text-[12px] font-medium" style={{ color: 'var(--ink-2)' }}>
+                      {enriched.pairingLabel}
+                    </div>
+                  )}
                   {freezeHint && !isCooked && (
                     <div className="inline-flex items-center gap-1 text-[12px] font-semibold" style={{ color: '#C2592B' }}>
                       <Snowflake className="h-3 w-3 shrink-0" />

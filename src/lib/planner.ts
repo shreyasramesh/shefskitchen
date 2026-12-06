@@ -67,6 +67,10 @@ export interface RecipeEnrichment {
   costPerServing: number;
   timeMinutes: number;
   accompaniment: 'Chapatis' | 'Rice' | 'Chapatis or rice' | 'Complete meal' | 'Add-on' | 'Dessert' | 'Cocktail';
+  /** Human-readable pairing suggestion for curries, dals, and sabzis (e.g. "Pair with quinoa, rice, or chapatis") */
+  pairingLabel: string | null;
+  /** Meal weight classification: Lunch prefers 'heavy', Dinner prefers 'light' */
+  weight: 'light' | 'medium' | 'heavy';
   isWorkMeal: boolean;
   isMainCourse: boolean;
   difficulty: 'Easy' | 'Moderate' | 'Involved';
@@ -221,18 +225,33 @@ export function enrichRecipe(r: Recipe): RecipeEnrichment {
       : 2.15 + (hash % 160) / 100;
   const costPerServing = Math.round(baseCost * 100) / 100;
 
-  // Accompaniment per Section 10
+  // Accompaniment & curry/sabzi pairing (quinoa, rice, or chapatis)
+  const lowerTitle = r.title.toLowerCase();
   let accompaniment: RecipeEnrichment['accompaniment'] = 'Complete meal';
+  let pairingLabel: string | null = null;
   if (cols.includes('cocktail')) accompaniment = 'Cocktail';
   else if (cols.includes('dessert')) accompaniment = 'Dessert';
-  else if (cols.includes('chutney') || /dip|fries|silken tofu|pakora|samosa|kaap|kebab|hummus|baba ganoush|miso|spring roll|guacamole/.test(r.title.toLowerCase())) {
+  else if (cols.includes('chutney') || /dip|fries|silken tofu|pakora|samosa|kaap|kebab|hummus|baba ganoush|miso|spring roll|guacamole/.test(lowerTitle)) {
     accompaniment = 'Add-on';
-  } else if (cols.includes('paneer') || /baingan|dal makhani|aloo gobi|bhindi|malai kofta|palak|kaddu/.test(r.title.toLowerCase())) {
+  } else if (cols.includes('paneer') || /\b(baingan|dal makhani|aloo gobi|bhindi|malai kofta|palak|kaddu|sabzi|masala|tikka|ghee roast|afghani)\b/.test(lowerTitle)) {
     accompaniment = 'Chapatis';
-  } else if (/curry|stew|gojju|sambar|rasam|rajma|tom kha/.test(r.title.toLowerCase())) {
+    pairingLabel = 'Pair with chapatis, quinoa, or rice';
+  } else if (/\b(curry|stew|gojju|sambar|rasam|rajma|tom kha|chole|dal tadka|dal|kadhi|korma)\b/.test(lowerTitle)) {
     accompaniment = 'Rice';
-  } else if (/chole|dal tadka|mushroom masala/.test(r.title.toLowerCase())) {
-    accompaniment = 'Chapatis or rice';
+    pairingLabel = 'Pair with rice, quinoa, or chapatis';
+  }
+
+  // Meal weight: Lunch prefers heavier/heartier dishes; Dinner prefers lighter dishes
+  const HEAVY_RE =
+    /\b(biryani|pulao|paneer|dal makhani|chole|rajma|malai kofta|paratha|risotto|pasta bake|lasagna|parmigiana|burrito bowl|pad thai|curry|gnocchi|tortellini|quesadilla|spanakopita|pesto pasta|protein pasta|roasted tomato pasta|fried rice|mapo tofu)\b/i;
+  const LIGHT_RE =
+    /\b(soup|salad|khichdi|rasam|dosa|idli|cheela|wrap|sandwich|frittata|shakshuka|omelette|toast|bagel|soba|tacos?|upma|poha|pongal|stew|sabzi|bhindi|aloo gobi|baingan|kaddu|bowl)\b/i;
+
+  let weight: RecipeEnrichment['weight'] = 'medium';
+  if (LIGHT_RE.test(lowerTitle) && !/\b(burrito bowl|pasta bake|paneer butter|dal makhani)\b/i.test(lowerTitle)) {
+    weight = 'light';
+  } else if (HEAVY_RE.test(lowerTitle) || cols.includes('paneer') || timeMinutes >= 45) {
+    weight = 'heavy';
   }
 
   const isWorkMeal = cols.includes('work meals');
@@ -266,6 +285,8 @@ export function enrichRecipe(r: Recipe): RecipeEnrichment {
     costPerServing,
     timeMinutes,
     accompaniment,
+    pairingLabel,
+    weight,
     isWorkMeal,
     isMainCourse,
     difficulty,
@@ -333,6 +354,9 @@ export function generateWeekPlan(
 
   const workPool = mainPool.filter(r => enrichRecipe(r).isWorkMeal);
   const homePool = mainPool.filter(r => !enrichRecipe(r).isWorkMeal);
+  // Lunch = generally heavier/heartier meals; Dinner = generally lighter meals
+  const heavyLunchPool = mainPool.filter(r => enrichRecipe(r).weight !== 'light');
+  const lightDinnerPool = homePool.filter(r => enrichRecipe(r).weight !== 'heavy');
   const morningPool = recipes.filter(r => isMorningMeal(r) && ratings[r.slug] !== 'down');
 
   const sortPool = (pool: Recipe[]) => {
@@ -351,13 +375,14 @@ export function generateWeekPlan(
   };
 
   const workQueue = sortPool(workPool.length ? workPool : mainPool);
-  const homeQueue = sortPool(homePool.length ? homePool : mainPool);
+  const lunchQueue = sortPool(heavyLunchPool.length ? heavyLunchPool : mainPool);
+  const dinnerQueue = sortPool(lightDinnerPool.length ? lightDinnerPool : homePool.length ? homePool : mainPool);
   const morningQueue = sortPool(morningPool.length ? morningPool : mainPool);
   const used = new Set<string>();
   const usedMorning = new Set<string>();
 
-  const pickNext = (queue: Recipe[]): string | null => {
-    const found = queue.find(r => !used.has(r.slug)) || queue[0];
+  const pickNext = (queue: Recipe[], fallback: Recipe[] = mainPool): string | null => {
+    const found = queue.find(r => !used.has(r.slug)) || fallback.find(r => !used.has(r.slug)) || queue[0];
     if (found) used.add(found.slug);
     return found ? found.slug : null;
   };
@@ -387,7 +412,7 @@ export function generateWeekPlan(
     };
   });
 
-  // Pass 1: Office Days rule (Section 11) — evening before an office day is a mild-aroma Work Meal,
+  // Pass 1: Office Days rule — evening before an office day is a mild-aroma Work Meal,
   // and the office day's lunch is the second portion (cook once, eat twice!)
   DAYS.forEach((day, idx) => {
     if (settings.officeDays.includes(day)) {
@@ -407,21 +432,21 @@ export function generateWeekPlan(
     }
   });
 
-  // Pass 2: Fill mornings, remaining cooking dinners & home lunches
+  // Pass 2: Fill mornings, heavier lunches, and lighter dinners
   days.forEach(d => {
     if (!d.slots.morning?.locked && !d.slots.morning?.recipeSlug && !d.slots.morning?.freeText) {
       d.slots.morning = { type: 'morning', recipeSlug: pickMorning(), status: 'planned' };
     }
+    if (!d.slots.lunch.locked && !d.slots.lunch.recipeSlug && d.slots.lunch.status === 'planned') {
+      d.slots.lunch = { type: 'lunch', recipeSlug: pickNext(lunchQueue, mainPool), status: 'planned' };
+    }
     const isCooking = settings.cookingDays.includes(d.day);
     if (!d.slots.dinner.locked && !d.slots.dinner.recipeSlug) {
       if (isCooking) {
-        d.slots.dinner = { type: 'dinner', recipeSlug: pickNext(homeQueue), status: 'planned' };
+        d.slots.dinner = { type: 'dinner', recipeSlug: pickNext(dinnerQueue, mainPool), status: 'planned' };
       } else {
-        d.slots.dinner = { type: 'dinner', recipeSlug: null, freeText: 'Eating out / flexible', status: 'eat-out' };
+        d.slots.dinner = { type: 'dinner', recipeSlug: null, freeText: 'Buy from outside', status: 'eat-out' };
       }
-    }
-    if (!d.slots.lunch.locked && !d.slots.lunch.recipeSlug && d.slots.lunch.status === 'planned') {
-      d.slots.lunch = { type: 'lunch', recipeSlug: pickNext(homeQueue), status: 'planned' };
     }
   });
 
@@ -430,6 +455,110 @@ export function generateWeekPlan(
     days,
     notes: existing?.notes ?? '',
   };
+}
+
+/**
+ * Smart "Surprise Me" picker: inspects every dish in the current week plan and selects a
+ * complementary candidate (no duplicates, balances cuisine across the day & week, respects
+ * heavier lunches vs lighter dinners, and avoids hero-ingredient fatigue like 3× paneer).
+ */
+export function pickComplementaryDish(
+  plan: WeekPlan,
+  day: DayKey,
+  slotType: MealSlotType,
+  allRecipes: Recipe[],
+  bySlug: Record<string, Recipe>,
+  maxTimeMinutes: number | null
+): Recipe | null {
+  const inWeekSlugs = new Set<string>();
+  const weekCuisineCounts = new Map<string, number>();
+  const weekBaseCounts = new Map<string, number>();
+  const sameDayCuisines = new Set<string>();
+  const sameDayBases = new Set<string>();
+
+  const heroBase = (r: Recipe): string | null => {
+    const t = r.title.toLowerCase();
+    if (/paneer/.test(t)) return 'paneer';
+    if (/pasta|gnocchi|tortellini|risotto/.test(t)) return 'pasta';
+    if (/dosa|idli|pongal|upma/.test(t)) return 'south-batter';
+    if (/dal|rajma|chole|lentil/.test(t)) return 'legume';
+    if (/noodle|fried rice|pad thai|soba|tofu|momo|gyoza/.test(t)) return 'asian';
+    if (/taco|burrito|quesadilla/.test(t)) return 'mexican';
+    if (/soup/.test(t)) return 'soup';
+    if (/salad/.test(t)) return 'salad';
+    return null;
+  };
+
+  for (const d of plan.days) {
+    for (const sk of ['morning', 'lunch', 'dinner'] as const) {
+      const slug = d.slots[sk]?.recipeSlug;
+      if (!slug) continue;
+      inWeekSlugs.add(slug);
+      const r = bySlug[slug];
+      if (!r) continue;
+      if (d.day === day && sk === slotType) continue; // exclude the slot being replaced
+      const col = r.collections[0] || '';
+      const base = heroBase(r);
+      if (col) weekCuisineCounts.set(col, (weekCuisineCounts.get(col) || 0) + 1);
+      if (base) weekBaseCounts.set(base, (weekBaseCounts.get(base) || 0) + 1);
+      if (d.day === day) {
+        if (col) sameDayCuisines.add(col);
+        if (base) sameDayBases.add(base);
+      }
+    }
+  }
+
+  const currentSlug = plan.days.find(d => d.day === day)?.slots[slotType]?.recipeSlug;
+  const eligible = allRecipes.filter(r => {
+    if (r.slug === currentSlug) return false;
+    if (slotType === 'morning') return isMorningMeal(r);
+    if (!isMainCourseMeal(r)) return false;
+    if (maxTimeMinutes && enrichRecipe(r).timeMinutes > maxTimeMinutes) return false;
+    return true;
+  });
+
+  const pool = eligible.length ? eligible : allRecipes.filter(r => r.slug !== currentSlug);
+  if (!pool.length) return null;
+
+  const scored = pool.map(r => {
+    const e = enrichRecipe(r);
+    const col = r.collections[0] || '';
+    const base = heroBase(r);
+    let score = 0;
+
+    // Strongly prefer dishes not already in this week
+    if (inWeekSlugs.has(r.slug)) score -= 50;
+
+    // Weight fit: heavier for lunch, lighter for dinner
+    if (slotType === 'lunch') {
+      if (e.weight === 'heavy') score += 14;
+      else if (e.weight === 'medium') score += 6;
+      else score -= 6;
+    } else if (slotType === 'dinner') {
+      if (e.weight === 'light') score += 14;
+      else if (e.weight === 'medium') score += 6;
+      else score -= 8;
+    }
+
+    // Same-day complementarity (avoid repeating cuisine or base on the same day)
+    if (col && sameDayCuisines.has(col)) score -= 18;
+    if (base && sameDayBases.has(base)) score -= 16;
+
+    // Week-wide cuisine & base variety (reward underrepresented styles)
+    const colCount = col ? weekCuisineCounts.get(col) || 0 : 0;
+    const baseCount = base ? weekBaseCounts.get(base) || 0 : 0;
+    score -= colCount * 4;
+    score -= baseCount * 5;
+    if (colCount === 0) score += 8;
+
+    // Small random tiebreaker so repeated clicks explore fresh complementary picks
+    score += Math.random() * 4;
+    return { r, score };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+  const topK = scored.slice(0, Math.min(5, scored.length));
+  return topK[Math.floor(Math.random() * topK.length)].r;
 }
 
 export function buildWeeklyGroceries(

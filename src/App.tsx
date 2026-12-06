@@ -13,7 +13,7 @@ import {
   sanitizeDoneIndices,
 } from './lib/flowchart';
 import { parseBaseServings } from './lib/scaling';
-import { DayKey, DAYS, DEFAULT_PLAN_SETTINGS, enrichRecipe, generateWeekPlan, isMainCourseMeal, isMorningMeal, MealSlotType, PlanSettings, SlotStatus, WeekPlan } from './lib/planner';
+import { DayKey, DAYS, DEFAULT_PLAN_SETTINGS, enrichRecipe, generateWeekPlan, isMainCourseMeal, MealSlotType, pickComplementaryDish, PlanSettings, SlotStatus, WeekPlan } from './lib/planner';
 import { computeStreakStats, dateKeyForWeekDay, toDateKey } from './lib/streaks';
 import { buildCartGroceries, buildCatalog, canonicalName, DEFAULT_STOCKED, STORE_BY_ID, type Aisle, type GroceryStore } from './lib/ingredients';
 import { buildPath, currentUrl, findCollectionBySlug, getIsoWeekForOffset, parseRoute, slugify } from './lib/routes';
@@ -609,25 +609,7 @@ export const App: React.FC = () => {
       if (targetSlug) {
         pick = bySlug[targetSlug];
       } else {
-        const inWeek = new Set<string>();
-        cur.days.forEach(d => {
-          if (d.slots.morning?.recipeSlug) inWeek.add(d.slots.morning.recipeSlug);
-          if (d.slots.lunch.recipeSlug) inWeek.add(d.slots.lunch.recipeSlug);
-          if (d.slots.dinner.recipeSlug) inWeek.add(d.slots.dinner.recipeSlug);
-        });
-        const currentSlotSlug = cur.days.find(d => d.day === day)?.slots[slotType]?.recipeSlug;
-        const eligible = allRecipes.filter(r => {
-          if (ratings[r.slug] === 'down') return false;
-          if (slotType === 'morning') return isMorningMeal(r);
-          if (!isMainCourseMeal(r)) return false;
-          if (settings.maxTimeMinutes && enrichRecipe(r).timeMinutes > settings.maxTimeMinutes) return false;
-          return true;
-        });
-        const fresh = eligible.filter(r => !inWeek.has(r.slug));
-        const different = eligible.filter(r => r.slug !== currentSlotSlug);
-        const fallbackPool = slotType === 'morning' ? allRecipes.filter(isMorningMeal) : allRecipes.filter(isMainCourseMeal);
-        const pool = fresh.length ? fresh : different.length ? different : eligible.length ? eligible : fallbackPool;
-        pick = pool[Math.floor(Math.random() * pool.length)];
+        pick = pickComplementaryDish(cur, day, slotType, allRecipes, bySlug, settings.maxTimeMinutes) ?? undefined;
       }
       if (!pick) return;
       setWeekPlans(prev => {
