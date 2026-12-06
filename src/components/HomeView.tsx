@@ -3,25 +3,26 @@ import { motion } from 'motion/react';
 import {
   RefreshCw,
   Check,
+  Clock,
   Shuffle,
   ShoppingBasket,
+  Snowflake,
 } from 'lucide-react';
 import type { Recipe } from '../types/recipe';
 import type { DayKey, MealSlot, MealSlotType, PlanSettings, SlotStatus, WeekPlan } from '../lib/planner';
-import { getWeekDateLabel } from '../lib/planner';
+import { enrichRecipe, getWeekDateLabel } from '../lib/planner';
+import { getRecipeFreezeHint } from '../lib/ingredients';
+import { DishImage } from './DishImage';
 import { AirbnbCategoryBar } from './AirbnbIcons3D';
 import { Button, PageHeader } from './ui';
 import { AirbnbRecipeCard, AirbnbRecipeShelf } from './AirbnbRecipeShelf';
 import { SwapDishModal } from './SwapDishModal';
 
-/** Replicated hand-drawn Morning (Sunrise) icon from the user's paper Meal Plan */
-const MorningIcon: React.FC<{ className?: string }> = ({ className = 'h-5 w-5' }) => (
-  <svg viewBox="0 0 26 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-label="Morning" className={`shrink-0 ${className}`}>
-    {/* Horizon line */}
+/** Morning (Sunrise) icon */
+const MorningIcon: React.FC<{ className?: string }> = ({ className = 'h-4 w-4' }) => (
+  <svg viewBox="0 0 26 20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-label="Morning" className={`shrink-0 ${className}`}>
     <path d="M2.5 16.5 H23.5" />
-    {/* Rising half-sun */}
     <path d="M7.5 16.5 A5.5 5.5 0 0 1 18.5 16.5" />
-    {/* 5 upward rays */}
     <path d="M13 4.2 V7.2" />
     <path d="M7.2 6.4 L9.1 8.8" />
     <path d="M18.8 6.4 L16.9 8.8" />
@@ -30,9 +31,9 @@ const MorningIcon: React.FC<{ className?: string }> = ({ className = 'h-5 w-5' }
   </svg>
 );
 
-/** Replicated hand-drawn Lunch (Full Sun) icon from the user's paper Meal Plan */
-const LunchIcon: React.FC<{ className?: string }> = ({ className = 'h-5 w-5' }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-label="Lunch" className={`shrink-0 ${className}`}>
+/** Lunch (Full Sun) icon */
+const LunchIcon: React.FC<{ className?: string }> = ({ className = 'h-4 w-4' }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-label="Lunch" className={`shrink-0 ${className}`}>
     <circle cx="12" cy="12" r="4.2" />
     <path d="M12 3.2 V5.6" />
     <path d="M12 18.4 V20.8" />
@@ -45,24 +46,22 @@ const LunchIcon: React.FC<{ className?: string }> = ({ className = 'h-5 w-5' }) 
   </svg>
 );
 
-/** Replicated hand-drawn Dinner (Crescent Moon) icon from the user's paper Meal Plan */
-const DinnerIcon: React.FC<{ className?: string }> = ({ className = 'h-5 w-5' }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-label="Dinner" className={`shrink-0 ${className}`}>
+/** Dinner (Crescent Moon) icon */
+const DinnerIcon: React.FC<{ className?: string }> = ({ className = 'h-4 w-4' }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-label="Dinner" className={`shrink-0 ${className}`}>
     <path d="M15.8 4.4 C11.4 5.1 8.4 9 9.1 13.5 C9.8 17.8 13.7 20.5 18 19.7 C15.1 18.7 13.3 15.8 13.5 12.5 C13.7 9.1 15.4 6.2 17.6 4.7 C17 4.4 16.4 4.3 15.8 4.4 Z" />
   </svg>
 );
 
 const FULL_DAY_NAME: Record<DayKey, string> = {
-  Mon: 'monday',
-  Tue: 'tuesday',
-  Wed: 'wednesday',
-  Thu: 'thursday',
-  Fri: 'friday',
-  Sat: 'saturday',
-  Sun: 'sunday',
+  Mon: 'Monday',
+  Tue: 'Tuesday',
+  Wed: 'Wednesday',
+  Thu: 'Thursday',
+  Fri: 'Friday',
+  Sat: 'Saturday',
+  Sun: 'Sunday',
 };
-
-const HIGHLIGHTED_DAYS = new Set<DayKey>(['Tue', 'Thu', 'Sat']);
 
 interface HomeViewProps {
   plan: WeekPlan;
@@ -116,25 +115,20 @@ function getShortWeekRange(offset: number): string {
   return `${fmt(mon)} – ${fmt(sun)}`;
 }
 
-function getWeekOfRange(offset: number): string {
-  const now = new Date();
-  const day = now.getDay();
-  const diffToMon = (day === 0 ? -6 : 1 - day) + offset * 7;
-  const mon = new Date(now);
-  mon.setDate(now.getDate() + diffToMon);
-  const sun = new Date(mon);
-  sun.setDate(mon.getDate() + 6);
-  const fmt = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  return `${fmt(mon)} – ${fmt(sun)}`;
-}
-
-function getDayNumber(offset: number, dayIdx: number): number {
+function getDayMeta(offset: number, dayIdx: number): { dayNum: number; monthShort: string; isToday: boolean } {
   const now = new Date();
   const day = now.getDay();
   const diffToMon = (day === 0 ? -6 : 1 - day) + offset * 7 + dayIdx;
   const d = new Date(now);
   d.setDate(now.getDate() + diffToMon);
-  return d.getDate();
+  return {
+    dayNum: d.getDate(),
+    monthShort: d.toLocaleDateString('en-US', { month: 'short' }),
+    isToday:
+      d.getFullYear() === now.getFullYear() &&
+      d.getMonth() === now.getMonth() &&
+      d.getDate() === now.getDate(),
+  };
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
@@ -146,7 +140,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onRebuildWeek,
   onSwapSlot,
   onSetSlotStatus,
-  onUpdateNotes,
   onOpenRecipe,
   onJumpToCollection,
   onGoGrocery,
@@ -202,11 +195,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
     { offset: 2, label: getShortWeekRange(2) },
   ];
 
-  const weekdayDays = plan.days.slice(0, 5); // Mon–Fri
-  const weekendDays = plan.days.slice(5, 7); // Sat–Sun
-
   const renderMealRow = (day: DayKey, slotType: MealSlotType, slot: MealSlot | undefined) => {
     const recipe = slot?.recipeSlug ? bySlug[slot.recipeSlug] : undefined;
+    const enriched = recipe ? enrichRecipe(recipe) : null;
+    const freezeHint = recipe ? getRecipeFreezeHint(recipe) : null;
     const isCooked = slot?.status === 'cooked';
     const inCart = recipe ? (cartSlugs?.has(recipe.slug) ?? false) : false;
     const label = recipe ? recipe.title : slot?.freeText || '';
@@ -216,31 +208,95 @@ export const HomeView: React.FC<HomeViewProps> = ({
     return (
       <div
         key={slotType}
-        className="group flex min-h-[38px] items-center gap-2.5 border-b-[1.5px] py-1.5"
-        style={{ borderColor: 'var(--notepad-rule)' }}
-      >
-        <span style={{ color: 'var(--ink)' }} title={slotType.charAt(0).toUpperCase() + slotType.slice(1)}>
-          <Icon className="h-[19px] w-[19px]" />
-        </span>
-
-        <button
-          type="button"
-          onClick={() => {
+        role="link"
+        tabIndex={0}
+        onClick={() => {
+          if (recipe) onOpenRecipe(recipe.slug);
+          else setSwapTarget({ day, slotType });
+        }}
+        onKeyDown={e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
             if (recipe) onOpenRecipe(recipe.slug);
             else setSwapTarget({ day, slotType });
-          }}
-          className="min-w-0 flex-1 cursor-pointer truncate border-0 bg-transparent p-0 text-left text-[14.5px] font-semibold transition-opacity hover:opacity-75 sm:text-[15px]"
-          style={{
-            color: !label ? 'var(--ink-3)' : isCooked ? 'var(--ink-3)' : 'var(--ink)',
-            textDecoration: isCooked ? 'line-through' : 'none',
-          }}
+          }
+        }}
+        className="group flex cursor-pointer items-center gap-3 px-4 py-3 transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
+        style={{ borderColor: 'var(--hairline)' }}
+      >
+        {/* Replicated Morning / Lunch / Dinner icon */}
+        <span
+          className="grid h-7 w-7 shrink-0 place-items-center rounded-full"
+          style={{ background: 'var(--surface-muted)', color: 'var(--ink-2)' }}
+          title={slotType.charAt(0).toUpperCase() + slotType.slice(1)}
         >
-          {label || `Add ${slotType}…`}
-        </button>
+          <Icon className="h-4 w-4" />
+        </span>
+
+        {/* Recipe Thumbnail */}
+        {recipe ? (
+          <div
+            className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl shadow-xs transition-transform group-hover:scale-[1.04]"
+            style={{ background: 'var(--surface-muted)' }}
+          >
+            <DishImage recipe={recipe} />
+            {isCooked && (
+              <span
+                className="absolute inset-0 grid place-items-center"
+                style={{ background: 'rgba(22, 121, 75, 0.58)' }}
+              >
+                <Check className="h-4 w-4 text-white" strokeWidth={2.8} />
+              </span>
+            )}
+          </div>
+        ) : (
+          <div
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-dashed text-[11px] font-semibold"
+            style={{ borderColor: 'var(--hairline-strong)', color: 'var(--ink-3)' }}
+          >
+            +
+          </div>
+        )}
+
+        {/* Meal Title & Compact Meta */}
+        <div className="min-w-0 flex-1">
+          <div
+            className="truncate text-[14.5px] leading-snug font-bold group-hover:underline"
+            style={{
+              color: !label ? 'var(--ink-3)' : isCooked ? 'var(--ink-3)' : 'var(--ink)',
+              textDecoration: isCooked ? 'line-through' : 'none',
+            }}
+          >
+            {label || `Add ${slotType}…`}
+          </div>
+          {recipe && enriched ? (
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px]" style={{ color: 'var(--ink-3)' }}>
+              <span className="inline-flex items-center gap-1">
+                <Clock className="h-3 w-3 shrink-0" />
+                {enriched.timeMinutes}m
+              </span>
+              <span>·</span>
+              <span className="truncate">{recipe.collections[0] || 'Meal'}</span>
+              {freezeHint && !isCooked && (
+                <>
+                  <span>·</span>
+                  <span className="inline-flex items-center gap-0.5 font-semibold" style={{ color: '#C2592B' }}>
+                    <Snowflake className="h-2.5 w-2.5 shrink-0" />
+                    {freezeHint}
+                  </span>
+                </>
+              )}
+            </div>
+          ) : (
+            <div className="mt-0.5 text-[12px]" style={{ color: 'var(--ink-3)' }}>
+              {slotType === 'morning' ? 'Morning' : slotType === 'lunch' ? 'Lunch' : 'Dinner'}
+            </div>
+          )}
+        </div>
 
         {/* Quiet inline row controls (Cart · Swap · Done) */}
         <div
-          className="flex shrink-0 items-center gap-1 opacity-85 transition-opacity sm:opacity-65 sm:group-hover:opacity-100"
+          className="flex shrink-0 items-center gap-1"
           onClick={e => e.stopPropagation()}
         >
           {recipe && onToggleCart && (
@@ -250,10 +306,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
               aria-label={inCart ? `Remove ${recipe.title} from cart` : `Add ${recipe.title} to cart`}
               aria-pressed={inCart}
               title={inCart ? 'In cart' : 'Add to cart'}
-              className="grid h-7 w-7 cursor-pointer place-items-center rounded-full border-0 transition-transform active:scale-90"
+              className="grid h-8 w-8 cursor-pointer place-items-center rounded-full border transition-transform active:scale-90"
               style={{
-                background: inCart ? 'var(--herb-solid)' : 'transparent',
-                color: inCart ? 'var(--on-herb)' : 'var(--ink-2)',
+                background: inCart ? 'var(--herb-soft)' : 'var(--surface-raised)',
+                borderColor: inCart ? 'var(--herb-border)' : 'var(--hairline-strong)',
+                color: inCart ? 'var(--herb-deep)' : 'var(--ink-2)',
               }}
             >
               <ShoppingBasket className="h-3.5 w-3.5" />
@@ -264,8 +321,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
             onClick={() => setSwapTarget({ day, slotType })}
             aria-label={`Swap ${day} ${slotType}`}
             title={`Swap ${slotType}`}
-            className="grid h-7 w-7 cursor-pointer place-items-center rounded-full border-0 bg-transparent transition-transform active:scale-90"
-            style={{ color: 'var(--ink-2)' }}
+            className="grid h-8 w-8 cursor-pointer place-items-center rounded-full border transition-transform active:scale-90"
+            style={{
+              background: 'var(--surface-raised)',
+              borderColor: 'var(--hairline-strong)',
+              color: 'var(--ink-2)',
+            }}
           >
             <RefreshCw className="h-3.5 w-3.5" />
           </button>
@@ -276,48 +337,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
               aria-label={isCooked ? `Mark ${day} ${slotType} not cooked` : `Mark ${day} ${slotType} cooked`}
               aria-pressed={isCooked}
               title={isCooked ? 'Cooked' : 'Mark done'}
-              className="grid h-7 w-7 cursor-pointer place-items-center rounded-full border-0 transition-transform active:scale-90"
+              className="grid h-8 w-8 cursor-pointer place-items-center rounded-full border transition-transform active:scale-90"
               style={{
-                background: isCooked ? 'var(--herb-solid)' : 'transparent',
+                background: isCooked ? 'var(--herb-solid)' : 'var(--surface-raised)',
+                borderColor: isCooked ? 'var(--herb-solid)' : 'var(--hairline-strong)',
                 color: isCooked ? 'var(--on-herb)' : 'var(--ink-2)',
               }}
             >
               <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
             </button>
           )}
-        </div>
-      </div>
-    );
-  };
-
-  const renderDayBlock = (d: WeekPlan['days'][number], dayIdx: number) => {
-    const highlighted = HIGHLIGHTED_DAYS.has(d.day);
-    const dayNum = getDayNumber(plan.weekOffset, dayIdx);
-
-    return (
-      <div
-        key={d.day}
-        className="rounded-2xl px-3.5 pt-2.5 pb-3 transition-colors sm:px-4"
-        style={{
-          background: highlighted ? 'var(--notepad-highlight)' : 'transparent',
-        }}
-      >
-        <div className="mb-1 flex items-baseline justify-center gap-2">
-          <h3
-            className="m-0 text-[15.5px] font-extrabold tracking-[-0.01em] lowercase sm:text-[16.5px]"
-            style={{ color: 'var(--ink)' }}
-          >
-            {FULL_DAY_NAME[d.day]}
-          </h3>
-          <span className="font-mono-num text-[11.5px] font-semibold" style={{ color: 'var(--ink-2)' }}>
-            {dayNum}
-          </span>
-        </div>
-
-        <div>
-          {renderMealRow(d.day, 'morning', d.slots.morning)}
-          {renderMealRow(d.day, 'lunch', d.slots.lunch)}
-          {renderMealRow(d.day, 'dinner', d.slots.dinner)}
         </div>
       </div>
     );
@@ -331,7 +360,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
       className="space-y-10 pb-24 md:pb-12"
     >
-      {/* === SECTION 1: HAND-DRAWN NOTEPAD MEAL PLAN (MORNING · LUNCH · DINNER) === */}
+      {/* === SECTION 1: WEEKLY MEAL PLAN (MORNING · LUNCH · DINNER) === */}
       <section className="space-y-5">
         <PageHeader
           title={plan.weekOffset === 0 ? 'This week' : plan.weekOffset === 1 ? 'Next week' : getWeekDateLabel(plan.weekOffset)}
@@ -374,83 +403,54 @@ export const HomeView: React.FC<HomeViewProps> = ({
           })}
         </div>
 
-        {/* Paper Notepad Meal Plan Sheet */}
-        <div
-          className="rounded-[24px] border-2 p-4 shadow-sm sm:p-6"
-          style={{
-            background: 'var(--notepad-bg)',
-            borderColor: 'var(--notepad-border)',
-          }}
-        >
-          {/* Notepad Top Header: MEAL PLAN (blue highlighter) + week of: _____ */}
-          <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-            <span
-              className="inline-block rounded-xl px-4 py-1.5 text-[24px] leading-none font-black tracking-[0.04em] uppercase sm:text-[28px]"
-              style={{
-                background: 'var(--notepad-title-pill)',
-                color: 'var(--ink)',
-              }}
-            >
-              MEAL PLAN
-            </span>
-
-            <div className="flex min-w-[200px] flex-1 items-baseline gap-2.5 sm:max-w-[340px]">
-              <span className="shrink-0 text-[14px] font-bold lowercase" style={{ color: 'var(--ink)' }}>
-                week of:
-              </span>
-              <span
-                className="font-mono-num flex-1 border-b-[1.5px] pb-0.5 text-[14px] font-semibold"
-                style={{ borderColor: 'var(--notepad-rule)', color: 'var(--ink)' }}
-              >
-                {getWeekOfRange(plan.weekOffset)}
-              </span>
-            </div>
-          </div>
-
-          {/* 2-Column Notepad Grid: Left = Mon–Fri, Right = Sat, Sun + Notes */}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-6">
-            {/* Left Column: Monday – Friday */}
-            <div className="space-y-2 lg:col-span-7">
-              {weekdayDays.map((d, idx) => renderDayBlock(d, idx))}
-            </div>
-
-            {/* Right Column: Saturday, Sunday + Notes Box */}
-            <div className="flex flex-col gap-3 lg:col-span-5">
-              <div className="space-y-2">
-                {weekendDays.map((d, idx) => renderDayBlock(d, idx + 5))}
-              </div>
-
-              {/* Framed Dotted Notes Box */}
-              <div
-                className="flex min-h-[210px] flex-1 flex-col rounded-[20px] border-2 p-4"
+        {/* 2-Column Clean Shef's Kitchen Day Cards (Mon–Sun, Morning · Lunch · Dinner) */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {plan.days.map((d, idx) => {
+            const { dayNum, monthShort, isToday } = getDayMeta(plan.weekOffset, idx);
+            return (
+              <section
+                key={d.day}
+                className="overflow-hidden rounded-2xl border"
                 style={{
-                  borderColor: 'var(--notepad-border)',
-                  backgroundImage: 'radial-gradient(var(--notepad-dot) 1.5px, transparent 1.5px)',
-                  backgroundSize: '20px 20px',
+                  background: 'var(--surface)',
+                  borderColor: isToday ? 'var(--ink)' : 'var(--hairline)',
                 }}
               >
-                <div className="mb-2.5 flex justify-center">
-                  <span
-                    className="rounded-full px-3.5 py-0.5 text-[13.5px] font-extrabold lowercase"
-                    style={{
-                      background: 'var(--notepad-notes-pill)',
-                      color: 'var(--ink)',
-                    }}
-                  >
-                    notes:
-                  </span>
+                {/* Day Header */}
+                <div
+                  className="flex items-center justify-between border-b px-4 py-2.5"
+                  style={{
+                    background: 'var(--surface-muted)',
+                    borderColor: 'var(--hairline)',
+                  }}
+                >
+                  <div className="flex items-center gap-2">
+                    <h3 className="m-0 text-[14px] font-extrabold tracking-[-0.01em]" style={{ color: 'var(--ink)' }}>
+                      {FULL_DAY_NAME[d.day]}
+                    </h3>
+                    <span className="font-mono-num text-[12px] font-semibold" style={{ color: 'var(--ink-3)' }}>
+                      {monthShort} {dayNum}
+                    </span>
+                  </div>
+                  {isToday && (
+                    <span
+                      className="rounded-full px-2 py-0.5 text-[10.5px] font-bold tracking-[0.04em] uppercase"
+                      style={{ background: 'var(--accent)', color: '#FFFFFF' }}
+                    >
+                      Today
+                    </span>
+                  )}
                 </div>
-                <textarea
-                  value={plan.notes || ''}
-                  onChange={e => onUpdateNotes(e.target.value)}
-                  placeholder="Prep reminders, leftovers, dessert ideas…"
-                  aria-label="Weekly meal plan notes"
-                  className="w-full flex-1 resize-none border-0 bg-transparent text-[14px] leading-relaxed outline-none"
-                  style={{ color: 'var(--ink)' }}
-                />
-              </div>
-            </div>
-          </div>
+
+                {/* 3 Delimited Meal Rows: Morning · Lunch · Dinner */}
+                <div className="divide-y" style={{ borderColor: 'var(--hairline)' }}>
+                  {renderMealRow(d.day, 'morning', d.slots.morning)}
+                  {renderMealRow(d.day, 'lunch', d.slots.lunch)}
+                  {renderMealRow(d.day, 'dinner', d.slots.dinner)}
+                </div>
+              </section>
+            );
+          })}
         </div>
       </section>
 
