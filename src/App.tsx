@@ -739,7 +739,7 @@ export const App: React.FC = () => {
               [slotType]: {
                 ...prevSlot,
                 status,
-                freeText: status === 'eat-out' ? 'Eating out' : prevSlot.freeText,
+                freeText: status === 'eat-out' ? (prevSlot.freeText || 'Buy from outside') : prevSlot.freeText,
               },
             },
           };

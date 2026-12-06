@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Clock, PencilLine, Search, Shuffle, X } from 'lucide-react';
+import { Check, Clock, PencilLine, Search, Shuffle, ShoppingBag, X } from 'lucide-react';
 import type { Recipe } from '../types/recipe';
 import { enrichRecipe, isMainCourseMeal, isMorningMeal, type MealSlotType } from '../lib/planner';
 import { DishImage } from './DishImage';
@@ -14,6 +14,7 @@ interface SwapDishModalProps {
   inWeekSlugs: Set<string>;
   onPickRecipe: (slug: string) => void;
   onPickCustomText?: (text: string) => void;
+  onBuyFromOutside?: (note?: string) => void;
   onSurpriseMe: () => void;
   onClose: () => void;
 }
@@ -28,6 +29,7 @@ export const SwapDishModal: React.FC<SwapDishModalProps> = ({
   inWeekSlugs,
   onPickRecipe,
   onPickCustomText,
+  onBuyFromOutside,
   onSurpriseMe,
   onClose,
 }) => {
@@ -142,21 +144,44 @@ export const SwapDishModal: React.FC<SwapDishModalProps> = ({
                   <span>{enrichRecipe(currentRecipe).timeMinutes}m</span>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={onSurpriseMe}
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-bold transition-transform active:scale-95"
-                style={{
-                  background: 'var(--ink)',
-                  borderColor: 'var(--ink)',
-                  color: 'var(--bg)',
-                }}
-              >
-                <Shuffle className="h-3.5 w-3.5" />
-                Surprise Me
-              </button>
             </div>
           )}
+
+          {/* Quick Actions: Surprise Me + Buy from outside */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onSurpriseMe}
+              className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-bold transition-transform active:scale-95"
+              style={{
+                background: 'var(--ink)',
+                borderColor: 'var(--ink)',
+                color: 'var(--bg)',
+              }}
+            >
+              <Shuffle className="h-3.5 w-3.5" />
+              Surprise Me
+            </button>
+            {onBuyFromOutside && (
+              <button
+                type="button"
+                onClick={() => {
+                  const trimmed = query.trim();
+                  onBuyFromOutside(trimmed ? `Buy from outside · ${trimmed}` : 'Buy from outside');
+                  onClose();
+                }}
+                className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-bold transition-transform active:scale-95"
+                style={{
+                  background: 'var(--surface)',
+                  borderColor: 'var(--hairline-strong)',
+                  color: 'var(--ink)',
+                }}
+              >
+                <ShoppingBag className="h-3.5 w-3.5" />
+                Buy from outside
+              </button>
+            )}
+          </div>
 
           {/* Search input */}
           <div

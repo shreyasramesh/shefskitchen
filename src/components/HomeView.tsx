@@ -5,6 +5,7 @@ import {
   Check,
   Clock,
   Shuffle,
+  ShoppingBag,
   ShoppingBasket,
   Snowflake,
   X,
@@ -201,6 +202,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     const enriched = recipe ? enrichRecipe(recipe) : null;
     const freezeHint = recipe ? getRecipeFreezeHint(recipe) : null;
     const isCooked = slot?.status === 'cooked';
+    const isBuyOutside = slot?.status === 'eat-out' || /^buy from outside/i.test(slot?.freeText || '');
     const inCart = recipe ? (cartSlugs?.has(recipe.slug) ?? false) : false;
     const label = recipe ? recipe.title : slot?.freeText || '';
     const slotLabel = slotType === 'morning' ? 'Morning' : slotType === 'lunch' ? 'Lunch' : 'Dinner';
@@ -239,6 +241,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <Check className="h-6 w-6 text-white" strokeWidth={2.8} />
                 </span>
               )}
+            </div>
+          ) : isBuyOutside ? (
+            <div
+              className="grid h-[76px] w-[76px] shrink-0 place-items-center rounded-[18px] border sm:h-[92px] sm:w-[92px]"
+              style={{
+                background: 'var(--surface-muted)',
+                borderColor: 'var(--hairline)',
+                color: '#C2592B',
+              }}
+            >
+              <ShoppingBag className="h-7 w-7" />
             </div>
           ) : (
             <div
@@ -284,6 +297,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     </div>
                   )}
                 </div>
+              ) : isBuyOutside ? (
+                <span className="text-[12.5px] font-medium" style={{ color: '#C2592B' }}>
+                  Takeout / Eating out · no groceries needed
+                </span>
               ) : (
                 <span className="text-[12.5px]" style={{ color: 'var(--ink-3)' }}>
                   Tap to choose a recipe or write a custom meal
@@ -532,6 +549,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
             }}
             onPickCustomText={text => {
               if (swapTarget) onSwapSlot(swapTarget.day, swapTarget.slotType, undefined, text);
+            }}
+            onBuyFromOutside={note => {
+              if (swapTarget) {
+                onSwapSlot(swapTarget.day, swapTarget.slotType, undefined, note || 'Buy from outside');
+                onSetSlotStatus(swapTarget.day, swapTarget.slotType, 'eat-out');
+              }
             }}
             onSurpriseMe={() => {
               if (swapTarget) onSwapSlot(swapTarget.day, swapTarget.slotType);
