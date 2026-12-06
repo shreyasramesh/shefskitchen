@@ -7,6 +7,7 @@ import {
   Shuffle,
   ShoppingBasket,
   Snowflake,
+  X,
 } from 'lucide-react';
 import type { Recipe } from '../types/recipe';
 import type { DayKey, MealSlot, MealSlotType, PlanSettings, SlotStatus, WeekPlan } from '../lib/planner';
@@ -331,21 +332,37 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <RefreshCw className="h-3.5 w-3.5" />
           </button>
           {label && (
-            <button
-              type="button"
-              onClick={() => onSetSlotStatus(day, slotType, isCooked ? 'planned' : 'cooked')}
-              aria-label={isCooked ? `Mark ${day} ${slotType} not cooked` : `Mark ${day} ${slotType} cooked`}
-              aria-pressed={isCooked}
-              title={isCooked ? 'Cooked' : 'Mark done'}
-              className="grid h-8 w-8 cursor-pointer place-items-center rounded-full border transition-transform active:scale-90"
-              style={{
-                background: isCooked ? 'var(--herb-solid)' : 'var(--surface-raised)',
-                borderColor: isCooked ? 'var(--herb-solid)' : 'var(--hairline-strong)',
-                color: isCooked ? 'var(--on-herb)' : 'var(--ink-2)',
-              }}
-            >
-              <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => onSetSlotStatus(day, slotType, isCooked ? 'planned' : 'cooked')}
+                aria-label={isCooked ? `Mark ${day} ${slotType} not cooked` : `Mark ${day} ${slotType} cooked`}
+                aria-pressed={isCooked}
+                title={isCooked ? 'Cooked' : 'Mark done'}
+                className="grid h-8 w-8 cursor-pointer place-items-center rounded-full border transition-transform active:scale-90"
+                style={{
+                  background: isCooked ? 'var(--herb-solid)' : 'var(--surface-raised)',
+                  borderColor: isCooked ? 'var(--herb-solid)' : 'var(--hairline-strong)',
+                  color: isCooked ? 'var(--on-herb)' : 'var(--ink-2)',
+                }}
+              >
+                <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
+              </button>
+              <button
+                type="button"
+                onClick={() => onSwapSlot(day, slotType, undefined, '')}
+                aria-label={`Remove ${day} ${slotType}`}
+                title="Remove meal"
+                className="grid h-8 w-8 cursor-pointer place-items-center rounded-full border transition-transform active:scale-90"
+                style={{
+                  background: 'var(--surface-raised)',
+                  borderColor: 'var(--hairline-strong)',
+                  color: 'var(--ink-3)',
+                }}
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -403,8 +420,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
           })}
         </div>
 
-        {/* 2-Column Clean Shef's Kitchen Day Cards (Mon–Sun, Morning · Lunch · Dinner) */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {/* Full-Width Vertical Day Cards (Mon → Sun, Morning · Lunch · Dinner) */}
+        <div className="space-y-4">
           {plan.days.map((d, idx) => {
             const { dayNum, monthShort, isToday } = getDayMeta(plan.weekOffset, idx);
             return (
