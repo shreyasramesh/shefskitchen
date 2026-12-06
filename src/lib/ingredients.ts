@@ -399,272 +399,308 @@ interface StorePackSpec {
   format: (units: number) => string;
 }
 
+/** Round to clean half-units (minimum ½) for fractional produce/packs like "½ medium" or "1 ½ medium". */
+function roundHalf(u: number): number {
+  if (u <= 0.6) return 0.5;
+  return Math.max(0.5, Math.round(u * 2) / 2);
+}
+
+function fmtCount(u: number, singular: string, plural?: string): string {
+  const n = roundHalf(u);
+  const numStr = formatScaledNum(n);
+  if (!plural || n <= 1) return `${numStr} ${singular}`;
+  return `${numStr} ${plural}`;
+}
+
+function fmtWholePack(u: number, singular: string, plural: string): string {
+  const n = Math.max(1, Math.ceil(u - 0.1));
+  return n === 1 ? `1 ${singular}` : `${n} ${plural}`;
+}
+
 const STORE_PACK_SPECS: StorePackSpec[] = [
-  // Whole countable produce (cups / g → whole pieces with size)
+  // ── Whole countable produce (allows clean halves like "½ medium", "1 ½ medium") ──
   {
-    re: /^bell pepper$/,
+    re: /\b(bell pepper|capsicum)\b/,
     cupsPerUnit: 1.0,
     gramsPerUnit: 150,
-    format: u => `${Math.max(1, Math.ceil(u))} medium`,
+    format: u => fmtCount(u, 'medium'),
   },
   {
-    re: /^carrot$/,
+    re: /\bcarrot\b/,
     cupsPerUnit: 0.65,
     gramsPerUnit: 65,
-    format: u => `${Math.max(1, Math.ceil(u))} medium`,
+    format: u => fmtCount(u, 'medium'),
   },
   {
-    re: /^onion$/,
+    re: /^(?!.*(powder|pickled|fried|spring)).*\b(onion|shallot)\b/,
     cupsPerUnit: 1.0,
     gramsPerUnit: 150,
-    format: u => `${Math.max(1, Math.ceil(u))} medium`,
-  },
-  {
-    re: /^tomato$/,
-    cupsPerUnit: 0.85,
-    gramsPerUnit: 125,
-    format: u => `${Math.max(1, Math.ceil(u))} medium`,
+    format: u => fmtCount(u, 'medium'),
   },
   {
     re: /^cherry tomato$/,
     cupsPerUnit: 2.0,
     gramsPerUnit: 280,
-    format: u => {
-      const n = Math.max(1, Math.ceil(u));
-      return n === 1 ? '1 pint' : `${n} pints`;
-    },
+    format: u => fmtWholePack(u, 'pint', 'pints'),
   },
   {
-    re: /^(potato|sweet potato)$/,
+    re: /\btomato\b(?!.*(paste|puree|passata|ketchup|sauce))/,
+    cupsPerUnit: 0.85,
+    gramsPerUnit: 125,
+    format: u => fmtCount(u, 'medium'),
+  },
+  {
+    re: /\b(potato|sweet potato)\b(?!.*(gnocchi|starch))/,
     cupsPerUnit: 1.0,
     gramsPerUnit: 180,
-    format: u => `${Math.max(1, Math.ceil(u))} medium`,
+    format: u => fmtCount(u, 'medium'),
   },
   {
-    re: /^cucumber$/,
+    re: /\bcucumber\b/,
     cupsPerUnit: 1.5,
     gramsPerUnit: 200,
-    format: u => `${Math.max(1, Math.ceil(u))} medium`,
+    format: u => fmtCount(u, 'medium'),
   },
   {
-    re: /^zucchini$/,
+    re: /\bzucchini\b/,
     cupsPerUnit: 1.25,
     gramsPerUnit: 200,
-    format: u => `${Math.max(1, Math.ceil(u))} medium`,
+    format: u => fmtCount(u, 'medium'),
   },
   {
-    re: /^avocado$/,
+    re: /\bavocado\b(?!.*oil)/,
     cupsPerUnit: 0.75,
     gramsPerUnit: 150,
-    format: u => `${Math.max(1, Math.ceil(u))} medium`,
+    format: u => fmtCount(u, 'medium'),
   },
   {
-    re: /^(eggplant|brinjal|baingan)$/,
+    re: /\b(eggplant|brinjal|baingan)\b/,
     cupsPerUnit: 3.0,
     gramsPerUnit: 450,
-    format: u => `${Math.max(1, Math.ceil(u))} medium`,
+    format: u => fmtCount(u, 'medium'),
   },
   {
-    re: /^mango$/,
+    re: /\b(pumpkin|ash gourd|bottle gourd)\b/,
+    cupsPerUnit: 4.0,
+    gramsPerUnit: 650,
+    format: u => fmtCount(u, 'small'),
+  },
+  {
+    re: /\b(mango|mango cube)\b(?!.*(pulp|puree|powder))/,
     cupsPerUnit: 1.0,
     gramsPerUnit: 200,
-    format: u => `${Math.max(1, Math.ceil(u))} medium`,
+    format: u => fmtCount(u, 'medium'),
   },
   {
-    re: /^broccoli$/,
+    re: /\b(apple|pear|banana|orange|radish)\b(?!.*(peel|twist|juice))/,
+    cupsPerUnit: 1.0,
+    gramsPerUnit: 150,
+    format: u => fmtCount(u, 'medium'),
+  },
+  {
+    re: /\b(lemon|lime)\b(?!.*(leaves|tamarind))/,
+    cupsPerUnit: 0.14, // ~2 tbsp juice per medium lemon/lime
+    gramsPerUnit: 65,
+    format: u => fmtCount(u, 'medium'),
+  },
+  {
+    re: /\bpomegranate\b(?!.*(juice|molasses|powder))/,
+    cupsPerUnit: 0.75,
+    gramsPerUnit: 175,
+    format: u => fmtCount(u, 'medium'),
+  },
+  {
+    re: /\bbroccoli\b/,
     cupsPerUnit: 2.5,
     gramsPerUnit: 300,
-    format: u => {
-      if (u <= 0.55) return '1 small crown';
-      const n = Math.max(1, Math.ceil(u));
-      return n === 1 ? '1 crown' : `${n} crowns`;
-    },
+    format: u => fmtCount(u, 'crown', 'crowns'),
   },
   {
-    re: /^cauliflower$/,
+    re: /\bcauliflower\b(?!.*gnocchi)/,
     cupsPerUnit: 4.0,
     gramsPerUnit: 550,
-    format: u => {
-      if (u <= 0.55) return '1 small head';
-      const n = Math.max(1, Math.ceil(u));
-      return n === 1 ? '1 head' : `${n} heads`;
-    },
+    format: u => fmtCount(u, 'head', 'heads'),
   },
   {
-    re: /^cabbage$/,
+    re: /\bcabbage\b/,
     cupsPerUnit: 5.0,
     gramsPerUnit: 600,
-    format: u => {
-      if (u <= 0.6) return '1 small head';
-      const n = Math.max(1, Math.ceil(u));
-      return n === 1 ? '1 head' : `${n} heads`;
-    },
+    format: u => fmtCount(u, 'head', 'heads'),
   },
   {
-    re: /^(spinach|palak|kale|arugula|lettuce|mixed greens|greens|methi leaves)$/,
+    re: /\b(romaine lettuce|lettuce|lettuce leaves)\b/,
+    cupsPerUnit: 4.0,
+    gramsPerUnit: 300,
+    format: u => fmtCount(u, 'head', 'heads'),
+  },
+  {
+    re: /\b(spinach|palak|kale|arugula|mixed greens|greens|methi leaves)\b/,
     cupsPerUnit: 5.0,
     gramsPerUnit: 142,
-    format: u => {
-      const n = Math.max(1, Math.ceil(u));
-      return n === 1 ? '1 bag (5 oz)' : `${n} bags (5 oz)`;
-    },
+    format: u => fmtWholePack(u, 'bag (5 oz)', 'bags (5 oz)'),
   },
   {
-    re: /^mushroom$/,
+    re: /\bmushroom\b/,
     cupsPerUnit: 2.5,
     gramsPerUnit: 227,
-    format: u => {
-      const n = Math.max(1, Math.ceil(u));
-      return n === 1 ? '1 pack (8 oz)' : `${n} packs (8 oz)`;
-    },
+    format: u => fmtWholePack(u, 'pack (8 oz)', 'packs (8 oz)'),
   },
   {
-    re: /^(corn|sweet corn|pea|peas|green peas|edamame)$/,
+    re: /\b(corn|sweet corn|peas?|green peas|edamame)\b(?!.*(flour|starch|tortilla|snow))/,
     cupsPerUnit: 2.5,
     gramsPerUnit: 340,
-    format: u => {
-      const n = Math.max(1, Math.ceil(u));
-      return n === 1 ? '1 bag (12 oz)' : `${n} bags (12 oz)`;
-    },
+    format: u => fmtWholePack(u, 'bag (12 oz)', 'bags (12 oz)'),
   },
   {
-    re: /^(green beans|french beans|snow peas|okra|bhindi|asparagus)$/,
+    re: /\b(green beans|french beans|snow peas|okra|bhindi|ladyfinger|asparagus|bean sprouts|green moong sprouts|sprouted moth beans)\b/,
     cupsPerUnit: 2.0,
     gramsPerUnit: 227,
     format: u => {
-      if (u <= 0.6) return '½ lb';
-      const lbs = Math.max(1, Math.ceil(u * 0.5));
-      return `${lbs} lb`;
+      const lbs = roundHalf(u * 0.5);
+      return `${formatScaledNum(lbs)} lb`;
     },
-  },
-  {
-    re: /^(lemon|lime)$/,
-    cupsPerUnit: 0.14, // ~2 tbsp juice per medium lemon/lime
-    gramsPerUnit: 65,
-    format: u => `${Math.max(1, Math.ceil(u))} medium`,
   },
   {
     re: /^garlic$/,
     cupsPerUnit: 0.5,
     gramsPerUnit: 50,
-    countPerUnit: 10, // ~10 cloves per head
+    countPerUnit: 10,
+    format: u => fmtCount(u, 'head', 'heads'),
+  },
+  {
+    re: /\b(ginger|galangal)\b(?!.*(paste|powder|syrup))/,
+    cupsPerUnit: 0.25,
+    gramsPerUnit: 45,
+    countPerUnit: 2,
     format: u => {
-      const n = Math.max(1, Math.ceil(u));
-      return n === 1 ? '1 head' : `${n} heads`;
+      if (u <= 1.2) return '1 small knob';
+      const n = Math.max(1, Math.ceil(u / 2));
+      return n === 1 ? '1 medium knob' : `${n} medium knobs`;
     },
   },
   {
-    re: /^ginger$/,
-    cupsPerUnit: 0.25,
-    gramsPerUnit: 45,
-    countPerUnit: 2, // ~2 inches per small knob
-    format: u => (u <= 1 ? '1 small knob' : '1 medium knob'),
-  },
-  {
-    re: /^(spring onion|scallion|celery)$/,
+    re: /\b(spring onion|scallion|celery)\b/,
     cupsPerUnit: 1.5,
     gramsPerUnit: 120,
     countPerUnit: 6,
-    format: u => {
-      const n = Math.max(1, Math.ceil(u));
-      return n === 1 ? '1 bunch' : `${n} bunches`;
-    },
+    format: u => fmtCount(u, 'bunch', 'bunches'),
   },
+  // ── Fresh herbs ──
   {
     re: /^(coriander leaves|mint leaves|basil|thai basil|parsley|dill)$/,
     cupsPerUnit: 1.5,
     gramsPerUnit: 45,
     countPerUnit: 12,
-    format: u => {
-      const n = Math.max(1, Math.ceil(u));
-      return n === 1 ? '1 bunch' : `${n} bunches`;
-    },
+    format: u => fmtCount(u, 'bunch', 'bunches'),
   },
   {
-    re: /^(curry leaves|thyme|rosemary|sage|chives)$/,
+    re: /\b(curry leaves|thyme|thyme leaves|rosemary|sage|sage leaves|chives?|kaffir lime leaves|lemongrass)\b(?!.*dried)/,
     cupsPerUnit: 0.5,
     gramsPerUnit: 20,
     countPerUnit: 12,
-    format: u => {
-      const n = Math.max(1, Math.ceil(u));
-      return n === 1 ? '1 pack' : `${n} packs`;
-    },
+    format: u => fmtWholePack(u, 'pack', 'packs'),
   },
   {
-    re: /^(blueberry|strawberry|raspberry|blackberry|berries)$/,
+    re: /\b(blueberry|strawberry|raspberry|blackberry|berries)\b/,
     cupsPerUnit: 1.5,
     gramsPerUnit: 170,
-    format: u => {
-      const n = Math.max(1, Math.ceil(u));
-      return n === 1 ? '1 pack (6 oz)' : `${n} packs (6 oz)`;
-    },
+    format: u => fmtWholePack(u, 'pack (6 oz)', 'packs (6 oz)'),
   },
+  // ── Dairy blocks, Paneer, Tofu, Pasta & Bakery packs ──
   {
-    re: /^pomegranate$/,
-    cupsPerUnit: 0.75,
-    gramsPerUnit: 175,
-    format: u => `${Math.max(1, Math.ceil(u))} medium`,
-  },
-  // Dairy, Paneer, Tofu, Cans
-  {
-    re: /^paneer$/,
+    re: /\bpaneer\b/,
     cupsPerUnit: 1.5,
     gramsPerUnit: 227,
     format: u => {
+      if (u <= 0.6) return '½ pack (8 oz)';
       if (u <= 1.05) return '1 pack (8 oz)';
-      if (u <= 1.8) return '1 pack (14 oz)';
+      if (u <= 1.85) return '1 pack (14 oz)';
       return `${Math.ceil(u / 1.75)} packs (14 oz)`;
     },
   },
   {
-    re: /^tofu$/,
+    re: /\btofu\b/,
     cupsPerUnit: 2.0,
     gramsPerUnit: 400,
-    format: u => {
-      const n = Math.max(1, Math.ceil(u));
-      return n === 1 ? '1 block (14 oz)' : `${n} blocks (14 oz)`;
-    },
+    format: u => (u <= 0.6 ? '½ block (14 oz)' : fmtWholePack(u, 'block (14 oz)', 'blocks (14 oz)')),
   },
   {
-    re: /^coconut milk$/,
-    cupsPerUnit: 1.75,
-    gramsPerUnit: 400,
-    format: u => {
-      const n = Math.max(1, Math.ceil(u));
-      return n === 1 ? '1 can (13.5 oz)' : `${n} cans (13.5 oz)`;
-    },
-  },
-  {
-    re: /^(chickpeas?|black beans?|white beans?|kidney beans?|cannellini beans?)$/,
-    cupsPerUnit: 1.75,
-    gramsPerUnit: 425,
-    format: u => {
-      const n = Math.max(1, Math.ceil(u));
-      return n === 1 ? '1 can (15 oz)' : `${n} cans (15 oz)`;
-    },
-  },
-  {
-    re: /^(curd|greek yogurt|yogurt)$/,
-    cupsPerUnit: 2.0,
-    gramsPerUnit: 454,
-    format: u => {
-      if (u <= 1.05) return '1 tub (16 oz)';
-      return '1 tub (32 oz)';
-    },
-  },
-  {
-    re: /^(fresh cream|heavy cream)$/,
+    re: /\bcream cheese\b/,
     cupsPerUnit: 1.0,
-    gramsPerUnit: 240,
-    format: u => (u <= 1.05 ? '1 carton (8 oz)' : '1 carton (16 oz)'),
+    gramsPerUnit: 227,
+    format: u => (u <= 0.55 ? '½ block (8 oz)' : fmtWholePack(u, 'block (8 oz)', 'blocks (8 oz)')),
   },
   {
-    re: /^(feta|mozzarella|parmesan|ricotta|cheddar|goat cheese|halloumi|gouda)$/,
+    re: /\bbutter\b(?!.*peanut)/,
+    cupsPerUnit: 0.5, // 1 stick = 1/2 cup = 8 tbsp = 113g
+    gramsPerUnit: 113,
+    format: u => {
+      if (u < 0.45) {
+        const tbsp = Math.max(1, Math.round(u * 8));
+        return `${tbsp} tbsp`;
+      }
+      return fmtCount(u, 'stick', 'sticks');
+    },
+  },
+  {
+    re: /\b(cheese tortellini|tortellini|potato gnocchi|cauliflower gnocchi|gnocchi)\b/,
+    cupsPerUnit: 2.5,
+    gramsPerUnit: 340,
+    format: u => fmtWholePack(u, 'pack (12 oz)', 'packs (12 oz)'),
+  },
+  {
+    re: /\b(penne|penne pasta|gluten-free penne|rigatoni|rigatoni pasta|pasta|spaghetti)\b/,
+    cupsPerUnit: 4.0,
+    gramsPerUnit: 454,
+    format: u => (u <= 0.6 ? '½ box (16 oz)' : fmtWholePack(u, 'box (16 oz)', 'boxes (16 oz)')),
+  },
+  {
+    re: /\b(flat rice noodles|rice noodles|rice vermicelli|noodles|soba)\b/,
+    cupsPerUnit: 3.0,
+    gramsPerUnit: 227,
+    format: u => fmtWholePack(u, 'pack (8 oz)', 'packs (8 oz)'),
+  },
+  {
+    re: /\b(feta|crumbled feta|mozzarella|parmesan|ricotta|cheddar|goat cheese|halloumi|gouda|processed cheese|cheese)\b(?!.*(slice|cream|tortellini))/,
     cupsPerUnit: 1.5,
     gramsPerUnit: 200,
+    format: u => (u <= 0.55 ? '½ pack (8 oz)' : fmtWholePack(u, 'pack (8 oz)', 'packs (8 oz)')),
+  },
+  {
+    re: /\bdark chocolate\b(?!.*chips)/,
+    cupsPerUnit: 0.75,
+    gramsPerUnit: 100,
+    format: u => fmtWholePack(u, 'bar (3.5 oz)', 'bars (3.5 oz)'),
+  },
+  {
+    re: /\b(smoked salmon|nova lox)\b/,
+    gramsPerUnit: 113,
+    format: u => fmtWholePack(u, 'pack (4 oz)', 'packs (4 oz)'),
+  },
+  {
+    re: /\bchocolate cream biscuit\b/,
+    gramsPerUnit: 150,
+    format: u => fmtWholePack(u, 'pack', 'packs'),
+  },
+  {
+    re: /\bcoconut milk\b/,
+    cupsPerUnit: 1.75,
+    gramsPerUnit: 400,
+    format: u => fmtWholePack(u, 'can (13.5 oz)', 'cans (13.5 oz)'),
+  },
+  {
+    re: /\bcondensed milk\b/,
+    cupsPerUnit: 1.25,
+    gramsPerUnit: 396,
+    format: u => (u <= 0.6 ? '½ can (14 oz)' : fmtWholePack(u, 'can (14 oz)', 'cans (14 oz)')),
+  },
+  {
+    re: /\b(alphonso mango pulp|alphonso mango puree|mango puree|tomato passata|tomato puree)\b/,
+    cupsPerUnit: 1.0,
+    gramsPerUnit: 240,
     format: u => {
-      const n = Math.max(1, Math.ceil(u));
-      return n === 1 ? '1 pack (8 oz)' : `${n} packs (8 oz)`;
+      const c = Math.max(0.25, Math.round(u * 4) / 4);
+      return `${formatScaledNum(c)} ${formatUnit('cup', c)}`;
     },
   },
 ];
@@ -675,7 +711,9 @@ function volumeToCups(unit: string, val: number): number | null {
   if (unit === 'tsp') return val / 48;
   if (unit === 'ml') return val / 240;
   if (unit === 'l') return (val * 1000) / 240;
+  if (unit === 'oz') return val / 8;
   if (unit === 'handful') return val * 0.5;
+  if (unit === 'pinch') return val / 384;
   return null;
 }
 
@@ -687,24 +725,81 @@ function weightToGrams(unit: string, val: number): number | null {
   return null;
 }
 
+/** Format a cup total into the cleanest US kitchen unit (tsp / tbsp / cups — never g or mL). */
+function formatKitchenVolume(cups: number, preferSpoons: boolean): string {
+  const tsp = cups * 48;
+  const tbsp = cups * 16;
+  if (preferSpoons) {
+    if (tsp < 2.8) {
+      const v = Math.max(0.25, Math.round(tsp * 4) / 4);
+      return `${formatScaledNum(v)} tsp`;
+    }
+    if (tbsp < 16) {
+      const v = Math.max(1, Math.round(tbsp * 2) / 2);
+      return `${formatScaledNum(v)} tbsp`;
+    }
+    const v = Math.round(cups * 4) / 4;
+    return `${formatScaledNum(v)} ${formatUnit('cup', v)}`;
+  }
+  if (cups >= 0.22) {
+    const v = Math.round(cups * 4) / 4;
+    return `${formatScaledNum(v)} ${formatUnit('cup', v)}`;
+  }
+  if (tbsp >= 0.9) {
+    const v = Math.round(tbsp * 2) / 2;
+    return `${formatScaledNum(v)} tbsp`;
+  }
+  const v = Math.max(0.25, Math.round(tsp * 4) / 4);
+  return `${formatScaledNum(v)} tsp`;
+}
+
+/** Grams per cup for pantry/fridge items so g/kg always convert cleanly to cups/tbsp/tsp. */
+function gramsPerCupFor(key: string, aisle: Aisle): number {
+  if (/\bsalt\b/.test(key)) return 288; // ~6g/tsp
+  if (/\b(flour|atta|besan|rava|semolina|powdered sugar|milk powder|cocoa|cornflour|cornstarch)\b/.test(key)) return 125;
+  if (/\b(cashew|almond|peanut|walnut|pistachio|pine nut|raisin|coconut|oats?|poha)\b/.test(key)) return 130;
+  if (/\b(rice|dal|lentil|bean|chickpea|rajma|quinoa|millet|sabudana|sugar|jaggery)\b/.test(key)) return 195;
+  if (/\b(oil|ghee)\b/.test(key)) return 216;
+  if (/\b(honey|syrup|molasses|paste|butter|tahini|miso)\b/.test(key)) return 270;
+  if (aisle === 'Spices & Masalas') return 144; // ~3g/tsp
+  if (aisle === 'Oils, Sauces & Condiments') return 240;
+  if (aisle === 'Dairy & Eggs') return 240;
+  if (aisle === 'Grains, Dals & Flours') return 185;
+  if (aisle === 'Nuts & Sweeteners') return 160;
+  return 180;
+}
+
+function isPowderOrSpice(key: string, aisle: Aisle): boolean {
+  if (aisle === 'Spices & Masalas') return true;
+  return /\b(powder|masala|cornflour|cornstarch|baking soda|baking powder|instant coffee|nutritional yeast|dried basil|dried thyme|dried oregano|dried italian|citric acid|salt)\b/.test(key);
+}
+
 function convertToStorePurchase(
   key: string,
+  aisle: Aisle,
   buckets: Map<string, { unit: string; size: string | null; total: number }>
 ): string | null {
   const spec = STORE_PACK_SPECS.find(s => s.re.test(key));
   if (!spec) return null;
 
-  // If the recipe already gave bare whole counts (e.g., "3 medium" avocados or "2 large" onions), keep them as-is!
-  const allBareCount = [...buckets.values()].every(b => b.unit === '');
-  if (allBareCount) return null;
+  // If every entry is already a bare whole count (e.g., "3 medium" avocados or "2 large" onions),
+  // keep explicit sizes if there's only 1 size, otherwise merge all counts into a single store total!
+  const vals = [...buckets.values()];
+  if (vals.every(b => b.unit === '') && vals.length === 1) return null;
 
   let totalUnits = 0;
   let convertedAny = false;
 
-  for (const b of buckets.values()) {
+  for (const b of vals) {
     if (b.unit === '') {
-      // Bare whole count already equals store units for produce
       totalUnits += b.total;
+      convertedAny = true;
+      continue;
+    }
+    // Check weight first for g/kg/lb/oz when spec has gramsPerUnit
+    const grams = weightToGrams(b.unit, b.total);
+    if (grams != null && spec.gramsPerUnit) {
+      totalUnits += grams / spec.gramsPerUnit;
       convertedAny = true;
       continue;
     }
@@ -714,25 +809,38 @@ function convertToStorePurchase(
       convertedAny = true;
       continue;
     }
-    const grams = weightToGrams(b.unit, b.total);
-    if (grams != null && spec.gramsPerUnit) {
-      totalUnits += grams / spec.gramsPerUnit;
+    if (spec.countPerUnit && /^(clove|stalk|sprig|slice|inch|piece|wedge|bunch)$/.test(b.unit)) {
+      totalUnits += b.unit === 'bunch' ? b.total : b.total / spec.countPerUnit;
       convertedAny = true;
       continue;
     }
-    if (spec.countPerUnit && /^(clove|stalk|sprig|slice|inch|piece)$/.test(b.unit)) {
-      totalUnits += b.total / spec.countPerUnit;
+    // Fallback for produce with stray units (e.g. "2 wedges" lime ≈ 0.5 lime, "1 bunch" spinach ≈ 1 bag)
+    if (b.unit === 'wedge') {
+      totalUnits += b.total * 0.25;
       convertedAny = true;
       continue;
     }
-    // Incompatible unit — bail out to raw summed formatting so we never drop info
-    return null;
+    if (b.unit === 'bunch') {
+      totalUnits += b.total;
+      convertedAny = true;
+      continue;
+    }
+    if (b.unit === 'pack' || b.unit === 'bag' || b.unit === 'can' || b.unit === 'block') {
+      totalUnits += b.total;
+      convertedAny = true;
+      continue;
+    }
   }
 
+  void aisle;
   return convertedAny && totalUnits > 0 ? spec.format(totalUnits) : null;
 }
 
-function aggregateQuantities(key: string, entries: Array<{ amount: string; line: string }>): string | undefined {
+function aggregateQuantities(
+  key: string,
+  aisle: Aisle,
+  entries: Array<{ amount: string; line: string }>
+): string | undefined {
   const buckets = new Map<string, { unit: string; size: string | null; total: number }>();
   const extras: string[] = [];
 
@@ -768,33 +876,63 @@ function aggregateQuantities(key: string, entries: Array<{ amount: string; line:
     else buckets.set(bucketKey, { unit, size, total: val });
   }
 
-  // Convert kitchen-prep units (cups/tbsp/cloves/g) into store-buyable units (e.g., 1 medium, 1 small crown, 1 bunch, 1 pack)
-  if (buckets.size > 0 && extras.length === 0) {
-    const storeUnit = convertToStorePurchase(key, buckets);
+  // 1. Store-buyable produce / herb / dairy-block / pasta-pack conversion
+  if (buckets.size > 0) {
+    const storeUnit = convertToStorePurchase(key, aisle, buckets);
     if (storeUnit) return storeUnit;
   }
 
-  const parts: string[] = [];
+  // 2. Consolidate all volume & metric (g/ml) measurements into US kitchen units (cups / tbsp / tsp)
+  //    Never emit g, kg, ml, or l anywhere in the grocery list!
+  const preferSpoons = isPowderOrSpice(key, aisle);
+  const gPerCup = gramsPerCupFor(key, aisle);
+  let totalCups = 0;
+  let hasVolume = false;
+  const remaining: Array<{ unit: string; size: string | null; total: number }> = [];
+
   for (const b of buckets.values()) {
-    let displayUnit = b.unit;
-    let displayVal = b.total;
-    if (displayUnit === 'g' && displayVal >= 1000) {
-      displayUnit = 'kg';
-      displayVal = Math.round((displayVal / 1000) * 10) / 10;
-    } else if (displayUnit === 'ml' && displayVal >= 1000) {
-      displayUnit = 'l';
-      displayVal = Math.round((displayVal / 1000) * 10) / 10;
+    if (b.unit === 'g') {
+      // Non-liquid/non-pantry specialty items in "Other" (e.g. mawa) -> oz; pantry/rice/beans/spices/dairy -> cups/spoons
+      if (aisle === 'Other' && !/\b(coffee|tea|soda|syrup|juice|espresso|sugar|boora|sweetener|salt|namak|gochugaru|citric)\b/.test(key)) {
+        const oz = Math.max(1, Math.round(b.total / 28.35));
+        remaining.push({ unit: 'oz', size: null, total: oz });
+      } else {
+        totalCups += b.total / gPerCup;
+        hasVolume = true;
+      }
+    } else if (b.unit === 'ml') {
+      totalCups += b.total / 240;
+      hasVolume = true;
+    } else if (b.unit === 'cup' || b.unit === 'tbsp' || b.unit === 'tsp' || b.unit === 'handful' || b.unit === 'pinch') {
+      totalCups += volumeToCups(b.unit, b.total) || 0;
+      hasVolume = true;
+    } else if (b.unit === 'can' && /\b(beans?|chickpeas?|rajma|cannellini)\b/.test(key)) {
+      // Per user: rice and beans in cups (~1.75 cups per 15 oz can)
+      totalCups += b.total * 1.75;
+      hasVolume = true;
+    } else {
+      remaining.push(b);
     }
-    const numStr = formatScaledNum(displayVal);
-    if (displayUnit) {
-      parts.push(`${numStr} ${formatUnit(displayUnit, displayVal)}`);
+  }
+
+  const parts: string[] = [];
+  if (hasVolume && totalCups > 0) {
+    parts.push(formatKitchenVolume(totalCups, preferSpoons));
+  }
+  for (const b of remaining) {
+    const numStr = formatScaledNum(b.total);
+    if (b.unit) {
+      parts.push(`${numStr} ${formatUnit(b.unit, b.total)}`);
     } else if (b.size) {
       parts.push(`${numStr} ${b.size}`);
     } else {
       parts.push(numStr);
     }
   }
-  for (const ex of extras) parts.push(ex);
+  // Never leak raw g/ml strings from unparsed extras either
+  for (const ex of extras) {
+    if (!/\b\d+\s*(g|kg|ml|l)\b/i.test(ex)) parts.push(ex);
+  }
   return parts.length > 0 ? parts.join(' + ') : undefined;
 }
 
@@ -831,7 +969,7 @@ export function buildCartGroceries(
   for (const [key, item] of map.entries()) {
     const list = rawEntries.get(key);
     if (list && list.length > 0) {
-      item.totalQty = aggregateQuantities(key, list);
+      item.totalQty = aggregateQuantities(key, item.aisle, list);
     }
   }
   for (const m of manual) {
