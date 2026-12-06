@@ -200,6 +200,21 @@ textarea:focus-visible {
 .font-display { font-family: var(--font-display); }
 .font-mono-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
+/* Overhead mise-en-place ingredient studio photos:
+   Light mode blends #FFFFFF seamlessly onto any card surface;
+   Dark mode frames each photo inside a crisp rounded white studio tile. */
+.mise-icon-img {
+  mix-blend-mode: multiply;
+  border-radius: 18%;
+}
+[data-theme="hearth"] .mise-icon-img {
+  mix-blend-mode: normal;
+  background: #FFFFFF;
+  border-radius: 22%;
+  padding: 2px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.32);
+}
+
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
