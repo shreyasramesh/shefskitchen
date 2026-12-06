@@ -126,6 +126,52 @@ export function isMorningMeal(r: Recipe): boolean {
   return false;
 }
 
+const INDIAN_COLLECTIONS = new Set([
+  'north indian',
+  'south indian',
+  'paneer',
+  'indian breakfast & snacks',
+  'chutneys, raitas & sides',
+]);
+
+const STRONG_AROMA_TITLE_RE =
+  /\b(masala|curry|paneer|dal|rajma|chole|sambar|rasam|dosa|idli|biryani|pulao|sabzi|baingan|bhindi|aloo gobi|malai kofta|palak|khichdi|paratha|tadka|kaddu|gojju|stew|chutney|raita|salmon|lox|lasooni|garlic)\b/i;
+
+/**
+ * Mild, packable, non-Indian dishes suitable for cooking the night before an office day
+ * and packing for office lunch (no strong Indian spice/garlic aroma).
+ */
+export function isOfficeFriendlyMeal(r: Recipe): boolean {
+  const cols = (r.collections || []).map(c => c.trim().toLowerCase());
+  if (cols.some(c => INDIAN_COLLECTIONS.has(c))) return false;
+  if (STRONG_AROMA_TITLE_RE.test(r.title)) return false;
+  if (cols.includes('work meals')) return true;
+  if (!isMainCourseMeal(r)) return false;
+  // Also allow mild non-Indian salads, wraps, sandwiches, bowls, and pastas
+  return /\b(salad|wrap|sandwich|bowl|pasta|gnocchi|tortellini|quesadilla|taco|risotto|frittata)\b/i.test(r.title);
+}
+
+/** Check whether a recipe can be cooked with the user's enabled kitchen equipment. */
+export function matchesEquipment(r: Recipe, equipment: string[]): boolean {
+  if (!equipment || equipment.length === 0) return true;
+  const has = new Set(equipment.map(e => e.toLowerCase()));
+  const text = `${r.title} ${(r.steps || []).join(' ')}`.toLowerCase();
+  if (/\bslow cooker\b|\bcrockpot\b/.test(text) && !has.has('slow cooker')) return false;
+  if (/\bair fryer\b|\bair-fry\b/.test(text) && !has.has('air fryer')) return false;
+  if (/\bpressure cook\b|\binstant pot\b|\bwhistle/.test(text) && !has.has('pressure cooker')) return false;
+  if (/\bpreheat\b|\boven\b|\bbake at\b|\bbroil\b/.test(text) && !has.has('oven')) return false;
+  if (/\bblender\b|\bfood processor\b/.test(text) && !has.has('blender')) return false;
+  return true;
+}
+
+/** Returns the next day key if `day` is the evening before an office day, else null. */
+export function getNextOfficeDay(day: DayKey, officeDays: DayKey[]): DayKey | null {
+  const idx = DAYS.indexOf(day);
+  if (idx < 0) return null;
+  const nextDay = DAYS[(idx + 1) % 7];
+  return officeDays.includes(nextDay) ? nextDay : null;
+}
+
 export function isMainCourseMeal(r: Recipe): boolean {
   const cols = (r.collections || []).map(c => c.trim().toLowerCase());
   if (cols.some(c => NON_MEAL_COLLECTIONS.has(c))) return false;
@@ -348,16 +394,26 @@ export function generateWeekPlan(
     const e = enrichRecipe(r);
     if (e.accompaniment === 'Dessert' || e.accompaniment === 'Cocktail' || e.accompaniment === 'Add-on') return false;
     if (ratings[r.slug] === 'down') return false;
-    if (settings.maxTimeMinutes && e.timeMinutes > settings.maxTimeMinutes) return false;
+    if (!matchesEquipment(r, settings.equipment)) return false;
     return true;
   });
 
-  const workPool = mainPool.filter(r => enrichRecipe(r).isWorkMeal);
-  const homePool = mainPool.filter(r => !enrichRecipe(r).isWorkMeal);
+  const dinnerEligible = settings.maxTimeMinutes
+    ? mainPool.filter(r => enrichRecipe(r).timeMinutes <= settings.maxTimeMinutes!)
+    : mainPool;
+
+  // Mild, non-Indian Work Meals for evenings before office days
+  const strictWorkPool = dinnerEligible.filter(r => enrichRecipe(r).isWorkMeal && isOfficeFriendlyMeal(r));
+  const broadWorkPool = dinnerEligible.filter(r => isOfficeFriendlyMeal(r));
+  const workPool = strictWorkPool.length ? strictWorkPool : broadWorkPool.length ? broadWorkPool : dinnerEligible;
+
+  const homeDinnerPool = dinnerEligible.filter(r => !enrichRecipe(r).isWorkMeal);
   // Lunch = generally heavier/heartier meals; Dinner = generally lighter meals
   const heavyLunchPool = mainPool.filter(r => enrichRecipe(r).weight !== 'light');
-  const lightDinnerPool = homePool.filter(r => enrichRecipe(r).weight !== 'heavy');
-  const morningPool = recipes.filter(r => isMorningMeal(r) && ratings[r.slug] !== 'down');
+  const lightDinnerPool = homeDinnerPool.filter(r => enrichRecipe(r).weight !== 'heavy');
+  const morningPool = recipes.filter(
+    r => isMorningMeal(r) && ratings[r.slug] !== 'down' && matchesEquipment(r, settings.equipment)
+  );
 
   const sortPool = (pool: Recipe[]) => {
     const copy = [...pool];
@@ -376,7 +432,7 @@ export function generateWeekPlan(
 
   const workQueue = sortPool(workPool.length ? workPool : mainPool);
   const lunchQueue = sortPool(heavyLunchPool.length ? heavyLunchPool : mainPool);
-  const dinnerQueue = sortPool(lightDinnerPool.length ? lightDinnerPool : homePool.length ? homePool : mainPool);
+  const dinnerQueue = sortPool(lightDinnerPool.length ? lightDinnerPool : homeDinnerPool.length ? homeDinnerPool : dinnerEligible.length ? dinnerEligible : mainPool);
   const morningQueue = sortPool(morningPool.length ? morningPool : mainPool);
   const used = new Set<string>();
   const usedMorning = new Set<string>();
@@ -458,9 +514,9 @@ export function generateWeekPlan(
 }
 
 /**
- * Smart "Surprise Me" picker: inspects every dish in the current week plan and selects a
- * complementary candidate (no duplicates, balances cuisine across the day & week, respects
- * heavier lunches vs lighter dinners, and avoids hero-ingredient fatigue like 3× paneer).
+ * Smart "Surprise Me" picker: inspects every dish in the current week plan AND your Plan settings
+ * (Office Days -> mild non-Indian Work Meal on office-prep dinners & office lunches, equipment,
+ * dinner time cap, heavier lunches vs lighter dinners, and cuisine/ingredient balance).
  */
 export function pickComplementaryDish(
   plan: WeekPlan,
@@ -468,13 +524,17 @@ export function pickComplementaryDish(
   slotType: MealSlotType,
   allRecipes: Recipe[],
   bySlug: Record<string, Recipe>,
-  maxTimeMinutes: number | null
+  settings: PlanSettings
 ): Recipe | null {
   const inWeekSlugs = new Set<string>();
   const weekCuisineCounts = new Map<string, number>();
   const weekBaseCounts = new Map<string, number>();
   const sameDayCuisines = new Set<string>();
   const sameDayBases = new Set<string>();
+
+  const isOfficePrepDinner = slotType === 'dinner' && getNextOfficeDay(day, settings.officeDays) !== null;
+  const isOfficeLunch = slotType === 'lunch' && settings.officeDays.includes(day);
+  const needsOfficeFriendly = isOfficePrepDinner || isOfficeLunch;
 
   const heroBase = (r: Recipe): string | null => {
     const t = r.title.toLowerCase();
@@ -511,13 +571,21 @@ export function pickComplementaryDish(
   const currentSlug = plan.days.find(d => d.day === day)?.slots[slotType]?.recipeSlug;
   const eligible = allRecipes.filter(r => {
     if (r.slug === currentSlug) return false;
+    if (!matchesEquipment(r, settings.equipment)) return false;
     if (slotType === 'morning') return isMorningMeal(r);
+    if (needsOfficeFriendly) {
+      if (!isOfficeFriendlyMeal(r)) return false;
+      if (slotType === 'dinner' && settings.maxTimeMinutes && enrichRecipe(r).timeMinutes > settings.maxTimeMinutes) return false;
+      return true;
+    }
     if (!isMainCourseMeal(r)) return false;
-    if (maxTimeMinutes && enrichRecipe(r).timeMinutes > maxTimeMinutes) return false;
+    if (slotType === 'dinner' && settings.maxTimeMinutes && enrichRecipe(r).timeMinutes > settings.maxTimeMinutes) return false;
     return true;
   });
 
-  const pool = eligible.length ? eligible : allRecipes.filter(r => r.slug !== currentSlug);
+  const pool = eligible.length
+    ? eligible
+    : allRecipes.filter(r => r.slug !== currentSlug && (needsOfficeFriendly ? isOfficeFriendlyMeal(r) : true));
   if (!pool.length) return null;
 
   const scored = pool.map(r => {
@@ -528,6 +596,9 @@ export function pickComplementaryDish(
 
     // Strongly prefer dishes not already in this week
     if (inWeekSlugs.has(r.slug)) score -= 50;
+
+    // Strongly prefer dedicated Work Meals for office-prep dinners & office lunches
+    if (needsOfficeFriendly && e.isWorkMeal) score += 16;
 
     // Weight fit: heavier for lunch, lighter for dinner
     if (slotType === 'lunch') {

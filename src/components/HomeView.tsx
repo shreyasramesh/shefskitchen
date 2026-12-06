@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import type { Recipe } from '../types/recipe';
 import type { DayKey, MealSlot, MealSlotType, PlanSettings, SlotStatus, WeekPlan } from '../lib/planner';
-import { enrichRecipe, getWeekDateLabel } from '../lib/planner';
+import { enrichRecipe, getNextOfficeDay, getWeekDateLabel } from '../lib/planner';
 import { getRecipeFreezeHint } from '../lib/ingredients';
 import { DishImage } from './DishImage';
 import { AirbnbCategoryBar } from './AirbnbIcons3D';
@@ -135,6 +135,7 @@ function getDayMeta(offset: number, dayIdx: number): { dayNum: number; monthShor
 
 export const HomeView: React.FC<HomeViewProps> = ({
   plan,
+  settings,
   recipes,
   collections,
   bySlug,
@@ -206,6 +207,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
     const inCart = recipe ? (cartSlugs?.has(recipe.slug) ?? false) : false;
     const label = recipe ? recipe.title : slot?.freeText || '';
     const slotLabel = slotType === 'morning' ? 'Morning' : slotType === 'lunch' ? 'Lunch' : 'Dinner';
+    const nextOffice = slotType === 'dinner' ? getNextOfficeDay(day, settings.officeDays) : null;
+    const isOfficeLunchSlot = slotType === 'lunch' && settings.officeDays.includes(day);
     const Icon = slotType === 'morning' ? MorningIcon : slotType === 'lunch' ? LunchIcon : DinnerIcon;
 
     return (
@@ -264,9 +267,25 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
           {/* Details Column */}
           <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex items-center gap-1.5 text-[11.5px] font-bold tracking-[0.06em] uppercase" style={{ color: 'var(--ink-3)' }}>
+            <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] font-bold tracking-[0.06em] uppercase" style={{ color: 'var(--ink-3)' }}>
               <Icon className="h-3.5 w-3.5" />
               <span>{slotLabel}</span>
+              {nextOffice && recipe && (
+                <span
+                  className="rounded-full px-2 py-px text-[10px] font-bold tracking-[0.02em] normal-case"
+                  style={{ background: 'var(--surface-muted)', color: 'var(--ink-2)' }}
+                >
+                  Packs for {nextOffice} office lunch
+                </span>
+              )}
+              {isOfficeLunchSlot && slot?.isWorkMealLeftover && recipe && (
+                <span
+                  className="rounded-full px-2 py-px text-[10px] font-bold tracking-[0.02em] normal-case"
+                  style={{ background: 'var(--herb-soft)', color: 'var(--herb-deep)' }}
+                >
+                  Office lunch (packed)
+                </span>
+              )}
             </div>
 
             <div

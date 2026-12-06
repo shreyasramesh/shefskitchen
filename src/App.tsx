@@ -13,7 +13,7 @@ import {
   sanitizeDoneIndices,
 } from './lib/flowchart';
 import { parseBaseServings } from './lib/scaling';
-import { DayKey, DAYS, DEFAULT_PLAN_SETTINGS, enrichRecipe, generateWeekPlan, isMainCourseMeal, MealSlotType, pickComplementaryDish, PlanSettings, SlotStatus, WeekPlan } from './lib/planner';
+import { DayKey, DAYS, DEFAULT_PLAN_SETTINGS, enrichRecipe, generateWeekPlan, getNextOfficeDay, isMainCourseMeal, MealSlotType, pickComplementaryDish, PlanSettings, SlotStatus, WeekPlan } from './lib/planner';
 import { computeStreakStats, dateKeyForWeekDay, toDateKey } from './lib/streaks';
 import { buildCartGroceries, buildCatalog, canonicalName, DEFAULT_STOCKED, STORE_BY_ID, type Aisle, type GroceryStore } from './lib/ingredients';
 import { buildPath, currentUrl, findCollectionBySlug, getIsoWeekForOffset, parseRoute, slugify } from './lib/routes';
@@ -609,27 +609,49 @@ export const App: React.FC = () => {
       if (targetSlug) {
         pick = bySlug[targetSlug];
       } else {
-        pick = pickComplementaryDish(cur, day, slotType, allRecipes, bySlug, settings.maxTimeMinutes) ?? undefined;
+        pick = pickComplementaryDish(cur, day, slotType, allRecipes, bySlug, settings) ?? undefined;
       }
       if (!pick) return;
+      const nextOfficeDay = slotType === 'dinner' ? getNextOfficeDay(day, settings.officeDays) : null;
       setWeekPlans(prev => {
         const base = prev[weekOffset] || currentPlan;
-        const nextDays = base.days.map(d =>
-          d.day === day
-            ? {
-                ...d,
-                slots: {
-                  ...d.slots,
-                  [slotType]: { type: slotType, recipeSlug: pick!.slug, freeText: undefined, status: 'planned' as SlotStatus, locked: false },
+        const nextDays = base.days.map(d => {
+          if (d.day === day) {
+            return {
+              ...d,
+              slots: {
+                ...d.slots,
+                [slotType]: { type: slotType, recipeSlug: pick!.slug, freeText: undefined, status: 'planned' as SlotStatus, locked: false },
+              },
+            };
+          }
+          // Keep next day's office lunch synced with the previous night's cook-once-pack-for-office dinner
+          if (nextOfficeDay && d.day === nextOfficeDay && !d.slots.lunch.locked) {
+            return {
+              ...d,
+              slots: {
+                ...d.slots,
+                lunch: {
+                  type: 'lunch' as const,
+                  recipeSlug: pick!.slug,
+                  freeText: undefined,
+                  status: 'office-lunch' as SlotStatus,
+                  isWorkMealLeftover: true,
                 },
-              }
-            : d
-        );
+              },
+            };
+          }
+          return d;
+        });
         return { ...prev, [weekOffset]: { ...base, days: nextDays } };
       });
-      showToast(`Swapped ${day} ${slotType} to ${pick.title}`);
+      showToast(
+        nextOfficeDay
+          ? `Swapped ${day} dinner & ${nextOfficeDay} office lunch to ${pick.title}`
+          : `Swapped ${day} ${slotType} to ${pick.title}`
+      );
     },
-    [allRecipes, bySlug, ratings, settings.maxTimeMinutes, weekPlans, weekOffset, currentPlan, showToast]
+    [allRecipes, bySlug, settings, weekPlans, weekOffset, currentPlan, showToast]
   );
 
   const handleToggleLock = useCallback(
