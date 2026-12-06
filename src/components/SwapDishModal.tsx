@@ -1,16 +1,19 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Clock, Search, Shuffle, X } from 'lucide-react';
+import { Check, Clock, PencilLine, Search, Shuffle, X } from 'lucide-react';
 import type { Recipe } from '../types/recipe';
-import { enrichRecipe, isMainCourseMeal } from '../lib/planner';
+import { enrichRecipe, isMainCourseMeal, isMorningMeal, type MealSlotType } from '../lib/planner';
 import { DishImage } from './DishImage';
 
 interface SwapDishModalProps {
   open: boolean;
   dayLabel: string;
+  slotType?: MealSlotType;
   currentRecipe: Recipe | null;
+  currentFreeText?: string;
   recipes: Recipe[];
   inWeekSlugs: Set<string>;
   onPickRecipe: (slug: string) => void;
+  onPickCustomText?: (text: string) => void;
   onSurpriseMe: () => void;
   onClose: () => void;
 }
@@ -18,10 +21,13 @@ interface SwapDishModalProps {
 export const SwapDishModal: React.FC<SwapDishModalProps> = ({
   open,
   dayLabel,
+  slotType = 'dinner',
   currentRecipe,
+  currentFreeText,
   recipes,
   inWeekSlugs,
   onPickRecipe,
+  onPickCustomText,
   onSurpriseMe,
   onClose,
 }) => {
@@ -39,7 +45,10 @@ export const SwapDishModal: React.FC<SwapDishModalProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  const mealRecipes = useMemo(() => recipes.filter(r => isMainCourseMeal(r)), [recipes]);
+  const mealRecipes = useMemo(
+    () => (slotType === 'morning' ? recipes.filter(r => isMorningMeal(r)) : recipes.filter(r => isMainCourseMeal(r))),
+    [recipes, slotType]
+  );
 
   const categories = useMemo(() => {
     const counts = new Map<string, number>();
@@ -78,7 +87,7 @@ export const SwapDishModal: React.FC<SwapDishModalProps> = ({
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-xs sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-label={`Swap ${dayLabel} dinner`}
+      aria-label={`Swap ${dayLabel} ${slotType}`}
       onClick={onClose}
     >
       <div
@@ -93,10 +102,10 @@ export const SwapDishModal: React.FC<SwapDishModalProps> = ({
         >
           <div className="min-w-0">
             <div className="text-[11px] font-bold tracking-[0.06em] uppercase" style={{ color: 'var(--accent)' }}>
-              Swap {dayLabel} dinner
+              Swap {dayLabel} {slotType}
             </div>
             <h2 className="m-0 truncate text-[18px] font-extrabold" style={{ color: 'var(--ink)' }}>
-              {currentRecipe ? currentRecipe.title : 'Pick a dish'}
+              {currentRecipe ? currentRecipe.title : currentFreeText || 'Pick a dish'}
             </h2>
           </div>
           <button
@@ -203,6 +212,26 @@ export const SwapDishModal: React.FC<SwapDishModalProps> = ({
 
         {/* Scrollable Dish List */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+          {onPickCustomText && query.trim().length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                onPickCustomText(query.trim());
+                onClose();
+              }}
+              className="mb-3 flex w-full cursor-pointer items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 text-left text-[13.5px] font-semibold transition-colors hover:opacity-90"
+              style={{
+                background: 'var(--surface-muted)',
+                borderColor: 'var(--hairline-strong)',
+                color: 'var(--ink)',
+              }}
+            >
+              <PencilLine className="h-4 w-4 shrink-0" style={{ color: 'var(--accent)' }} />
+              <span>
+                Write custom meal: <b>&ldquo;{query.trim()}&rdquo;</b>
+              </span>
+            </button>
+          )}
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {filtered.map(r => {
               const isCurrent = currentRecipe?.slug === r.slug;

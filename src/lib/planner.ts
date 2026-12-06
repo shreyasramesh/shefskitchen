@@ -7,8 +7,10 @@ export type DayKey = 'Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat' | 'Sun';
 
 export const DAYS: DayKey[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+export type MealSlotType = 'morning' | 'lunch' | 'dinner';
+
 export interface MealSlot {
-  type: 'lunch' | 'dinner';
+  type: MealSlotType;
   recipeSlug: string | null;
   freeText?: string;
   status: SlotStatus;
@@ -19,6 +21,7 @@ export interface MealSlot {
 export interface DayPlan {
   day: DayKey;
   slots: {
+    morning?: MealSlot;
     lunch: MealSlot;
     dinner: MealSlot;
   };
@@ -107,6 +110,17 @@ export const MEAL_COLLECTIONS = new Set([
  */
 const NON_MEAL_TITLE_RE =
   /\b(vadas?|pakoras?|pakode|samosas?|chaat|dhokla|kebabs?|kaap|fries|momos?|dumplings?|spring rolls?|bhalla|papdi|bhel|kachori|chutneys?|raita|dips?|baba ganoush|guacamole|silken tofu|naan|phulkas?|rotis?|chapatis?|apollo bagels?|jeera rice|paneer tikka|miso soup|kachumber|greek salad|pear & blue cheese salad|rava upma|upma|poha|cheela|laddus?|halwa|cheesecakes?|brownies?|cookies?|gulab jamun|kheer|shrikhand|mysore pak|roll cake|martinis?|margaritas?|mojitos?|negronis?|cocktails?|mocktails?|lassi)\b/i;
+
+const MORNING_TITLE_RE =
+  /\b(omelette|frittata|shakshuka|toast|bagel|poha|upma|cheela|idli|dosa|pongal|paratha|oats|huevos|avocado|breakfast|brunch|sandwich)\b/i;
+
+export function isMorningMeal(r: Recipe): boolean {
+  const cols = (r.collections || []).map(c => c.trim().toLowerCase());
+  if (cols.includes('desserts') || cols.includes('cocktails & drinks') || cols.includes('cocktails')) return false;
+  if (cols.includes('brunch')) return true;
+  if (MORNING_TITLE_RE.test(r.title)) return true;
+  return false;
+}
 
 export function isMainCourseMeal(r: Recipe): boolean {
   const cols = (r.collections || []).map(c => c.trim().toLowerCase());
@@ -319,6 +333,7 @@ export function generateWeekPlan(
 
   const workPool = mainPool.filter(r => enrichRecipe(r).isWorkMeal);
   const homePool = mainPool.filter(r => !enrichRecipe(r).isWorkMeal);
+  const morningPool = recipes.filter(r => isMorningMeal(r) && ratings[r.slug] !== 'down');
 
   const sortPool = (pool: Recipe[]) => {
     const copy = [...pool];
@@ -337,11 +352,19 @@ export function generateWeekPlan(
 
   const workQueue = sortPool(workPool.length ? workPool : mainPool);
   const homeQueue = sortPool(homePool.length ? homePool : mainPool);
+  const morningQueue = sortPool(morningPool.length ? morningPool : mainPool);
   const used = new Set<string>();
+  const usedMorning = new Set<string>();
 
   const pickNext = (queue: Recipe[]): string | null => {
     const found = queue.find(r => !used.has(r.slug)) || queue[0];
     if (found) used.add(found.slug);
+    return found ? found.slug : null;
+  };
+
+  const pickMorning = (): string | null => {
+    const found = morningQueue.find(r => !usedMorning.has(r.slug)) || morningQueue[0];
+    if (found) usedMorning.add(found.slug);
     return found ? found.slug : null;
   };
 
@@ -351,6 +374,9 @@ export function generateWeekPlan(
     return {
       day,
       slots: {
+        morning: prevDay?.slots.morning?.locked
+          ? prevDay.slots.morning
+          : { type: 'morning', recipeSlug: null, status: 'planned' },
         lunch: prevDay?.slots.lunch.locked
           ? prevDay.slots.lunch
           : { type: 'lunch', recipeSlug: null, status: 'planned' },
@@ -381,8 +407,11 @@ export function generateWeekPlan(
     }
   });
 
-  // Pass 2: Fill remaining cooking dinners & home lunches
+  // Pass 2: Fill mornings, remaining cooking dinners & home lunches
   days.forEach(d => {
+    if (!d.slots.morning?.locked && !d.slots.morning?.recipeSlug && !d.slots.morning?.freeText) {
+      d.slots.morning = { type: 'morning', recipeSlug: pickMorning(), status: 'planned' };
+    }
     const isCooking = settings.cookingDays.includes(d.day);
     if (!d.slots.dinner.locked && !d.slots.dinner.recipeSlug) {
       if (isCooking) {
@@ -399,7 +428,7 @@ export function generateWeekPlan(
   return {
     weekOffset,
     days,
-    notes: existing?.notes ?? 'Jai Ho & Sprouts Instacart order by 2 PM before cooking evenings.',
+    notes: existing?.notes ?? '',
   };
 }
 

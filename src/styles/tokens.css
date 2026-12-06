@@ -215,6 +215,26 @@ textarea:focus-visible {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.32);
 }
 
+/* Hand-drawn Meal Plan notepad tokens (Light paper + Dark slate) */
+:root {
+  --notepad-bg: #FBF9F3;
+  --notepad-border: #23211E;
+  --notepad-rule: rgba(35, 33, 30, 0.58);
+  --notepad-highlight: #F3D15B;
+  --notepad-title-pill: #8EB6D9;
+  --notepad-notes-pill: #F2B8C2;
+  --notepad-dot: rgba(235, 196, 72, 0.42);
+}
+[data-theme="hearth"] {
+  --notepad-bg: #171719;
+  --notepad-border: rgba(255, 255, 255, 0.2);
+  --notepad-rule: rgba(255, 255, 255, 0.22);
+  --notepad-highlight: rgba(243, 209, 91, 0.14);
+  --notepad-title-pill: rgba(142, 182, 217, 0.26);
+  --notepad-notes-pill: rgba(242, 184, 194, 0.22);
+  --notepad-dot: rgba(243, 209, 91, 0.14);
+}
+
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 

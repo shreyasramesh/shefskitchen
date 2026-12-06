@@ -13,7 +13,7 @@ import {
   sanitizeDoneIndices,
 } from './lib/flowchart';
 import { parseBaseServings } from './lib/scaling';
-import { DayKey, DAYS, DEFAULT_PLAN_SETTINGS, enrichRecipe, generateWeekPlan, isMainCourseMeal, PlanSettings, SlotStatus, WeekPlan } from './lib/planner';
+import { DayKey, DAYS, DEFAULT_PLAN_SETTINGS, enrichRecipe, generateWeekPlan, isMainCourseMeal, isMorningMeal, MealSlotType, PlanSettings, SlotStatus, WeekPlan } from './lib/planner';
 import { computeStreakStats, dateKeyForWeekDay, toDateKey } from './lib/streaks';
 import { buildCartGroceries, buildCatalog, canonicalName, DEFAULT_STOCKED, STORE_BY_ID, type Aisle, type GroceryStore } from './lib/ingredients';
 import { buildPath, currentUrl, findCollectionBySlug, getIsoWeekForOffset, parseRoute, slugify } from './lib/routes';
@@ -417,6 +417,7 @@ export const App: React.FC = () => {
           [weekOffset]: generateWeekPlan(allRecipes, settings, ratings, weekOffset),
         };
       }
+      const missingMorning = existing.days.some(d => !d.slots.morning);
       const hasInvalidMeal = existing.days.some(d =>
         (['lunch', 'dinner'] as const).some(sk => {
           const slot = d.slots[sk];
@@ -425,7 +426,23 @@ export const App: React.FC = () => {
           return r ? !isMainCourseMeal(r) : false;
         })
       );
-      if (!hasInvalidMeal) return prev;
+      if (!hasInvalidMeal && !missingMorning) return prev;
+      if (missingMorning && !hasInvalidMeal) {
+        const fresh = generateWeekPlan(allRecipes, settings, ratings, weekOffset);
+        return {
+          ...prev,
+          [weekOffset]: {
+            ...existing,
+            days: existing.days.map((d, idx) => ({
+              ...d,
+              slots: {
+                morning: d.slots.morning || fresh.days[idx]?.slots.morning,
+                ...d.slots,
+              },
+            })),
+          },
+        };
+      }
       return {
         ...prev,
         [weekOffset]: generateWeekPlan(allRecipes, settings, ratings, weekOffset, existing),
@@ -559,7 +576,34 @@ export const App: React.FC = () => {
   }, [allRecipes, settings, ratings, weekOffset, showToast]);
 
   const handleSwapSlot = useCallback(
-    (day: DayKey, slotType: 'lunch' | 'dinner', targetSlug?: string) => {
+    (day: DayKey, slotType: MealSlotType, targetSlug?: string, customText?: string) => {
+      if (customText !== undefined) {
+        const trimmed = customText.trim();
+        setWeekPlans(prev => {
+          const base = prev[weekOffset] || currentPlan;
+          const nextDays = base.days.map(d =>
+            d.day === day
+              ? {
+                  ...d,
+                  slots: {
+                    ...d.slots,
+                    [slotType]: {
+                      type: slotType,
+                      recipeSlug: null,
+                      freeText: trimmed || undefined,
+                      status: 'planned' as SlotStatus,
+                      locked: false,
+                    },
+                  },
+                }
+              : d
+          );
+          return { ...prev, [weekOffset]: { ...base, days: nextDays } };
+        });
+        showToast(trimmed ? `Set ${day} ${slotType} to ${trimmed}` : `Cleared ${day} ${slotType}`);
+        return;
+      }
+
       const cur = weekPlans[weekOffset] || currentPlan;
       let pick: Recipe | undefined;
       if (targetSlug) {
@@ -567,18 +611,22 @@ export const App: React.FC = () => {
       } else {
         const inWeek = new Set<string>();
         cur.days.forEach(d => {
+          if (d.slots.morning?.recipeSlug) inWeek.add(d.slots.morning.recipeSlug);
           if (d.slots.lunch.recipeSlug) inWeek.add(d.slots.lunch.recipeSlug);
           if (d.slots.dinner.recipeSlug) inWeek.add(d.slots.dinner.recipeSlug);
         });
         const currentSlotSlug = cur.days.find(d => d.day === day)?.slots[slotType]?.recipeSlug;
         const eligible = allRecipes.filter(r => {
-          if (!isMainCourseMeal(r) || ratings[r.slug] === 'down') return false;
+          if (ratings[r.slug] === 'down') return false;
+          if (slotType === 'morning') return isMorningMeal(r);
+          if (!isMainCourseMeal(r)) return false;
           if (settings.maxTimeMinutes && enrichRecipe(r).timeMinutes > settings.maxTimeMinutes) return false;
           return true;
         });
         const fresh = eligible.filter(r => !inWeek.has(r.slug));
         const different = eligible.filter(r => r.slug !== currentSlotSlug);
-        const pool = fresh.length ? fresh : different.length ? different : eligible.length ? eligible : allRecipes.filter(r => isMainCourseMeal(r));
+        const fallbackPool = slotType === 'morning' ? allRecipes.filter(isMorningMeal) : allRecipes.filter(isMainCourseMeal);
+        const pool = fresh.length ? fresh : different.length ? different : eligible.length ? eligible : fallbackPool;
         pick = pool[Math.floor(Math.random() * pool.length)];
       }
       if (!pick) return;
@@ -590,7 +638,7 @@ export const App: React.FC = () => {
                 ...d,
                 slots: {
                   ...d.slots,
-                  [slotType]: { type: slotType, recipeSlug: pick!.slug, status: 'planned' as SlotStatus, locked: false },
+                  [slotType]: { type: slotType, recipeSlug: pick!.slug, freeText: undefined, status: 'planned' as SlotStatus, locked: false },
                 },
               }
             : d
@@ -603,14 +651,14 @@ export const App: React.FC = () => {
   );
 
   const handleToggleLock = useCallback(
-    (day: DayKey, slotType: 'lunch' | 'dinner') => {
+    (day: DayKey, slotType: MealSlotType) => {
       setWeekPlans(prev => {
         const cur = prev[weekOffset] || currentPlan;
-        const nextDays = cur.days.map(d =>
-          d.day === day
-            ? { ...d, slots: { ...d.slots, [slotType]: { ...d.slots[slotType], locked: !d.slots[slotType].locked } } }
-            : d
-        );
+        const nextDays = cur.days.map(d => {
+          if (d.day !== day) return d;
+          const prevSlot = d.slots[slotType] || { type: slotType, recipeSlug: null, status: 'planned' as SlotStatus };
+          return { ...d, slots: { ...d.slots, [slotType]: { ...prevSlot, locked: !prevSlot.locked } } };
+        });
         return { ...prev, [weekOffset]: { ...cur, days: nextDays } };
       });
     },
@@ -669,7 +717,7 @@ export const App: React.FC = () => {
   );
 
   const handleSetSlotStatus = useCallback(
-    (day: DayKey, slotType: 'lunch' | 'dinner', status: SlotStatus) => {
+    (day: DayKey, slotType: MealSlotType, status: SlotStatus) => {
       const cur = weekPlans[weekOffset] || currentPlan;
       const dayIdx = DAYS.indexOf(day);
       const slot = cur.days[dayIdx]?.slots[slotType];
@@ -681,21 +729,21 @@ export const App: React.FC = () => {
       }
       setWeekPlans(prev => {
         const base = prev[weekOffset] || currentPlan;
-        const nextDays = base.days.map(d =>
-          d.day === day
-            ? {
-                ...d,
-                slots: {
-                  ...d.slots,
-                  [slotType]: {
-                    ...d.slots[slotType],
-                    status,
-                    freeText: status === 'eat-out' ? 'Eating out' : d.slots[slotType].freeText,
-                  },
-                },
-              }
-            : d
-        );
+        const nextDays = base.days.map(d => {
+          if (d.day !== day) return d;
+          const prevSlot = d.slots[slotType] || { type: slotType, recipeSlug: null, status: 'planned' as SlotStatus };
+          return {
+            ...d,
+            slots: {
+              ...d.slots,
+              [slotType]: {
+                ...prevSlot,
+                status,
+                freeText: status === 'eat-out' ? 'Eating out' : prevSlot.freeText,
+              },
+            },
+          };
+        });
         return { ...prev, [weekOffset]: { ...base, days: nextDays } };
       });
     },
@@ -1127,9 +1175,13 @@ export const App: React.FC = () => {
                   const map: Record<string, string[]> = {};
                   if (currentPlan) {
                     for (const d of currentPlan.days) {
-                      const slug = d.slots.dinner.recipeSlug;
-                      if (slug) {
-                        map[slug] = [...(map[slug] || []), d.day];
+                      for (const sl of [d.slots.morning, d.slots.lunch, d.slots.dinner]) {
+                        const slug = sl?.recipeSlug;
+                        if (slug) {
+                          if (!map[slug]?.includes(d.day)) {
+                            map[slug] = [...(map[slug] || []), d.day];
+                          }
+                        }
                       }
                     }
                   }
