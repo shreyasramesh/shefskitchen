@@ -1,11 +1,20 @@
 import React from 'react';
+import { canonicalName } from '../lib/ingredients';
+import { EXACT_INGREDIENT_ICONS } from '../data/ingredientIconManifest';
 
 /**
- * Resolves any recipe, grocery, or kitchen ingredient string to one of our 142
- * overhead mise-en-place studio food photography icons in /assets/ingredients-mise/*.png.
+ * Resolves any recipe, grocery, or kitchen ingredient string to its dedicated
+ * overhead mise-en-place studio photo in /assets/ingredients-mise/*.png.
+ * Checks the exact 446-item catalog manifest first, then falls back to keyword matching
+ * for custom user-added items.
  */
 export function detectCute3DKey(text: string): string {
-  const t = text.toLowerCase();
+  const rawLow = text.toLowerCase().trim();
+  if (EXACT_INGREDIENT_ICONS[rawLow]) return EXACT_INGREDIENT_ICONS[rawLow];
+  const canon = canonicalName(text);
+  if (canon && EXACT_INGREDIENT_ICONS[canon]) return EXACT_INGREDIENT_ICONS[canon];
+
+  const t = rawLow;
 
   // Drinks, spirits, water, ice, pastries
   if (/\bice\b/.test(t)) return 'ice';
